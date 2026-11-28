@@ -320,7 +320,11 @@
     border-bottom: 0;
   }
   [data-mobile-menu-card] > div:first-child {
+    /* Drop the 16:9 ratio: with a fixed height it widens past the 6rem column
+       and covers the item name and price. */
+    width: 6rem;
     height: 6rem;
+    aspect-ratio: auto;
     align-self: center;
     border-radius: var(--radius);
     overflow: hidden;
