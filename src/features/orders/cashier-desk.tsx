@@ -1,6 +1,7 @@
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { CustomerLookup } from "@/features/orders/customer-lookup"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
+import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -171,7 +172,10 @@ const RECORD_PAYMENT = gql`
 const INITIATE_MOMO = gql`
   mutation InitiateCounterMomo($input: InitiateMomoPaymentInput!) {
     initiateMomoPayment(input: $input) {
+      id
+      reference
       status
+      providerStatus
       displayText
       failureReason
       receiptDeliveryStatus
@@ -280,6 +284,10 @@ export function CashierDesk({
   const [formError, setFormError] = useState<string | null>(null)
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
   const [receiptOpen, setReceiptOpen] = useState(false)
+  const [otpRequest, setOtpRequest] = useState<{
+    reference: string
+    ticketNumber: string
+  } | null>(null)
 
   useEffect(() => {
     function syncConnection() {
@@ -655,6 +663,8 @@ export function CashierDesk({
           charged.data as
             | {
                 initiateMomoPayment?: {
+                  reference?: string
+                  providerStatus?: string | null
                   displayText?: string | null
                   failureReason?: string | null
                   receiptDeliveryStatus?: string
@@ -664,18 +674,24 @@ export function CashierDesk({
             | null
             | undefined
         )?.initiateMomoPayment
-        toast({
-          title: `Order ${order.ticketNumber} placed`,
-          description:
-            (attempt?.status === "SUCCESS" &&
-            attempt.receiptDeliveryStatus === "FAILED"
-              ? "Payment saved. Receipt delivery needs a retry; view the digital receipt from order history."
-              : null) ||
-            attempt?.displayText ||
-            attempt?.failureReason ||
-            "MoMo prompt sent.",
-          status: "success",
-        })
+        if (attempt?.reference && needsMomoOtp(attempt)) {
+          setOtpRequest({
+            reference: attempt.reference,
+            ticketNumber: order.ticketNumber,
+          })
+        } else
+          toast({
+            title: `Order ${order.ticketNumber} placed`,
+            description:
+              (attempt?.status === "SUCCESS" &&
+              attempt.receiptDeliveryStatus === "FAILED"
+                ? "Payment saved. Receipt delivery needs a retry; view the digital receipt from order history."
+                : null) ||
+              attempt?.displayText ||
+              attempt?.failureReason ||
+              "MoMo prompt sent.",
+            status: "success",
+          })
       }
       setLines([])
       setCustomerName("")
@@ -976,6 +992,14 @@ export function CashierDesk({
           open={receiptOpen && active}
           onOpenChange={setReceiptOpen}
         />
+        {otpRequest && active && (
+          <MomoOtpDialog
+            key={otpRequest.reference}
+            reference={otpRequest.reference}
+            title={`Order ${otpRequest.ticketNumber}: enter the one-time code`}
+            onClose={() => setOtpRequest(null)}
+          />
+        )}
       </div>
     </div>
   )

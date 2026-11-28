@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toaster"
 import { formatMoney, mutationMessage } from "@/features/menu/model"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 import { ReceiptDialog } from "@/features/orders/receipt-dialog"
+import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { useUrlState } from "@/lib/url-state"
 
 export const SHIFT_CLOSURE_CHECK = gql`
@@ -101,6 +102,7 @@ export function ShiftPayments({
   const [selectedId, setSelectedId] = useUrlState("reconcileOrder")
   const [receiptId, setReceiptId] = useUrlState("shiftReceipt")
   const [checkingId, setCheckingId] = useState<string | null>(null)
+  const [otpOrder, setOtpOrder] = useState<UnpaidShiftOrder | null>(null)
   const checking = useRef(false)
   const [verify] = useMutation<{
     verifyMomoPayment: {
@@ -265,7 +267,16 @@ export function ShiftPayments({
                         </Badge>
                       </div>
                       {canRecord ? (
-                        order.momoAttempt ? (
+                        order.momoAttempt && needsMomoOtp(order.momoAttempt) ? (
+                          <Button
+                            variant="outline"
+                            size="lg"
+                            disabled={Boolean(checkingId) || loading}
+                            onClick={() => setOtpOrder(order)}
+                          >
+                            Enter one-time code
+                          </Button>
+                        ) : order.momoAttempt ? (
                           <Button
                             variant="outline"
                             size="lg"
@@ -311,6 +322,17 @@ export function ShiftPayments({
             await refresh()
           }}
           onRefresh={refresh}
+        />
+      )}
+      {otpOrder?.momoAttempt && canRecord && (
+        <MomoOtpDialog
+          key={otpOrder.momoAttempt.reference}
+          reference={otpOrder.momoAttempt.reference}
+          title={`Order ${otpOrder.ticketNumber}: enter the one-time code`}
+          onClose={() => {
+            setOtpOrder(null)
+            void refresh()
+          }}
         />
       )}
       <ReceiptDialog
