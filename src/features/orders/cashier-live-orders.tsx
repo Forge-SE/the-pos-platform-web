@@ -6,6 +6,8 @@ import { LoadingState } from "@/components/loading-state"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { diningLabel, orderStatusTone, statusLabels } from "./labels"
+import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
+import type { MomoRetryAttempt } from "./momo-retry-panel"
 import type { DiningType } from "./labels"
 
 const ACTIVE_ORDERS = gql`
@@ -20,6 +22,13 @@ const ACTIVE_ORDERS = gql`
       createdAt
       updatedAt
       notes
+      total
+      payment {
+        id
+      }
+      momoAttempt {
+        ...MomoRetryAttemptFields
+      }
       items {
         id
         name
@@ -33,6 +42,7 @@ const ACTIVE_ORDERS = gql`
       }
     }
   }
+  ${MOMO_ATTEMPT_FIELDS}
 `
 const LIVE_ORDER_FIELDS = gql`
   fragment CashierLiveOrderFields on Order {
@@ -45,6 +55,13 @@ const LIVE_ORDER_FIELDS = gql`
     createdAt
     updatedAt
     notes
+    total
+    payment {
+      id
+    }
+    momoAttempt {
+      ...MomoRetryAttemptFields
+    }
     items {
       id
       name
@@ -57,6 +74,7 @@ const LIVE_ORDER_FIELDS = gql`
       }
     }
   }
+  ${MOMO_ATTEMPT_FIELDS}
 `
 const ORDER_CREATED = gql`
   subscription CashierOrderCreated {
@@ -85,6 +103,9 @@ interface LiveOrder {
   createdAt: string
   updatedAt: string
   notes: string | null
+  total?: number
+  payment?: { id: string } | null
+  momoAttempt?: MomoRetryAttempt | null
   items: Array<{
     id: string
     name: string
@@ -93,6 +114,11 @@ interface LiveOrder {
     imageUrl?: string | null
     modifiers: Array<{ id: string; name: string }>
   }>
+}
+
+/** A MoMo charge was started but the order still has no payment. */
+function unpaidMomo(order: LiveOrder) {
+  return Boolean(order.momoAttempt) && !order.payment && (order.total ?? 0) > 0
 }
 
 function isActiveStatus(status: string) {
@@ -241,9 +267,14 @@ export function CashierLiveOrders() {
               <h3 className="text-sm font-semibold tabular-nums">
                 #{order.ticketNumber}
               </h3>
-              <StatusBadge tone={orderStatusTone(order.status)}>
-                {statusLabels[order.status] ?? order.status}
-              </StatusBadge>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {unpaidMomo(order) && (
+                  <StatusBadge tone="warning">Unpaid · MoMo</StatusBadge>
+                )}
+                <StatusBadge tone={orderStatusTone(order.status)}>
+                  {statusLabels[order.status] ?? order.status}
+                </StatusBadge>
+              </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               {diningLabel(order.diningType)} ·{" "}
@@ -314,6 +345,20 @@ export function CashierLiveOrders() {
               <p className="mt-3 border-t border-border/60 pt-2 text-xs text-muted-foreground">
                 {order.notes}
               </p>
+            )}
+            {unpaidMomo(order) && (
+              <div className="mt-3 border-t border-border/60 pt-3">
+                <MomoRetryPanel
+                  compact
+                  order={{
+                    id: order.id,
+                    ticketNumber: order.ticketNumber,
+                    total: order.total ?? 0,
+                  }}
+                  attempt={order.momoAttempt}
+                  onChanged={refresh}
+                />
+              </div>
             )}
           </article>
         ))}
