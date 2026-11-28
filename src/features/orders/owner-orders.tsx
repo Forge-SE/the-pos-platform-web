@@ -35,6 +35,9 @@ import type { DiningType } from "@/features/orders/labels"
 import { formatMoney } from "@/features/menu/model"
 import { OrderAdjustments } from "./order-adjustments"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { hasPermission } from "@/lib/permissions"
+import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
+import type { MomoRetryAttempt } from "./momo-retry-panel"
 
 interface OwnerOrder {
   id: string
@@ -59,6 +62,7 @@ interface OwnerOrder {
   createdAt: string
   createdBy: { id: string; name: string }
   payment: { method: string; amount: number } | null
+  momoAttempt: MomoRetryAttempt | null
   items: Array<{
     id: string
     name: string
@@ -120,6 +124,9 @@ const RECENT_ORDERS = gql`
         method
         amount
       }
+      momoAttempt {
+        ...MomoRetryAttemptFields
+      }
       items {
         id
         name
@@ -134,6 +141,7 @@ const RECENT_ORDERS = gql`
       }
     }
   }
+  ${MOMO_ATTEMPT_FIELDS}
 `
 
 const ORDER_CREATORS = gql`
@@ -202,8 +210,13 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
   const [selected, setSelected] = useState<OwnerOrder | null>(null)
   const orders = data?.recentOrders ?? []
   const visible = orders.slice(0, paging.pageSize)
-  const role = getAccessTokenProfile()?.role
+  const profile = getAccessTokenProfile()
+  const role = profile?.role
   const canAdjust = role === "OWNER" || role === "MANAGER"
+  const canRecordPayments = hasPermission(profile, "PAYMENTS_RECORD")
+  // The sheet holds a snapshot; read payment state from the latest fetch.
+  const selectedLive =
+    (selected && orders.find((order) => order.id === selected.id)) || selected
   const filtered = Boolean(
     search?.trim() || statusFilter || creatorFilter || range?.from
   )
@@ -580,6 +593,20 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     }
                   />
                 </dl>
+                {canRecordPayments &&
+                  selectedLive &&
+                  !selectedLive.payment &&
+                  selectedLive.total > 0 &&
+                  selectedLive.status !== "CANCELLED" &&
+                  selectedLive.momoAttempt && (
+                    <div className="mt-4 rounded-lg border border-border/70 p-3">
+                      <MomoRetryPanel
+                        order={selectedLive}
+                        attempt={selectedLive.momoAttempt}
+                        onChanged={() => void refetch().catch(() => {})}
+                      />
+                    </div>
+                  )}
                 {selected.refunds.length > 0 && (
                   <dl className="mt-4 space-y-2 text-sm">
                     {selected.refunds.map((refund) => (
