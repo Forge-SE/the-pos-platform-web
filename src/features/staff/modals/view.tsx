@@ -1,11 +1,14 @@
 import { Dialog } from "@base-ui/react/dialog"
+import { ShieldCheckIcon } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { roleLabels } from "@/features/staff/model"
 import type { StaffMember } from "@/features/staff/model"
+import { roleDefaults } from "@/features/staff/permission-rules"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
+import { PERMISSIONS, PERMISSION_META } from "@/lib/permissions"
 
 import { StaffDialog } from "./staff-dialog"
 
@@ -13,11 +16,24 @@ export function ViewStaffDialog({
   member,
   open,
   onOpenChange,
+  onEditPermissions,
 }: {
   member: StaffMember | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onEditPermissions?: (member: StaffMember) => void
 }) {
+  const effective = new Set(member?.permissions ?? [])
+  const defaults = new Set<string>(
+    member
+      ? roleDefaults({
+          id: member.id,
+          role: member.role,
+          permissions: member.permissions ?? [],
+          defaultPermissions: member.defaultPermissions,
+        })
+      : []
+  )
   return (
     <StaffDialog
       open={open}
@@ -25,7 +41,17 @@ export function ViewStaffDialog({
       title={member?.name ?? "Staff member"}
       description="Staff account details."
       footer={
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          {member && onEditPermissions && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onEditPermissions(member)}
+            >
+              <ShieldCheckIcon data-icon="inline-start" />
+              Edit permissions
+            </Button>
+          )}
           <Dialog.Close
             render={
               <Button type="button" variant="outline">
@@ -64,6 +90,32 @@ export function ViewStaffDialog({
                 {member.active ? "Active" : "Inactive"}
               </StatusBadge>
             </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Can do</dt>
+            <dd className="mt-2 flex flex-wrap gap-1.5">
+              {PERMISSIONS.filter((p) => effective.has(p)).map((p) => (
+                <Badge
+                  key={p}
+                  variant="outline"
+                  title={PERMISSION_META[p].description}
+                >
+                  {PERMISSION_META[p].label}
+                  {!defaults.has(p) && " (added)"}
+                </Badge>
+              ))}
+              {effective.size === 0 && (
+                <span className="text-muted-foreground">Nothing yet</span>
+              )}
+            </dd>
+            {PERMISSIONS.some((p) => defaults.has(p) && !effective.has(p)) && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Removed from role defaults:{" "}
+                {PERMISSIONS.filter((p) => defaults.has(p) && !effective.has(p))
+                  .map((p) => PERMISSION_META[p].label)
+                  .join(", ")}
+              </p>
+            )}
           </div>
         </dl>
       )}
