@@ -14,3 +14,6 @@ todos.json
 
 # typescript
 *.tsbuildinfo
+
+# Release notes written by scripts/release.mjs
+.release-notes.md
