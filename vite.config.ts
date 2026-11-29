@@ -3,8 +3,10 @@ import { devtools } from "@tanstack/devtools-vite"
 import viteReact from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
+import packageJson from "./package.json" with { type: "json" }
 
 const config = defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
   resolve: { tsconfigPaths: true },
   server: {
     proxy: {

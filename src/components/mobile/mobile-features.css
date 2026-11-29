@@ -320,7 +320,11 @@
     border-bottom: 0;
   }
   [data-mobile-menu-card] > div:first-child {
+    /* Drop the 16:9 ratio: with a fixed height it widens past the 6rem column
+       and covers the item name and price. */
+    width: 6rem;
     height: 6rem;
+    aspect-ratio: auto;
     align-self: center;
     border-radius: var(--radius);
     overflow: hidden;
@@ -357,6 +361,28 @@
   [data-mobile-menu-card] > div:first-child > label svg {
     width: 1rem;
     height: 1rem;
+  }
+
+  /* Staff permissions: roomy rows and a full-width, thumb-reachable footer. */
+  .staff-permission-row {
+    min-height: 3.5rem;
+    padding-block: 0.875rem;
+  }
+  .staff-permission-row [data-slot="switch"] {
+    margin-top: 0.125rem;
+    transform: scale(1.2);
+    transform-origin: right top;
+  }
+  .staff-permissions-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .staff-permissions-footer > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .staff-permissions-footer > div > :only-child {
+    grid-column: 1 / -1;
   }
 }
 

@@ -11,6 +11,7 @@ import { useLanguage } from "@/components/language-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { APP_VERSION } from "@/lib/app-version"
 import { MobileSheet } from "./mobile-sheet"
 import { useMobilePanel } from "./use-mobile-panel"
 
@@ -172,6 +173,9 @@ export function MobileProfile({
             <SignOutIcon aria-hidden className="size-5" />
             {t("Log out")}
           </Button>
+          <p className="mt-3 text-center text-xs text-muted-foreground tabular-nums">
+            v{APP_VERSION}
+          </p>
         </div>
       </MobileSheet>
     </>

@@ -1,0 +1,6 @@
+// Injected by vite.config.ts from package.json, which the Release workflow
+// bumps on every production deploy.
+declare const __APP_VERSION__: string | undefined
+
+export const APP_VERSION =
+  typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0"

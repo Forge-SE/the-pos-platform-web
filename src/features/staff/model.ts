@@ -8,6 +8,7 @@ export const STAFF_QUERY = gql`
       role
       active
       permissions
+      defaultPermissions
       avatarUrl
       pinSet
     }
@@ -59,6 +60,7 @@ export const UPDATE_STAFF_PERMISSIONS = gql`
       role
       active
       permissions
+      defaultPermissions
     }
   }
 `
@@ -71,6 +73,8 @@ export interface StaffMember {
   role: StaffRole
   active: boolean
   permissions?: string[]
+  /** What the role grants before any individual changes. */
+  defaultPermissions?: string[]
   avatarUrl?: string | null
   pinSet?: boolean
 }

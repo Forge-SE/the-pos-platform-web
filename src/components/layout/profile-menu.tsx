@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { useTheme } from "@/components/theme-provider"
 import { useLanguage } from "@/components/language-provider"
+import { APP_VERSION } from "@/lib/app-version"
 
 export function ProfileMenu({
   onSignOut,
@@ -77,6 +78,9 @@ export function ProfileMenu({
               <SignOutIcon aria-hidden="true" className="size-4" />
               {t("Log out")}
             </Menu.Item>
+            <p className="mt-1 border-t border-border px-2.5 pt-1.5 pb-0.5 text-[11px] text-muted-foreground tabular-nums">
+              v{APP_VERSION}
+            </p>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
