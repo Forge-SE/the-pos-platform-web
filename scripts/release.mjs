@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Computes the next semantic version from Conventional Commits since the last
 // `vX.Y.Z` tag, writes it to package.json / package-lock.json, prepends the
 // release notes to CHANGELOG.md, and reports the result to GitHub Actions.
