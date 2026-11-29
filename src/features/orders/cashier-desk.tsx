@@ -48,6 +48,7 @@ import {
 } from "@/features/offline/queue"
 import { normalizeGhanaPhone } from "@/features/payouts/phone"
 import { useUrlState } from "@/lib/url-state"
+import { useRetryKey } from "@/lib/retry-key"
 import { CashierLiveOrders } from "./cashier-live-orders"
 import { StationAlarm } from "./station-alarm"
 import { ReceiptDialog } from "./receipt-dialog"
@@ -253,12 +254,15 @@ export function CashierDesk({
   const { data: shiftData } = useQuery<{
     currentShift: { id: string } | null
   }>(CURRENT_SHIFT_QUERY, {
-    // ShiftBanner (always mounted) polls this query; we read its cache.
+    // ShiftBanner (always mounted) polls this query; we only read its cache.
+    fetchPolicy: "cache-first",
     notifyOnNetworkStatusChange: false,
   })
   const [createOrder, { loading: creating }] = useMutation(CREATE_ORDER)
   const [recordPayment, { loading: recording }] = useMutation(RECORD_PAYMENT)
   const [initiateMomo, { loading: charging }] = useMutation(INITIATE_MOMO)
+  const orderKey = useRetryKey()
+  const paymentKey = useRetryKey()
 
   const [categoryId, setCategoryId] = useState("all")
   const [search, setSearch] = useState("")
@@ -306,7 +310,11 @@ export function CashierDesk({
       setCachedMenu(data)
     }
   }, [data])
-  const menuSource = data ?? (online ? null : cachedMenu)
+  // Stale-while-revalidate: draw the last menu this till saw at once, and let
+  // the network result replace it when it lands. Prices shown here are only a
+  // preview; the server prices every order, and checkout waits for the live
+  // pricing estimate while online.
+  const menuSource = data ?? cachedMenu
 
   useEffect(() => {
     const syncFullscreen = () => {
@@ -571,28 +579,33 @@ export function CashierDesk({
       return
     }
     try {
+      const orderInput = {
+        shiftId,
+        diningType,
+        channel: "counter",
+        deliveryAddress:
+          diningType === "DELIVERY" ? deliveryAddress.trim() : null,
+        deliveryFee: diningType === "DELIVERY" ? deliveryFeePesewas : 0,
+        customerName: customerName.trim() || null,
+        customerPhone: guestPhone,
+        customerConsent: guestPhone ? true : null,
+        discountCode: appliedDiscountCode || null,
+        tip,
+        notes,
+        items: lines.map((line) => ({
+          menuItemId: line.item.id,
+          quantity: line.quantity,
+          modifierOptionIds: line.optionIds,
+          notes: line.notes || null,
+        })),
+      }
+      // A retry of the same bag reuses its key, so a lost response replays the
+      // first order (and payment) instead of creating a second one.
       const created = await createOrder({
         variables: {
           input: {
-            idempotencyKey: crypto.randomUUID(),
-            shiftId,
-            diningType,
-            channel: "counter",
-            deliveryAddress:
-              diningType === "DELIVERY" ? deliveryAddress.trim() : null,
-            deliveryFee: diningType === "DELIVERY" ? deliveryFeePesewas : 0,
-            customerName: customerName.trim() || null,
-            customerPhone: guestPhone,
-            customerConsent: guestPhone ? true : null,
-            discountCode: appliedDiscountCode || null,
-            tip,
-            notes,
-            items: lines.map((line) => ({
-              menuItemId: line.item.id,
-              quantity: line.quantity,
-              modifierOptionIds: line.optionIds,
-              notes: line.notes || null,
-            })),
+            ...orderInput,
+            idempotencyKey: orderKey.keyFor(orderInput),
           },
         },
       })
@@ -621,14 +634,17 @@ export function CashierDesk({
       } else if (!tendered || tendered <= 0) {
         throw new Error("Enter the amount received.")
       } else if (payMethod !== "MOMO") {
+        const paymentInput = {
+          orderId: order.id,
+          method: payMethod,
+          amount: tendered,
+          receiptChannel: "PRINT",
+        }
         const recorded = await recordPayment({
           variables: {
             input: {
-              idempotencyKey: crypto.randomUUID(),
-              orderId: order.id,
-              method: payMethod,
-              amount: tendered,
-              receiptChannel: "PRINT",
+              ...paymentInput,
+              idempotencyKey: paymentKey.keyFor(paymentInput),
             },
           },
         })
@@ -647,15 +663,18 @@ export function CashierDesk({
         setReceiptOrderId(order.id)
         setReceiptOpen(false)
       } else {
+        const momoInput = {
+          orderId: order.id,
+          phone: wallet,
+          provider: network,
+          amount: tendered,
+          receiptChannel: "SMS",
+        }
         const charged = await initiateMomo({
           variables: {
             input: {
-              idempotencyKey: crypto.randomUUID(),
-              orderId: order.id,
-              phone: wallet,
-              provider: network,
-              amount: tendered,
-              receiptChannel: "SMS",
+              ...momoInput,
+              idempotencyKey: paymentKey.keyFor(momoInput),
             },
           },
         })
@@ -693,6 +712,8 @@ export function CashierDesk({
             status: "success",
           })
       }
+      orderKey.reset()
+      paymentKey.reset()
       setLines([])
       setCustomerName("")
       setContactPhone("")
@@ -825,12 +846,12 @@ export function CashierDesk({
             </div>
           )}
 
-          {error ? (
+          {error && !menuSource ? (
             <ErrorState
               title="The menu could not be loaded."
               onRetry={refetch}
             />
-          ) : loading ? (
+          ) : loading && !menuSource ? (
             <div className="mobile-counter-menu mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((item) => (
                 <div

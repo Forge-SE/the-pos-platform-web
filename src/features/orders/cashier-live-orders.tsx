@@ -14,6 +14,7 @@ const ACTIVE_ORDERS = gql`
   query CashierLiveOrders {
     activeOrders {
       id
+      version
       ticketNumber
       customerName
       customerPhone
@@ -47,6 +48,7 @@ const ACTIVE_ORDERS = gql`
 const LIVE_ORDER_FIELDS = gql`
   fragment CashierLiveOrderFields on Order {
     id
+    version
     ticketNumber
     customerName
     customerPhone
