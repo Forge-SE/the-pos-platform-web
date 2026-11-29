@@ -5,6 +5,7 @@ import * as Yup from "yup"
 
 import { SectionPage } from "@/components/layout/section-page"
 import { POLL_INTERVAL } from "@/lib/polling"
+import { useRetryKey } from "@/lib/retry-key"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState, ErrorState } from "@/components/content-state"
@@ -93,6 +94,8 @@ export function ShiftDesk() {
     // ShiftBanner (always mounted) polls this query; we read its cache.
     notifyOnNetworkStatusChange: false,
   })
+  const openKey = useRetryKey()
+  const closeKey = useRetryKey()
   const [openShift, { loading: opening }] = useMutation<
     { openShift: OpenShift },
     { input: { idempotencyKey: string; openingFloat: number } }
@@ -133,9 +136,13 @@ export function ShiftDesk() {
       setClosed(null)
       await openShift({
         variables: {
-          input: { idempotencyKey: window.crypto.randomUUID(), openingFloat },
+          input: {
+            idempotencyKey: openKey.keyFor({ openingFloat }),
+            openingFloat,
+          },
         },
       })
+      openKey.reset()
       await refetch()
     } catch (mutationError) {
       setActionError(
@@ -152,12 +159,15 @@ export function ShiftDesk() {
       const result = await closeShift({
         variables: {
           input: {
-            idempotencyKey: window.crypto.randomUUID(),
+            // Same count, same key: a lost response replays the close
+            // instead of failing with "Shift is already closed".
+            idempotencyKey: closeKey.keyFor({ shiftId, countedCash }),
             shiftId,
             countedCash,
           },
         },
       })
+      closeKey.reset()
       if (result.data?.closeShift) setClosed(result.data.closeShift)
       await refetch()
     } catch (mutationError) {

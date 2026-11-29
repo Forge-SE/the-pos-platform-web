@@ -1,3 +1,5 @@
+import { getAccessTokenProfile } from "@/lib/auth-token"
+
 const QUEUE_KEY = "pos.offline-queue"
 const DEVICE_KEY = "pos.device-id"
 const MENU_KEY = "pos.menu-cache"
@@ -63,13 +65,32 @@ export function removeQueued(idempotencyKey: string) {
   )
 }
 
+/**
+ * The menu snapshot is kept per restaurant, so a till that signs in to another
+ * restaurant never shows the previous one's dishes while its menu loads.
+ */
+function menuKey() {
+  const restaurantId = getAccessTokenProfile()?.restaurantId
+  return restaurantId ? `${MENU_KEY}:${restaurantId}` : null
+}
+
 export function writeMenuCache(value: unknown) {
-  localStorage.setItem(MENU_KEY, JSON.stringify(value))
+  const key = menuKey()
+  if (!key) return
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    // Older builds kept one snapshot for every restaurant on the device.
+    localStorage.removeItem(MENU_KEY)
+  } catch {
+    // A full or blocked storage only costs the instant first paint.
+  }
 }
 
 export function readMenuCache<T>() {
+  const key = menuKey()
+  if (!key) return null
   try {
-    const raw = localStorage.getItem(MENU_KEY)
+    const raw = localStorage.getItem(key)
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null

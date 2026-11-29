@@ -1,6 +1,7 @@
 import { MobileOverview } from "./mobile/mobile-overview"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { useUrlState } from "@/lib/url-state"
+import { useRetryKey } from "@/lib/retry-key"
 import {
   formatMoney,
   paymentLabels,
@@ -174,6 +175,7 @@ export function Overview() {
       // Fully websocket-driven via subscribeToMore below; no polling.
       fetchPolicy: "cache-and-network",
     })
+  const openKey = useRetryKey()
   const [openShift, { loading: openingShift }] = useMutation<
     OpenShiftData,
     OpenShiftVariables
@@ -305,11 +307,12 @@ export function Overview() {
       await openShift({
         variables: {
           input: {
-            idempotencyKey: window.crypto.randomUUID(),
+            idempotencyKey: openKey.keyFor({ openingFloat: 0 }),
             openingFloat: 0,
           },
         },
       })
+      openKey.reset()
       await refetch()
     } catch {
       setShiftActionError(
