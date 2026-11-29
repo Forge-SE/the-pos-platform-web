@@ -49,7 +49,9 @@ export function editLockReason(
   if (editor.role !== "OWNER" && editor.role !== "MANAGER")
     return "Only owners and managers can change permissions."
   if (editor.id === subject.id)
-    return "You can't change your own permissions. Ask another owner or manager."
+    return subject.role === "OWNER"
+      ? "You can't change your own permissions. Ask another owner."
+      : "You can't change your own permissions. Ask an owner or another manager."
   if (subject.role === "OWNER" && editor.role !== "OWNER")
     return "Only an owner can change an owner's permissions."
   return null

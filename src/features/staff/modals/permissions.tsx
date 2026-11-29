@@ -134,15 +134,17 @@ export function StaffPermissionsDialog({
       }
       footer={
         <div className="staff-permissions-footer flex flex-wrap items-center justify-between gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={Boolean(lock) || atDefaults || !resettable || saving}
-            onClick={() => setSelected(new Set(defaults))}
-          >
-            <ArrowCounterClockwiseIcon data-icon="inline-start" />
-            Reset to role defaults
-          </Button>
+          {!lock && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={Boolean(lock) || atDefaults || !resettable || saving}
+              onClick={() => setSelected(new Set(defaults))}
+            >
+              <ArrowCounterClockwiseIcon data-icon="inline-start" />
+              Reset to role defaults
+            </Button>
+          )}
           <div className="flex gap-2">
             <Dialog.Close
               render={
@@ -209,6 +211,7 @@ export function StaffPermissionsDialog({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <label
+                        id={`${id}-label`}
                         htmlFor={id}
                         className="text-sm font-medium text-foreground"
                       >
