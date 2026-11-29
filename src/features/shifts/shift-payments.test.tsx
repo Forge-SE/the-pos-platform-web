@@ -215,3 +215,33 @@ describe("shift payment recovery", () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 })
+
+describe("offline price differences", () => {
+  it("lists offline sales the till priced differently", () => {
+    mount({
+      ...check([]),
+      offlineVariances: [
+        {
+          id: "o9",
+          ticketNumber: "A-009",
+          total: 4500,
+          offlineTotal: 4200,
+          offlineVariance: -300,
+        },
+      ],
+      offlineVarianceTotal: -300,
+    })
+    const panel = screen.getByRole("region", {
+      name: "Offline price differences",
+    })
+    expect(panel.textContent).toContain("Ticket A-009")
+    expect(panel.textContent).toContain("−")
+  })
+
+  it("shows nothing when every offline sale matched", () => {
+    mount(check([]))
+    expect(
+      screen.queryByRole("region", { name: "Offline price differences" })
+    ).toBeNull()
+  })
+})

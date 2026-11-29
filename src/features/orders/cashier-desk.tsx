@@ -554,6 +554,9 @@ export function CashierDesk({
           notes,
           deviceId: deviceId(),
           createdOfflineAt,
+          // The price this till charged from its cached menu. The server
+          // reprices at sync and records any difference as a variance.
+          offlineTotal: due,
           items: lines.map((line) => ({
             menuItemId: line.item.id,
             quantity: line.quantity,

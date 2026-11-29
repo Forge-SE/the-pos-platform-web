@@ -54,7 +54,11 @@ async function syncOne(
     created.data as { createOrder?: { id: string; total: number } } | null
   )?.createOrder
   if (!order) throw new Error("The order was not created.")
-  if (item.amount > 0 && order.total > 0) {
+  // Orders queued with the till's own total always sync their cash: the
+  // server keeps it as charged and records any price difference. Older
+  // queued orders without one keep the old rule.
+  const tillPriced = typeof item.input.offlineTotal === "number"
+  if (item.amount > 0 && (order.total > 0 || tillPriced)) {
     await client.mutate({
       mutation: RECORD_PAYMENT,
       variables: {
