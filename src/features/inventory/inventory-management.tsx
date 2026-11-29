@@ -95,7 +95,12 @@ export function InventoryManagement() {
   } | null>(null)
   const { data, loading, error, refetch } = useQuery<{
     inventoryItems: StockItem[]
-  }>(STOCK_QUERY, { skip: !canView, pollInterval: POLL_INTERVAL.STATUS })
+  }>(STOCK_QUERY, {
+    skip: !canView,
+    // Stock levels are the server's: adjustments are made against them.
+    fetchPolicy: "network-only",
+    pollInterval: POLL_INTERVAL.STATUS,
+  })
   const items = data?.inventoryItems ?? []
   if (!canView) return <Navigate to="/overview" replace />
   return (

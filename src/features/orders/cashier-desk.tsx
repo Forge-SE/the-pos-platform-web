@@ -254,7 +254,8 @@ export function CashierDesk({
   const { data: shiftData } = useQuery<{
     currentShift: { id: string } | null
   }>(CURRENT_SHIFT_QUERY, {
-    // ShiftBanner (always mounted) polls this query; we read its cache.
+    // ShiftBanner (always mounted) polls this query; we only read its cache.
+    fetchPolicy: "cache-first",
     notifyOnNetworkStatusChange: false,
   })
   const [createOrder, { loading: creating }] = useMutation(CREATE_ORDER)

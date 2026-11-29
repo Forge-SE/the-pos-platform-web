@@ -91,7 +91,8 @@ export function ShiftDesk() {
   const { data, loading, error, refetch } = useQuery<{
     currentShift: OpenShift | null
   }>(CURRENT_SHIFT_QUERY, {
-    // ShiftBanner (always mounted) polls this query; we read its cache.
+    // ShiftBanner (always mounted) polls this query. Opening the shift desk
+    // also revalidates it, because the close is decided from it.
     notifyOnNetworkStatusChange: false,
   })
   const openKey = useRetryKey()
@@ -113,7 +114,8 @@ export function ShiftDesk() {
     {
       variables: { shiftId: shift?.id ?? "" },
       skip: !shift,
-      fetchPolicy: "cache-and-network",
+      // Cash and open orders decide the close: never draw them from cache.
+      fetchPolicy: "network-only",
       pollInterval: POLL_INTERVAL.WATCHED,
     }
   )

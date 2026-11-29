@@ -48,6 +48,7 @@ import { hasPermission } from "@/lib/permissions"
 const ACTIVE_ORDER_FIELDS = gql`
   fragment OverviewActiveOrder on Order {
     id
+    version
     ticketNumber
     status
     diningType

@@ -5,15 +5,22 @@ import {
   InMemoryCache,
   Observable,
   from,
+  gql,
   split,
 } from "@apollo/client"
+import type { ApolloCache } from "@apollo/client"
 import { PersistedQueryLink } from "@apollo/client/link/persisted-queries"
 import { GraphQLWsLink } from "@apollo/client/link/subscriptions"
 import { getMainDefinition } from "@apollo/client/utilities"
 import { createClient } from "graphql-ws"
+import { map } from "rxjs"
 
 import { apolloErrorLink } from "@/lib/apollo-error-link"
 import { getValidAccessToken, refreshAccessToken } from "@/lib/auth-session"
+import {
+  AUTH_TOKEN_CHANGED_EVENT,
+  getAccessTokenProfile,
+} from "@/lib/auth-token"
 import { graphqlUrl } from "@/lib/graphql-url"
 import { shouldSkipPoll } from "@/lib/polling"
 import {
@@ -145,6 +152,93 @@ function persistedQueriesLink(): ApolloLink[] {
   return [new PersistedQueryLink({ sha256 })]
 }
 
+const ORDER_VERSION = gql`
+  fragment CachedOrderVersion on Order {
+    version
+  }
+`
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
+/**
+ * Keep the newest copy of each order. Orders reach the cache from queries,
+ * mutation results and subscription events in any order; without this, an
+ * old refetch landing after a newer event moves a ticket back a step.
+ *
+ * Normalized entities are merged field by field inside the cache, where a
+ * type policy cannot see the version, so the check runs on each result before
+ * it is written: an older copy has its plain fields replaced by the cached
+ * newer values. Fields the cache does not hold yet are kept from the result.
+ */
+export function keepNewestOrders(value: unknown, cache: ApolloCache): unknown {
+  if (Array.isArray(value))
+    return value.map((item) => keepNewestOrders(item, cache))
+  if (!isRecord(value)) return value
+  const result: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(value)) {
+    result[key] = keepNewestOrders(item, cache)
+  }
+  if (
+    result.__typename !== "Order" ||
+    typeof result.id !== "string" ||
+    typeof result.version !== "number"
+  ) {
+    return result
+  }
+  const id = cache.identify({ __typename: "Order", id: result.id })
+  const cached = cache.readFragment<{ version?: number }>({
+    id,
+    fragment: ORDER_VERSION,
+  })
+  if (typeof cached?.version !== "number" || cached.version <= result.version) {
+    return result
+  }
+  const plainFields = Object.keys(result).filter(
+    (key) => key !== "__typename" && !isRecord(result[key])
+  )
+  const newer = cache.readFragment<Record<string, unknown>>({
+    id,
+    fragment: gql(
+      `fragment CachedOrderFields on Order { ${plainFields.join(" ")} }`
+    ),
+    returnPartialData: true,
+  })
+  for (const key of plainFields) {
+    const cachedValue = newer?.[key]
+    if (cachedValue !== undefined && !isRecord(cachedValue)) {
+      result[key] = cachedValue
+    }
+  }
+  return result
+}
+
+function newestOrdersLink(cache: ApolloCache): ApolloLink {
+  return new ApolloLink((operation, forward) =>
+    forward(operation).pipe(
+      map((result) =>
+        result.data
+          ? {
+              ...result,
+              data: keepNewestOrders(result.data, cache) as typeof result.data,
+            }
+          : result
+      )
+    )
+  )
+}
+
+export function createCache() {
+  return new InMemoryCache()
+}
+
+/** The restaurant user a cache belongs to, or null when signed out. */
+function cacheOwner(): string | null {
+  const profile = getAccessTokenProfile()
+  return profile ? `${profile.restaurantId}:${profile.sub}` : null
+}
+
 export function createApolloClient() {
   const httpLink = from([
     authLink,
@@ -184,15 +278,41 @@ export function createApolloClient() {
         httpLink
       )
 
+  const cache = createCache()
   const client: ApolloClient = new ApolloClient({
     ssrMode: import.meta.env.SSR,
-    link: from([apolloErrorLink, transportLink]),
-    cache: new InMemoryCache(),
+    link: from([apolloErrorLink, newestOrdersLink(cache), transportLink]),
+    cache,
     defaultOptions: {
-      // Hidden tabs and offline devices skip their polls; the next visible
-      // poll catches up.
-      watchQuery: { skipPollAttempt: shouldSkipPoll },
+      watchQuery: {
+        // Local first: draw from the cache at once and revalidate in the
+        // background. Money and stock screens opt out with "network-only".
+        fetchPolicy: "cache-and-network",
+        nextFetchPolicy(current, { reason, initialFetchPolicy }) {
+          if (reason === "variables-changed") return initialFetchPolicy
+          // After the first answer, let polls, subscriptions and mutations
+          // keep the screen fresh instead of refetching on every re-render.
+          return initialFetchPolicy === "cache-and-network"
+            ? "cache-first"
+            : current
+        },
+        // Hidden tabs and offline devices skip their polls; the next visible
+        // poll catches up.
+        skipPollAttempt: shouldSkipPoll,
+      },
     },
   })
+
+  // A till is shared: when another person signs in, or the current one signs
+  // out, drop everything the previous person's session cached.
+  if (typeof window !== "undefined" && !import.meta.env.SSR) {
+    let owner = cacheOwner()
+    window.addEventListener(AUTH_TOKEN_CHANGED_EVENT, () => {
+      const next = cacheOwner()
+      if (next === owner) return
+      owner = next
+      void client.clearStore()
+    })
+  }
   return client
 }
