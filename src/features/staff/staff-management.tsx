@@ -1,7 +1,12 @@
 import { useMemo } from "react"
 import { useQuery } from "@apollo/client/react"
 import { Navigate } from "@tanstack/react-router"
-import { EyeIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react"
+import {
+  EyeIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -18,14 +23,16 @@ import {
 } from "@/components/ui/select"
 import { CreateStaffDialog } from "@/features/staff/modals/create"
 import { EditStaffDialog } from "@/features/staff/modals/edit"
+import { StaffPermissionsDialog } from "@/features/staff/modals/permissions"
 import { ViewStaffDialog } from "@/features/staff/modals/view"
 import { STAFF_QUERY, roleLabels } from "@/features/staff/model"
 import type { StaffData, StaffRole } from "@/features/staff/model"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
 import { getAccessTokenProfile } from "@/lib/auth-token"
-import { hasPermission } from "@/lib/permissions"
+import { hasPermission, permissionsForProfile } from "@/lib/permissions"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
+import { isCustomized } from "@/features/staff/permission-rules"
 
 type RoleFilter = "ALL" | StaffRole
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE"
@@ -34,6 +41,13 @@ export function StaffManagement() {
   const { t } = useLanguage()
   const profile = getAccessTokenProfile()
   const canManage = hasPermission(profile, "STAFF_MANAGE")
+  const editor = profile
+    ? {
+        id: profile.sub,
+        role: profile.role,
+        permissions: permissionsForProfile(profile),
+      }
+    : null
   const { data, loading, error, refetch } = useQuery<StaffData>(STAFF_QUERY, {
     skip: !canManage,
   })
@@ -48,12 +62,16 @@ export function StaffManagement() {
   const [newStaffParam, setNewStaffParam] = useUrlState("newStaff")
   const [viewStaffParam, setViewStaffParam] = useUrlState("viewStaff")
   const [editStaffParam, setEditStaffParam] = useUrlState("editStaff")
+  const [permissionsParam, setPermissionsParam] =
+    useUrlState("staffPermissions")
   const createOpen = newStaffParam === "1"
   const staffList = data?.staff ?? []
   const viewMember =
     staffList.find((member) => member.id === viewStaffParam) ?? null
   const editMember =
     staffList.find((member) => member.id === editStaffParam) ?? null
+  const permissionsMember =
+    staffList.find((member) => member.id === permissionsParam) ?? null
 
   const filtered = useMemo(() => {
     const query = (search ?? "").trim().toLowerCase()
@@ -263,9 +281,16 @@ export function StaffManagement() {
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            <Badge variant="outline">
-                              {roleLabels[member.role]}
-                            </Badge>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant="outline">
+                                {roleLabels[member.role]}
+                              </Badge>
+                              {isCustomized(member) && (
+                                <span className="text-xs text-muted-foreground">
+                                  {t("Custom permissions")}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3.5">
                             <StatusBadge
@@ -284,6 +309,15 @@ export function StaffManagement() {
                                 onClick={() => setViewStaffParam(member.id)}
                               >
                                 <EyeIcon />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Permissions for ${member.name}`}
+                                title={`Permissions for ${member.name}`}
+                                onClick={() => setPermissionsParam(member.id)}
+                              >
+                                <ShieldCheckIcon />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -320,6 +354,21 @@ export function StaffManagement() {
         open={viewMember !== null}
         onOpenChange={(open) => {
           if (!open) setViewStaffParam(null)
+        }}
+        onEditPermissions={(member) => {
+          setViewStaffParam(null)
+          setPermissionsParam(member.id)
+        }}
+      />
+      <StaffPermissionsDialog
+        member={permissionsMember}
+        editor={editor}
+        open={permissionsMember !== null}
+        onOpenChange={(open) => {
+          if (!open) setPermissionsParam(null)
+        }}
+        onUpdated={() => {
+          void refetch()
         }}
       />
       <EditStaffDialog

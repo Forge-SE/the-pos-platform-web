@@ -102,3 +102,10 @@ export function hasPermission(
 export function permissionsForRole(role: StaffRole): Permission[] {
   return [...ROLE_PERMISSIONS[role]]
 }
+
+/** The permissions a signed-in profile holds, with the same fallback. */
+export function permissionsForProfile(
+  profile: Pick<AccessTokenProfile, "role" | "permissions">
+): string[] {
+  return profile.permissions ?? [...ROLE_PERMISSIONS[profile.role]]
+}
