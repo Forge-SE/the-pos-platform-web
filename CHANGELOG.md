@@ -8,6 +8,23 @@ See "Releases and versioning" in the README.
 
 <!-- releases -->
 
+## 0.2.0 (2026-11-29)
+
+### Features
+
+- **staff:** edit individual staff permissions from the Staff page ([57ee21d](https://github.com/Forge-SE/the-pos-platform-web/commit/57ee21d0863dedc50fce8577491106f2465e3dba))
+- **layout:** show the app version in the profile menus ([6916954](https://github.com/Forge-SE/the-pos-platform-web/commit/69169545deb6739ebb976d433ef6d5189ba56f2b))
+
+### Fixes
+
+- **menu:** keep item photos inside their column on mobile ([379a828](https://github.com/Forge-SE/the-pos-platform-web/commit/379a82848315fbb90de44463f007398704347e07))
+- **staff:** name permission switches and tighten locked-sheet copy ([ef5e5e4](https://github.com/Forge-SE/the-pos-platform-web/commit/ef5e5e446b39940474e263402306cee0dc45d5d9))
+- **release:** drop the shebang so Windows checkouts parse the script ([7607401](https://github.com/Forge-SE/the-pos-platform-web/commit/760740164d55d78b43095684a93e66211bc9f86f))
+
+### Other changes
+
+- **release:** cut a versioned release on every production deploy ([d115104](https://github.com/Forge-SE/the-pos-platform-web/commit/d11510445eb96eb9d515e94264b32e973eecc4ef))
+
 ## 0.1.0 (2026-11-28) — baseline
 
 Everything that was in production before automated releases began.
