@@ -20,6 +20,7 @@ export const SHIFT_CLOSURE_CHECK = gql`
   query ShiftClosureCheck($shiftId: ID!) {
     shiftClosureCheck(shiftId: $shiftId) {
       shiftId
+      stockCountRequired
       activeOrderCount
       unpaidOrders {
         id
@@ -98,6 +99,8 @@ export interface OfflineVariance {
 
 export interface ClosureCheck {
   shiftId: string
+  /** The restaurant counts stock every shift: closing needs a full count. */
+  stockCountRequired?: boolean
   activeOrderCount: number
   unpaidOrders: UnpaidShiftOrder[]
   offlineVariances?: OfflineVariance[]

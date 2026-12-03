@@ -9,6 +9,7 @@ import {
   GlobeIcon,
   ImageIcon,
   MicrophoneIcon,
+  PackageIcon,
   SpinnerGapIcon,
   StorefrontIcon,
   WalletIcon,
@@ -25,6 +26,7 @@ import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
+import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LoadingState } from "@/components/loading-state"
@@ -71,12 +73,18 @@ const UPDATE_DIGEST_EMAIL = gql`
 
 type LogoStatus = "idle" | "uploading" | "verifying" | "done" | "error"
 type SettingsSection =
-  "restaurant" | "subscription" | "payouts" | "voice" | "preferences"
+  | "restaurant"
+  | "subscription"
+  | "payouts"
+  | "inventory"
+  | "voice"
+  | "preferences"
 
 const sections = [
   { id: "restaurant", label: "Restaurant", icon: StorefrontIcon },
   { id: "subscription", label: "Subscription", icon: CreditCardIcon },
   { id: "payouts", label: "Payouts", icon: WalletIcon },
+  { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
   { id: "preferences", label: "Preferences", icon: GlobeIcon },
 ] as const
@@ -113,7 +121,12 @@ export function RestaurantBranding({
     profile?.role === "OWNER" || profile?.role === "MANAGER"
   const { data, loading, error, refetch } = useQuery<RestaurantData>(
     RESTAURANT_QUERY,
-    { skip: section === "preferences" || section === "voice" }
+    {
+      skip:
+        section === "preferences" ||
+        section === "voice" ||
+        section === "inventory",
+    }
   )
   const [completeUpload] = useMutation(COMPLETE_LOGO_UPLOAD)
   const [status, setStatus] = useState<LogoStatus>("idle")
@@ -378,6 +391,7 @@ export function RestaurantBranding({
         </>
       )}
       {section === "voice" && <VoiceSettings />}
+      {section === "inventory" && <InventoryModelSettings />}
       {section === "subscription" && (
         <>
           <SettingsHeader
