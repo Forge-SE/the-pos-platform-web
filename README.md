@@ -38,6 +38,21 @@ followed by `npm run preview` to test installation and offline app-shell loading
 See [docs/infrastructure.md](docs/infrastructure.md) for CI, environment,
 container, and repository setup.
 
+## Inventory models
+
+Each restaurant tracks stock one of three ways, chosen in Settings → Inventory
+(owners and managers with `INVENTORY_MANAGE`) or in the Stock step of owner
+onboarding: count stock every shift (`SHIFT_COUNT`), track stock with meal
+recipes (`ORDER_LINKED`, the default for existing restaurants), or off.
+
+With shift stock-take on, the Shift desk shows each stock item when opening a
+shift, prefilled with what was carried forward; only changed lines are sent.
+Closing needs a count for every item (entered blind, with no expected
+quantities shown) and is sent with the cash count in one `closeShift` call.
+Inventory → Shift usage shows usage per day and per shift from those counts.
+The server rules, including what happens to open reservations on a switch, are
+documented in the API's README under "Inventory models and shift stock-take".
+
 ## Releases and versioning
 
 Versions follow [semantic versioning](https://semver.org/) (`vX.Y.Z`) and are

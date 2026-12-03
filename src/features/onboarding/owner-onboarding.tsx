@@ -6,6 +6,7 @@ import {
   CheckCircleIcon,
   ForkKnifeIcon,
   LockKeyIcon,
+  PackageIcon,
   UsersThreeIcon,
   ReceiptIcon,
 } from "@phosphor-icons/react"
@@ -17,6 +18,7 @@ import { ChangePinForm } from "@/features/auth/change-pin-form"
 import { getAccessTokenProfile, setAuthSession } from "@/lib/auth-token"
 import { TaxProfileForm } from "@/features/pricing/tax-profile-form"
 import { ErrorState } from "@/components/content-state"
+import { OnboardingInventoryStep } from "@/features/inventory/inventory-model-settings"
 
 const ONBOARDING_QUERY = gql`
   query OwnerOnboardingRequired {
@@ -47,6 +49,11 @@ const setupSteps = [
     icon: ReceiptIcon,
   },
   {
+    label: "Stock",
+    description: "Choose how you keep track of stock",
+    icon: PackageIcon,
+  },
+  {
     label: "Staff",
     description: "Add the team, or skip and do it later",
     icon: UsersThreeIcon,
@@ -58,7 +65,7 @@ const setupSteps = [
   },
 ] as const
 
-type StepId = "pin" | "taxes" | "staff" | "menu"
+type StepId = "pin" | "taxes" | "stock" | "staff" | "menu"
 
 export function OwnerOnboarding() {
   const navigate = useNavigate()
@@ -83,8 +90,8 @@ export function OwnerOnboarding() {
   if (needsPin === null && data) setNeedsPin(data.me.pinChangeRequired)
 
   const stepIds: StepId[] = needsPin
-    ? ["pin", "taxes", "staff", "menu"]
-    : ["taxes", "staff", "menu"]
+    ? ["pin", "taxes", "stock", "staff", "menu"]
+    : ["taxes", "stock", "staff", "menu"]
   const steps = needsPin ? [pinStep, ...setupSteps] : setupSteps
   const current = stepIds[Math.min(step, stepIds.length - 1)]
 
@@ -129,7 +136,7 @@ export function OwnerOnboarding() {
         </div>
 
         <ol
-          className={`mt-8 grid gap-3 ${steps.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+          className={`mt-8 grid gap-3 ${steps.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}
         >
           {steps.map((item, index) => {
             const done = index < step
@@ -169,18 +176,22 @@ export function OwnerOnboarding() {
               ? "Choose your own PIN"
               : current === "taxes"
                 ? "How does your business charge tax?"
-                : current === "staff"
-                  ? "Who else works the till?"
-                  : "Add the opening menu"}
+                : current === "stock"
+                  ? "How do you keep track of stock?"
+                  : current === "staff"
+                    ? "Who else works the till?"
+                    : "Add the opening menu"}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
             {current === "pin"
               ? "Your PIN was set up for you when the restaurant was created. Pick four digits only you know — you’ll use them to sign in and approve manager actions."
               : current === "taxes"
                 ? "Choose your VAT registration status and how menu prices include tax. You can update this later in Taxes."
-                : current === "staff"
-                  ? "Add cashiers, kitchen, or a manager. Each person chooses their own PIN the first time they sign in. You can skip this and add them later."
-                  : "Add at least one category and dish. Prices are in Ghana cedis. Photos and modifiers can wait until the menu page."}
+                : current === "stock"
+                  ? "Many kitchens take stock when the shift starts and again at closing. Pick what fits how you work today."
+                  : current === "staff"
+                    ? "Add cashiers, kitchen, or a manager. Each person chooses their own PIN the first time they sign in. You can skip this and add them later."
+                    : "Add at least one category and dish. Prices are in Ghana cedis. Photos and modifiers can wait until the menu page."}
           </p>
         </header>
 
@@ -208,6 +219,10 @@ export function OwnerOnboarding() {
               onSaved={() => setStep((value) => value + 1)}
             />
           </div>
+        ) : current === "stock" ? (
+          <OnboardingInventoryStep
+            onContinue={() => setStep((value) => value + 1)}
+          />
         ) : current === "staff" ? (
           <OnboardingStaffStep
             onContinue={() => setStep((value) => value + 1)}
