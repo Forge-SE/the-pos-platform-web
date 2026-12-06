@@ -98,7 +98,7 @@ export function DigitalReceipt({
           <p className="text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
             Delivery address
           </p>
-          <p className="mt-1 text-sm text-foreground">
+          <p className="ph-mask mt-1 text-sm text-foreground">
             {details.deliveryAddress}
           </p>
         </div>

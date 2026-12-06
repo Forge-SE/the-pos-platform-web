@@ -4,15 +4,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CaptureResult } from "posthog-js"
 
 const posthog = vi.hoisted(() => {
-  const state: { distinctId: string; userState: string } = {
+  const state: { distinctId: string; userState: string; recording: boolean } = {
     distinctId: "anon",
     userState: "anonymous",
+    recording: false,
   }
   return {
     state,
     init: vi.fn(),
     capture: vi.fn(),
     captureException: vi.fn(),
+    sessionRecordingStarted: vi.fn(() => state.recording),
+    startSessionRecording: vi.fn(() => {
+      state.recording = true
+    }),
+    stopSessionRecording: vi.fn(() => {
+      state.recording = false
+    }),
     identify: vi.fn((id: string) => {
       state.distinctId = id
       state.userState = "identified"
@@ -67,6 +75,7 @@ describe("analytics", () => {
     window.localStorage.clear()
     posthog.state.distinctId = "anon"
     posthog.state.userState = "anonymous"
+    posthog.state.recording = false
   })
 
   it("does nothing without a project key", async () => {
@@ -182,6 +191,45 @@ describe("analytics", () => {
         exception("Cannot read properties of undefined")
       )
     ).not.toBeNull()
+  })
+
+  it("starts replay for till staff, respecting the sample rate", async () => {
+    signIn("user-1", "rest-1", "CASHIER")
+    await loadAnalytics()
+    // No override: PostHog's sampling still decides.
+    expect(posthog.startSessionRecording).toHaveBeenCalledWith()
+  })
+
+  it("stops replay when a kitchen screen signs in on the tab", async () => {
+    signIn("user-1", "rest-1", "CASHIER")
+    const { syncIdentity } = await loadAnalytics()
+
+    signIn("user-2", "rest-1", "KITCHEN")
+    syncIdentity()
+
+    expect(posthog.stopSessionRecording).toHaveBeenCalledOnce()
+  })
+
+  it("starts recording at the first error even if sampling skipped the session", async () => {
+    signIn("user-1", "rest-1", "KITCHEN")
+    const { recordFromFirstError, syncIdentity } = await loadAnalytics()
+    const exception = {
+      event: "$exception",
+      properties: {},
+    } as unknown as CaptureResult
+
+    // A kitchen screen is never recorded, even on error.
+    recordFromFirstError(exception)
+    expect(posthog.startSessionRecording).not.toHaveBeenCalled()
+
+    signIn("user-2", "rest-1", "CASHIER")
+    posthog.state.recording = false
+    posthog.startSessionRecording.mockImplementation(() => {})
+    syncIdentity()
+    recordFromFirstError(exception)
+    expect(posthog.startSessionRecording).toHaveBeenLastCalledWith({
+      sampling: true,
+    })
   })
 
   it("removes search params and fragments from URLs", async () => {

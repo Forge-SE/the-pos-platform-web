@@ -7,6 +7,11 @@ import {
 } from "@/lib/auth-token"
 import { OPS_TOKEN_CHANGED_EVENT, getOpsToken } from "@/lib/ops-token"
 import { deviceId } from "@/features/offline/queue"
+import {
+  currentConnection,
+  mayRecord,
+  replayOptions,
+} from "@/lib/analytics/replay"
 
 export type { ClientEventName, ClientEvents } from "@/lib/analytics/events"
 
@@ -86,8 +91,10 @@ export async function loadAnalytics(): Promise<void> {
       autocapture: true,
       mask_all_text: true,
       mask_all_element_attributes: true,
-      // Phase 2 turns this on with masking rules and sampling.
+      // Replay starts only once this tab is known to be allowed to record
+      // (see updateReplay), then sampling picks which sessions are kept.
       disable_session_recording: true,
+      session_recording: replayOptions,
       capture_exceptions: {
         capture_unhandled_errors: true,
         capture_unhandled_rejections: true,
@@ -95,7 +102,11 @@ export async function loadAnalytics(): Promise<void> {
         capture_console_errors: false,
       },
       disable_surveys: true,
-      before_send: [stripQueryStrings, dropExpectedNetworkErrors],
+      before_send: [
+        stripQueryStrings,
+        dropExpectedNetworkErrors,
+        recordFromFirstError,
+      ],
     })
     posthog = sdk
     // Local and preview traffic share the project, so every event says where
@@ -105,6 +116,9 @@ export async function loadAnalytics(): Promise<void> {
     })
     registerDevice()
     syncIdentity()
+    // Stop recording if the till drops to a slow or data-saver connection.
+    const connection = currentConnection() as EventTarget | undefined
+    connection?.addEventListener("change", updateReplay)
     window.removeEventListener("error", holdUncaughtError)
     window.removeEventListener("unhandledrejection", holdUnhandledRejection)
     for (const [event, properties] of waiting.splice(0)) {
@@ -168,6 +182,7 @@ export function syncIdentity(): void {
       }
       posthog.group(RESTAURANT_GROUP, profile.restaurantId)
       posthog.register({ is_internal: false })
+      updateReplay()
       return
     }
 
@@ -178,9 +193,55 @@ export function syncIdentity(): void {
     // Platform staff use the ops console without a restaurant session. Mark
     // their events so dashboards can leave them out.
     posthog.register({ is_internal: Boolean(getOpsToken()) })
+    updateReplay()
   } catch (error) {
     console.error("[posthog] could not sync identity", error)
   }
+}
+
+function replayAllowed(): boolean {
+  const profile = getAccessTokenProfile()
+  return mayRecord({
+    role: profile?.role ?? null,
+    opsOnly: !profile && Boolean(getOpsToken()),
+    pathname: window.location.pathname,
+    connection: currentConnection(),
+  })
+}
+
+/**
+ * Starts or stops session replay to match who is signed in and the
+ * connection. Starting respects the sample rate, so most sessions that may
+ * be recorded still are not.
+ */
+export function updateReplay(): void {
+  if (!posthog) return
+  try {
+    const allowed = replayAllowed()
+    if (allowed && !posthog.sessionRecordingStarted()) {
+      posthog.startSessionRecording()
+    } else if (!allowed && posthog.sessionRecordingStarted()) {
+      posthog.stopSessionRecording()
+    }
+  } catch (error) {
+    console.error("[posthog] could not update session replay", error)
+  }
+}
+
+/**
+ * A session that hits an error is worth watching even if sampling skipped
+ * it, so the first error starts recording for the rest of the session.
+ */
+export function recordFromFirstError(event: CaptureResult | null) {
+  if (event?.event !== "$exception" || !posthog) return event
+  try {
+    if (!posthog.sessionRecordingStarted() && replayAllowed()) {
+      posthog.startSessionRecording({ sampling: true })
+    }
+  } catch {
+    // Never let replay control get in the way of reporting the error.
+  }
+  return event
 }
 
 function registerDevice() {
