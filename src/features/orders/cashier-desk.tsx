@@ -40,7 +40,7 @@ import {
 } from "@/features/menu/model"
 import { CURRENT_SHIFT_QUERY } from "@/features/shifts/current-shift"
 import { getAccessTokenProfile } from "@/lib/auth-token"
-import { track } from "@/lib/analytics"
+import { KILL_SWITCHES, isKillSwitchOn, track } from "@/lib/analytics"
 import {
   deviceId,
   enqueueOrder,
@@ -51,6 +51,7 @@ import {
 import { normalizeGhanaPhone } from "@/features/payouts/phone"
 import { useUrlState } from "@/lib/url-state"
 import { useRetryKey } from "@/lib/retry-key"
+import { uiAction } from "@/lib/analytics/ui-actions"
 import { CashierLiveOrders } from "./cashier-live-orders"
 import { StationAlarm } from "./station-alarm"
 import { ReceiptDialog } from "./receipt-dialog"
@@ -524,6 +525,16 @@ export function CashierDesk({
     }
     const notes = null
     if (!online) {
+      if (isKillSwitchOn(KILL_SWITCHES.offlineOrders)) {
+        track("offline_order_blocked", {
+          item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
+          amount_pesewas: due,
+        })
+        setFormError(
+          "Offline orders are switched off for this restaurant right now. Take this order once the till is back online."
+        )
+        return
+      }
       const profile = getAccessTokenProfile()
       if (!profile) {
         setFormError("Sign in again before queueing an offline order.")
@@ -770,11 +781,19 @@ export function CashierDesk({
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             {receiptOrderId && (
-              <Button variant="outline" onClick={() => setReceiptOpen(true)}>
+              <Button
+                variant="outline"
+                onClick={() => setReceiptOpen(true)}
+                {...uiAction("last_receipt_opened")}
+              >
                 Last receipt
               </Button>
             )}
-            <Button onClick={() => setBagOpen(true)} className="shrink-0">
+            <Button
+              onClick={() => setBagOpen(true)}
+              className="shrink-0"
+              {...uiAction("bag_opened")}
+            >
               <ShoppingBagIcon aria-hidden="true" data-icon="inline-start" />
               {t("Bag")}
               <span className="tabular-nums">
@@ -787,6 +806,7 @@ export function CashierDesk({
               aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               title={fullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
               aria-pressed={fullscreen}
+              {...uiAction("fullscreen_toggled")}
               onClick={() => void toggleFullscreen()}
             >
               {fullscreen ? (
@@ -938,6 +958,7 @@ export function CashierDesk({
                         <Button
                           className="h-11 w-full px-5"
                           onClick={() => setCustomizing(item)}
+                          {...uiAction("menu_item_opened")}
                         >
                           <PlusIcon
                             aria-hidden="true"
@@ -1159,6 +1180,7 @@ function CustomizeDialog({
               className="h-11 w-full px-5"
               disabled={Boolean(missing)}
               onClick={() => onAdd(optionIds, kitchenNotes)}
+              {...uiAction("item_added_to_order")}
             >
               Add to order
               <span className="tabular-nums">{formatMoney(unit)}</span>
@@ -1588,6 +1610,7 @@ function BagDrawer(props: {
                   type="button"
                   variant="outline"
                   onClick={props.onApplyDiscount}
+                  {...uiAction("discount_code_applied")}
                   disabled={!props.discountCode.trim()}
                 >
                   Apply
@@ -1616,6 +1639,9 @@ function BagDrawer(props: {
                     aria-pressed={props.payMethod === id}
                     disabled={props.offline && id !== "CASH"}
                     onClick={() => props.onPayMethod(id)}
+                    {...uiAction("payment_method_selected", {
+                      payment_method: id,
+                    })}
                     className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
                   >
                     <Icon aria-hidden="true" className="size-5" />
@@ -1755,6 +1781,7 @@ function BagDrawer(props: {
                 (props.payMethod === "TRANSFER" && !transferConfirmed)
               }
               onClick={props.onPlace}
+              {...uiAction("order_placed", { payment_method: props.payMethod })}
             >
               {props.busy ? "Placing order…" : "Place order"}
             </Button>

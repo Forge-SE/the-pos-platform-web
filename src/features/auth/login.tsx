@@ -32,6 +32,7 @@ import {
   getAccessTokenProfile,
   setAuthSession,
 } from "@/lib/auth-token"
+import { uiAction } from "@/lib/analytics/ui-actions"
 import {
   offlineRestaurantFor,
   saveOfflineCredential,
@@ -613,6 +614,7 @@ export function Login() {
                           type="submit"
                           className="mt-7 w-full"
                           disabled={busy}
+                          {...uiAction("login_restaurant_code_submitted")}
                         >
                           {directoryState.loading ? (
                             <>
@@ -713,6 +715,7 @@ export function Login() {
                           type="submit"
                           className="mt-7 w-full"
                           disabled={busy}
+                          {...uiAction("login_pin_submitted")}
                         >
                           {busy ? (
                             <>

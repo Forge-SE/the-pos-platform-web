@@ -15,6 +15,7 @@ import Form, { fieldError } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { uiAction } from "@/lib/analytics/ui-actions"
 import { SHIFT_CLOSURE_CHECK, ShiftPayments } from "./shift-payments"
 import type { ClosureCheck } from "./shift-payments"
 import {
@@ -361,7 +362,11 @@ export function ShiftDesk() {
                             them in Inventory.
                           </p>
                         ) : null)}
-                      <Button type="submit" disabled={closing || closeBlocked}>
+                      <Button
+                        type="submit"
+                        disabled={closing || closeBlocked}
+                        {...uiAction("shift_close_submitted")}
+                      >
                         {closing ? "Closing shift…" : "Close shift"}
                       </Button>
                       {left > 0 && !paymentsBlocked && (
@@ -442,7 +447,11 @@ export function ShiftDesk() {
                         idPrefix="opening-stock"
                       />
                     )}
-                    <Button type="submit" disabled={opening}>
+                    <Button
+                      type="submit"
+                      disabled={opening}
+                      {...uiAction("shift_open_submitted")}
+                    >
                       {opening ? "Opening shift…" : "Open shift"}
                     </Button>
                   </>

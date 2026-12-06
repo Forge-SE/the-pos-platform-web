@@ -4,13 +4,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CaptureResult } from "posthog-js"
 
 const posthog = vi.hoisted(() => {
-  const state: { distinctId: string; userState: string; recording: boolean } = {
+  const state: {
+    distinctId: string
+    userState: string
+    recording: boolean
+    flags: Record<string, boolean>
+    flagListener: (() => void) | null
+  } = {
     distinctId: "anon",
     userState: "anonymous",
     recording: false,
+    flags: {},
+    flagListener: null,
   }
   return {
     state,
+    isFeatureEnabled: vi.fn((flag: string) => state.flags[flag]),
+    onFeatureFlags: vi.fn((listener: () => void) => {
+      state.flagListener = listener
+      return () => {}
+    }),
     init: vi.fn(),
     capture: vi.fn(),
     captureException: vi.fn(),
@@ -76,6 +89,8 @@ describe("analytics", () => {
     posthog.state.distinctId = "anon"
     posthog.state.userState = "anonymous"
     posthog.state.recording = false
+    posthog.state.flags = {}
+    posthog.state.flagListener = null
   })
 
   it("does nothing without a project key", async () => {
@@ -248,5 +263,47 @@ describe("analytics", () => {
       "https://pos.example.com/customers"
     )
     expect(result?.properties.$referrer).toBe("https://pos.example.com/orders")
+  })
+
+  it("keeps every kill switch off until PostHog has loaded", async () => {
+    vi.resetModules()
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_test")
+    posthog.state.flags = { "offline-orders-disabled": true }
+    const analytics = await import("@/lib/analytics")
+    analytics.initAnalytics()
+
+    expect(
+      analytics.isKillSwitchOn(analytics.KILL_SWITCHES.offlineOrders)
+    ).toBe(false)
+  })
+
+  it("reads kill switches from PostHog and reports changes", async () => {
+    const analytics = await loadAnalytics()
+    const listener = vi.fn()
+    const unsubscribe = analytics.onFlagsChange(listener)
+    const { offlineOrders, offlineSync } = analytics.KILL_SWITCHES
+
+    expect(analytics.isKillSwitchOn(offlineOrders)).toBe(false)
+
+    posthog.state.flags = { [offlineOrders]: true }
+    posthog.state.flagListener?.()
+
+    expect(listener).toHaveBeenCalledOnce()
+    expect(analytics.isKillSwitchOn(offlineOrders)).toBe(true)
+    expect(analytics.isKillSwitchOn(offlineSync)).toBe(false)
+
+    unsubscribe()
+    posthog.state.flagListener?.()
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  it("treats a failing flag lookup as off", async () => {
+    const analytics = await loadAnalytics()
+    posthog.isFeatureEnabled.mockImplementationOnce(() => {
+      throw new Error("storage unavailable")
+    })
+    expect(analytics.isKillSwitchOn(analytics.KILL_SWITCHES.offlineSync)).toBe(
+      false
+    )
   })
 })

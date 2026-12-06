@@ -2,8 +2,9 @@ import { useEffect, useState } from "react"
 import { gql } from "@apollo/client"
 import { useApolloClient, useSubscription } from "@apollo/client/react"
 
-import { track } from "@/lib/analytics"
+import { KILL_SWITCHES, track } from "@/lib/analytics"
 import type { ClientEvents } from "@/lib/analytics"
+import { useKillSwitch } from "@/lib/analytics/use-kill-switch"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import {
   OFFLINE_QUEUE_EVENT,
@@ -86,6 +87,10 @@ export function OfflineSync() {
   )
   const [pending, setPending] = useState(0)
   const [conflicts, setConflicts] = useState(0)
+  // Turned on in PostHog if syncing is doing damage. Orders stay queued on
+  // the device, and sync resumes as soon as the switch goes off.
+  const syncPaused = useKillSwitch(KILL_SWITCHES.offlineSync)
+  const offlineOrdersOff = useKillSwitch(KILL_SWITCHES.offlineOrders)
   useSubscription(NOTIFICATIONS, { skip: !getAccessTokenProfile() })
 
   useEffect(() => {
@@ -125,7 +130,7 @@ export function OfflineSync() {
   }, [])
 
   useEffect(() => {
-    if (!online) return
+    if (!online || syncPaused) return
     const profile = getAccessTokenProfile()
     if (!profile) return
     let cancelled = false
@@ -177,14 +182,18 @@ export function OfflineSync() {
     return () => {
       cancelled = true
     }
-  }, [client, online, pending])
+  }, [client, online, pending, syncPaused])
 
   if (online && pending === 0 && conflicts === 0) return null
   const text = !online
-    ? "This till is offline. Cash orders stay on this device and MoMo stays off until the connection returns."
-    : conflicts
-      ? `${conflicts} offline ${conflicts === 1 ? "order conflicts" : "orders conflict"} with the server. A manager should review them.`
-      : `Syncing ${pending} offline ${pending === 1 ? "order" : "orders"}.`
+    ? offlineOrdersOff
+      ? "This till is offline. New orders wait until the connection returns."
+      : "This till is offline. Cash orders stay on this device and MoMo stays off until the connection returns."
+    : syncPaused && pending
+      ? `${pending} offline ${pending === 1 ? "order is" : "orders are"} saved on this till. Syncing is paused for now, and will pick up automatically.`
+      : conflicts
+        ? `${conflicts} offline ${conflicts === 1 ? "order conflicts" : "orders conflict"} with the server. A manager should review them.`
+        : `Syncing ${pending} offline ${pending === 1 ? "order" : "orders"}.`
   return (
     <div className="sticky top-0 z-40 bg-secondary px-4 py-2 text-center text-sm text-secondary-foreground">
       {text}
