@@ -40,9 +40,11 @@ import {
 } from "@/features/menu/model"
 import { CURRENT_SHIFT_QUERY } from "@/features/shifts/current-shift"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { track } from "@/lib/analytics"
 import {
   deviceId,
   enqueueOrder,
+  readQueue,
   readMenuCache,
   writeMenuCache,
 } from "@/features/offline/queue"
@@ -564,6 +566,11 @@ export function CashierDesk({
             notes: line.notes || null,
           })),
         },
+      })
+      track("offline_order_queued", {
+        item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
+        amount_pesewas: due,
+        queued_orders: readQueue().length,
       })
       toast({
         title: "Cash order is queued for sync",

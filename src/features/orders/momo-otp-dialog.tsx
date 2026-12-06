@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toaster"
 import { mutationMessage } from "@/features/menu/model"
+import { track } from "@/lib/analytics"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 
 export const SUBMIT_MOMO_OTP = gql`
@@ -61,6 +62,10 @@ export function MomoOtpDialog({
   )
   const code = otp.replace(/\D/g, "")
 
+  useEffect(() => {
+    track("momo_otp_prompted", {})
+  }, [reference])
+
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (submitting.current || code.length < 4) return
@@ -70,6 +75,10 @@ export function MomoOtpDialog({
       const result = await submit({ variables: { reference, otp: code } })
       const attempt = result.data?.submitMomoOtp
       if (!attempt) throw new Error("No payment status was returned.")
+      track("momo_otp_submitted", {
+        accepted: !needsMomoOtp(attempt),
+        outcome: attempt.status,
+      })
       if (needsMomoOtp(attempt)) {
         setOtp("")
         setError(
