@@ -2,6 +2,8 @@ import { useEffect, useState } from "react"
 import { gql } from "@apollo/client"
 import { useApolloClient, useSubscription } from "@apollo/client/react"
 
+import { track } from "@/lib/analytics"
+import type { ClientEvents } from "@/lib/analytics"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import {
   OFFLINE_QUEUE_EVENT,
@@ -36,6 +38,8 @@ const NOTIFICATIONS = gql`
     }
   }
 `
+
+type SyncOutcome = ClientEvents["offline_order_sync_attempted"]["outcome"]
 
 function messageOf(error: unknown) {
   if (error instanceof Error) return error.message
@@ -92,11 +96,22 @@ export function OfflineSync() {
       setPending(mine.filter((item) => item.status !== "conflict").length)
       setConflicts(mine.filter((item) => item.status === "conflict").length)
     }
+    let wentOfflineAt: number | null = navigator.onLine ? null : Date.now()
     function onOnline() {
       setOnline(true)
+      track("app_came_online", {
+        offline_seconds:
+          wentOfflineAt === null
+            ? null
+            : Math.round((Date.now() - wentOfflineAt) / 1000),
+        queued_orders: readQueue().length,
+      })
+      wentOfflineAt = null
     }
     function onOffline() {
       setOnline(false)
+      wentOfflineAt = Date.now()
+      track("app_went_offline", { queued_orders: readQueue().length })
     }
     refresh()
     window.addEventListener("online", onOnline)
@@ -120,8 +135,16 @@ export function OfflineSync() {
       )
       for (const item of items) {
         if (cancelled) return
+        const report = (outcome: SyncOutcome) =>
+          track("offline_order_sync_attempted", {
+            outcome,
+            minutes_queued: Math.round(
+              (Date.now() - new Date(item.createdOfflineAt).getTime()) / 60_000
+            ),
+          })
         try {
           await syncOne(client, item)
+          report("synced")
         } catch (error) {
           const text = messageOf(error)
           if (text.toLowerCase().includes("open shift")) {
@@ -129,6 +152,7 @@ export function OfflineSync() {
               status: "waiting",
               error: "Waiting for an open shift before this ticket can sync.",
             })
+            report("waiting_for_shift")
             continue
           }
           if (
@@ -140,9 +164,11 @@ export function OfflineSync() {
               error:
                 "This offline ticket conflicts with an order already saved.",
             })
+            report("conflict")
             continue
           }
           updateQueued(item.idempotencyKey, { status: "queued", error: text })
+          report("failed")
           return
         }
       }

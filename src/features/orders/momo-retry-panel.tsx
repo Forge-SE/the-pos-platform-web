@@ -8,6 +8,7 @@ import { formatMoney, mutationMessage } from "@/features/menu/model"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
+import { track } from "@/lib/analytics"
 
 /** Must match MOMO_RETRY_WAIT_MS in the core payments service. */
 export const MOMO_RETRY_WAIT_MS = 120_000
@@ -298,6 +299,11 @@ function RetryMomoDialog({
       })
       const next = result.data?.retryMomoPayment
       if (!next) throw new Error("No payment status was returned.")
+      track("momo_retry_started", {
+        order_id: order.id,
+        changed_number: useNewNumber,
+        changed_network: provider !== attempt.provider,
+      })
       onStarted(next)
     } catch (caught) {
       setError(mutationMessage(caught, "Couldn’t start the MoMo payment."))

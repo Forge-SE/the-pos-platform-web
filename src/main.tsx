@@ -4,6 +4,7 @@ import { RouterProvider } from "@tanstack/react-router"
 import { registerSW } from "virtual:pwa-register"
 
 import { getRouter } from "@/router"
+import { initAnalytics } from "@/lib/analytics"
 import { restoreSession } from "@/lib/auth-session"
 import "@/styles.css"
 
@@ -25,6 +26,7 @@ function registerServiceWorkerWhenIdle() {
 }
 
 registerServiceWorkerWhenIdle()
+initAnalytics()
 
 void restoreSession().finally(() => {
   createRoot(rootElement).render(

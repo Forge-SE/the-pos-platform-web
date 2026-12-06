@@ -16,6 +16,17 @@ const config = defineConfig({
         ws: true,
       },
       "/voice": { target: "http://localhost:4000", changeOrigin: true },
+      // PostHog, served from our own origin so ad blockers do not drop it.
+      "/ingest/static": {
+        target: "https://us-assets.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ingest/, ""),
+      },
+      "/ingest": {
+        target: "https://us.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ingest/, ""),
+      },
     },
   },
   plugins: [
@@ -82,6 +93,7 @@ const config = defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/ingest\//],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         // The ops console is for platform staff, not restaurant devices, so its
         // chunks are cached on first use (below) instead of downloaded by every

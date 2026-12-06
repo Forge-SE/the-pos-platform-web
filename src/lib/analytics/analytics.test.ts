@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { CaptureResult } from "posthog-js"
+
+const posthog = vi.hoisted(() => {
+  const state: { distinctId: string; userState: string } = {
+    distinctId: "anon",
+    userState: "anonymous",
+  }
+  return {
+    state,
+    init: vi.fn(),
+    capture: vi.fn(),
+    identify: vi.fn((id: string) => {
+      state.distinctId = id
+      state.userState = "identified"
+    }),
+    setPersonProperties: vi.fn(),
+    group: vi.fn(),
+    register: vi.fn(),
+    reset: vi.fn(() => {
+      state.distinctId = "anon-2"
+      state.userState = "anonymous"
+    }),
+    get_distinct_id: vi.fn(() => state.distinctId),
+    get_property: vi.fn((key: string) =>
+      key === "$user_state" ? state.userState : undefined
+    ),
+  }
+})
+
+vi.mock("posthog-js", () => ({ default: posthog }))
+
+function token(payload: Record<string, unknown>) {
+  const body = window
+    .btoa(JSON.stringify(payload))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "")
+  return `header.${body}.signature`
+}
+
+function signIn(sub: string, restaurantId: string, role = "CASHIER") {
+  window.sessionStorage.setItem(
+    "pos.access-token",
+    token({ sub, restaurantId, name: "Ama", role })
+  )
+  window.sessionStorage.setItem("pos.refresh-token", "refresh")
+}
+
+async function loadAnalytics() {
+  vi.resetModules()
+  vi.stubEnv("VITE_POSTHOG_KEY", "phc_test")
+  const analytics = await import("@/lib/analytics")
+  analytics.initAnalytics()
+  await analytics.loadAnalytics()
+  return analytics
+}
+
+describe("analytics", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.unstubAllEnvs()
+    window.sessionStorage.clear()
+    window.localStorage.clear()
+    posthog.state.distinctId = "anon"
+    posthog.state.userState = "anonymous"
+  })
+
+  it("does nothing without a project key", async () => {
+    vi.resetModules()
+    vi.stubEnv("VITE_POSTHOG_KEY", "")
+    const analytics = await import("@/lib/analytics")
+    analytics.initAnalytics()
+    analytics.track("pwa_installed", {})
+    expect(posthog.init).not.toHaveBeenCalled()
+    expect(posthog.capture).not.toHaveBeenCalled()
+  })
+
+  it("holds events tracked before the SDK loads and sends them after", async () => {
+    vi.resetModules()
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_test")
+    const analytics = await import("@/lib/analytics")
+    analytics.initAnalytics()
+    analytics.track("app_went_offline", { queued_orders: 2 })
+    expect(posthog.capture).not.toHaveBeenCalled()
+
+    await analytics.loadAnalytics()
+
+    expect(posthog.capture).toHaveBeenCalledWith("app_went_offline", {
+      queued_orders: 2,
+    })
+  })
+
+  it("identifies the signed-in staff member by id, with their restaurant as the group", async () => {
+    signIn("user-1", "rest-1", "MANAGER")
+    await loadAnalytics()
+
+    expect(posthog.identify).toHaveBeenCalledWith("user-1", { role: "MANAGER" })
+    expect(posthog.group).toHaveBeenCalledWith("restaurant", "rest-1")
+    // The staff name in the token is never sent.
+    expect(JSON.stringify(posthog.identify.mock.calls)).not.toContain("Ama")
+  })
+
+  it("starts a fresh anonymous session when staff sign out of a shared till", async () => {
+    signIn("user-1", "rest-1")
+    const { syncIdentity } = await loadAnalytics()
+
+    window.sessionStorage.clear()
+    syncIdentity()
+
+    expect(posthog.reset).toHaveBeenCalledOnce()
+    expect(posthog.register).toHaveBeenCalledWith(
+      expect.objectContaining({ device_id: expect.any(String) })
+    )
+  })
+
+  it("re-identifies when another staff member signs in", async () => {
+    signIn("user-1", "rest-1")
+    const { syncIdentity } = await loadAnalytics()
+
+    signIn("user-2", "rest-1")
+    syncIdentity()
+
+    expect(posthog.identify).toHaveBeenLastCalledWith("user-2", {
+      role: "CASHIER",
+    })
+  })
+
+  it("removes search params and fragments from URLs", async () => {
+    const { stripQueryStrings } = await loadAnalytics()
+    const event = {
+      event: "$pageview",
+      properties: {
+        $current_url: "https://pos.example.com/customers?q=0241234567#top",
+        $referrer: "https://pos.example.com/orders?phone=0241234567",
+      },
+    } as unknown as CaptureResult
+
+    const result = stripQueryStrings(event)
+
+    expect(result?.properties.$current_url).toBe(
+      "https://pos.example.com/customers"
+    )
+    expect(result?.properties.$referrer).toBe("https://pos.example.com/orders")
+  })
+})
