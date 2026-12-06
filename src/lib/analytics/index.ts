@@ -15,9 +15,21 @@ export const RESTAURANT_GROUP = "restaurant"
 /** Events sent before PostHog has loaded wait here, up to this many. */
 const MAX_WAITING_EVENTS = 50
 
+/** Errors thrown before PostHog has loaded wait here, up to this many. */
+const MAX_WAITING_ERRORS = 20
+
 let posthog: PostHog | null = null
 let started = false
 const waiting: Array<[string, Record<string, unknown>]> = []
+const waitingErrors: Array<[unknown, Record<string, unknown>]> = []
+
+function holdUncaughtError(event: ErrorEvent) {
+  captureError(event.error ?? event.message, { captured_before_load: true })
+}
+
+function holdUnhandledRejection(event: PromiseRejectionEvent) {
+  captureError(event.reason, { captured_before_load: true })
+}
 
 /**
  * PostHog for the browser. Without VITE_POSTHOG_KEY (local development,
@@ -38,6 +50,10 @@ export function initAnalytics(): void {
   window.addEventListener(AUTH_TOKEN_CHANGED_EVENT, syncIdentity)
   window.addEventListener(OPS_TOKEN_CHANGED_EVENT, syncIdentity)
   window.addEventListener("appinstalled", () => track("pwa_installed", {}))
+  // The SDK loads late, so errors from startup are held until it arrives.
+  // After that, its own exception autocapture takes over.
+  window.addEventListener("error", holdUncaughtError)
+  window.addEventListener("unhandledrejection", holdUnhandledRejection)
 
   const load = () => void loadAnalytics()
   const whenIdle = () =>
@@ -70,11 +86,16 @@ export async function loadAnalytics(): Promise<void> {
       autocapture: true,
       mask_all_text: true,
       mask_all_element_attributes: true,
-      // Phase 2 turns these on with masking rules and sampling.
+      // Phase 2 turns this on with masking rules and sampling.
       disable_session_recording: true,
-      capture_exceptions: false,
+      capture_exceptions: {
+        capture_unhandled_errors: true,
+        capture_unhandled_rejections: true,
+        // console.error is used for handled, expected problems.
+        capture_console_errors: false,
+      },
       disable_surveys: true,
-      before_send: stripQueryStrings,
+      before_send: [stripQueryStrings, dropExpectedNetworkErrors],
     })
     posthog = sdk
     // Local and preview traffic share the project, so every event says where
@@ -84,8 +105,13 @@ export async function loadAnalytics(): Promise<void> {
     })
     registerDevice()
     syncIdentity()
+    window.removeEventListener("error", holdUncaughtError)
+    window.removeEventListener("unhandledrejection", holdUnhandledRejection)
     for (const [event, properties] of waiting.splice(0)) {
       sdk.capture(event, properties)
+    }
+    for (const [error, properties] of waitingErrors.splice(0)) {
+      sdk.captureException(error, properties)
     }
   } catch (error) {
     // Offline before the SDK was cached, or blocked: the till carries on.
@@ -104,6 +130,23 @@ export function track<TEvent extends ClientEventName>(
       waiting.push([event, properties])
   } catch (error) {
     console.error(`[posthog] could not capture ${event}`, error)
+  }
+}
+
+/**
+ * Reports an error that was caught, such as one shown on the route error
+ * page, to PostHog error tracking. Never throws.
+ */
+export function captureError(
+  error: unknown,
+  properties: Record<string, unknown> = {}
+): void {
+  try {
+    if (posthog) posthog.captureException(error, properties)
+    else if (started && waitingErrors.length < MAX_WAITING_ERRORS)
+      waitingErrors.push([error, properties])
+  } catch (failure) {
+    console.error("[posthog] could not capture error", failure)
   }
 }
 
@@ -162,5 +205,28 @@ export function stripQueryStrings(event: CaptureResult | null) {
       event.properties[key] = value.split(/[?#]/)[0]
     }
   }
+  return event
+}
+
+/**
+ * A till that loses its connection rejects every request with a network
+ * error. That is offline mode working as designed, not a bug, so those
+ * exceptions are dropped. Failed chunk loads ("Failed to fetch dynamically
+ * imported module") do not match and are still reported.
+ */
+const EXPECTED_NETWORK_ERRORS =
+  /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/
+
+export function dropExpectedNetworkErrors(event: CaptureResult | null) {
+  if (event?.event !== "$exception") return event
+  const list: unknown = event.properties.$exception_list
+  const first = Array.isArray(list)
+    ? (list[0] as { value?: unknown } | undefined)
+    : undefined
+  if (
+    typeof first?.value === "string" &&
+    EXPECTED_NETWORK_ERRORS.test(first.value)
+  )
+    return null
   return event
 }
