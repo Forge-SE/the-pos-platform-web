@@ -25,6 +25,7 @@ const MAX_WAITING_ERRORS = 20
 
 let posthog: PostHog | null = null
 let started = false
+const flagListeners = new Set<() => void>()
 const waiting: Array<[string, Record<string, unknown>]> = []
 const waitingErrors: Array<[unknown, Record<string, unknown>]> = []
 
@@ -109,6 +110,10 @@ export async function loadAnalytics(): Promise<void> {
       ],
     })
     posthog = sdk
+    // Flags load after init and reload when the restaurant group is set.
+    sdk.onFeatureFlags(() => {
+      for (const listener of flagListeners) listener()
+    })
     // Local and preview traffic share the project, so every event says where
     // it came from. Set VITE_APP_ENV (e.g. "staging") to override the mode.
     sdk.register({
@@ -130,6 +135,40 @@ export async function loadAnalytics(): Promise<void> {
   } catch (error) {
     // Offline before the SDK was cached, or blocked: the till carries on.
     console.warn("[posthog] could not load analytics", error)
+  }
+}
+
+/**
+ * Kill switches: PostHog flags that turn a feature off for some or all
+ * restaurants without a deploy. Create each one in PostHog as a flag matched
+ * on the "restaurant" group. A switch that is on means the feature is OFF.
+ *
+ * They fail open: until PostHog has loaded, without a project key, or for a
+ * flag that does not exist, every switch is off and the feature works. The
+ * last known values are kept for the tab, so they still apply offline.
+ */
+export const KILL_SWITCHES = {
+  /** Stops the till from queueing new cash orders while offline. */
+  offlineOrders: "offline-orders-disabled",
+  /** Keeps queued offline orders on the device instead of syncing them. */
+  offlineSync: "offline-sync-paused",
+} as const
+
+export type KillSwitch = (typeof KILL_SWITCHES)[keyof typeof KILL_SWITCHES]
+
+export function isKillSwitchOn(flag: KillSwitch): boolean {
+  try {
+    return posthog?.isFeatureEnabled(flag) === true
+  } catch {
+    return false
+  }
+}
+
+/** Calls the listener whenever flag values change. Returns an unsubscribe. */
+export function onFlagsChange(listener: () => void): () => void {
+  flagListeners.add(listener)
+  return () => {
+    flagListeners.delete(listener)
   }
 }
 

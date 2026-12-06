@@ -17,6 +17,8 @@ export interface ClientEvents {
     amount_pesewas: number
     queued_orders: number
   }
+  /** A sale the till could not queue because offline-orders-disabled is on. */
+  offline_order_blocked: { item_count: number; amount_pesewas: number }
   offline_order_sync_attempted: {
     outcome: "synced" | "waiting_for_shift" | "conflict" | "failed"
     minutes_queued: number

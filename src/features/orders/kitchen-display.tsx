@@ -29,6 +29,7 @@ import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
+import { uiAction } from "@/lib/analytics/ui-actions"
 
 type ActiveStatus = "NEW" | "PREPARING" | "READY"
 type OrderStatus = ActiveStatus | "COMPLETED" | "CANCELLED"
@@ -539,6 +540,7 @@ export function KitchenDisplay({
             aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             title={fullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
             aria-pressed={fullscreen}
+            {...uiAction("fullscreen_toggled")}
             onClick={() => void toggleFullscreen()}
           >
             {fullscreen ? (
@@ -962,6 +964,9 @@ function OrderCard({
             className="w-full"
             variant={order.status === "READY" ? "secondary" : "default"}
             onClick={() => onAdvance(order)}
+            {...uiAction("kitchen_order_advanced", {
+              from_status: order.status,
+            })}
             disabled={!canAdvance || pending}
           >
             {pending ? (
@@ -1145,6 +1150,9 @@ function TableView({
                       variant="outline"
                       disabled={!canAdvance || pending}
                       onClick={() => onAdvance(order)}
+                      {...uiAction("kitchen_order_advanced", {
+                        from_status: order.status,
+                      })}
                     >
                       {pending ? (
                         <SpinnerGapIcon
