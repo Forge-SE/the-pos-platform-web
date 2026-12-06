@@ -332,13 +332,13 @@ export function CashierLiveOrders() {
                 {order.customerName && (
                   <div>
                     <dt className="inline font-medium">Customer: </dt>
-                    <dd className="inline">{order.customerName}</dd>
+                    <dd className="ph-mask inline">{order.customerName}</dd>
                   </div>
                 )}
                 {order.customerPhone && (
                   <div>
                     <dt className="inline font-medium">Phone: </dt>
-                    <dd className="inline">{order.customerPhone}</dd>
+                    <dd className="ph-mask inline">{order.customerPhone}</dd>
                   </div>
                 )}
               </dl>

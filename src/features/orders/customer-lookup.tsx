@@ -73,7 +73,7 @@ export function CustomerLookup({
           <ComboboxList>
             {(item: CustomerOption) => (
               <ComboboxItem key={item.id} value={item}>
-                <span className="flex flex-col">
+                <span className="ph-mask flex flex-col">
                   <span>{item.name}</span>
                   <span className="text-xs text-muted-foreground">
                     {item.phone}
