@@ -1,12 +1,64 @@
 import { defineConfig } from "vite"
+import type { Plugin } from "vite"
 import { devtools } from "@tanstack/devtools-vite"
 import viteReact from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
+import posthogSourcemaps from "@posthog/rollup-plugin"
 import packageJson from "./package.json" with { type: "json" }
+
+// Source maps go to PostHog error tracking so browser stack traces show our
+// code, not minified bundles. This needs a personal API key with the
+// error_tracking:write scope at build time (never a VITE_ variable, so it is
+// not exposed to the browser). Without one, builds skip the upload and emit
+// no source maps. The maps are deleted after upload, so they are never served.
+const posthogPersonalApiKey = process.env.POSTHOG_PERSONAL_API_KEY
+const releaseCommit = (
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.RAILWAY_GIT_COMMIT_SHA ??
+  process.env.GITHUB_SHA
+)?.slice(0, 7)
+
+/**
+ * A PostHog outage must not block a deploy. Any failure in the source map
+ * plugin is logged and the build carries on without maps for that release;
+ * errors still arrive in PostHog, only with minified stack traces.
+ */
+function nonFatal(plugin: Plugin): Plugin {
+  const wrapped: Record<string, unknown> = { ...plugin }
+  let warned = false
+  for (const [name, hook] of Object.entries(plugin)) {
+    const handler: unknown =
+      typeof hook === "function"
+        ? hook
+        : hook && typeof hook === "object" && "handler" in hook
+          ? hook.handler
+          : null
+    if (typeof handler !== "function") continue
+    const safe = async function (this: unknown, ...args: unknown[]) {
+      try {
+        return await (handler as (...a: unknown[]) => unknown).apply(this, args)
+      } catch (error) {
+        if (!warned) {
+          warned = true
+          console.warn(
+            `
+[posthog] source map upload skipped: ${(error as Error).message}
+`
+          )
+        }
+        return null
+      }
+    }
+    wrapped[name] =
+      typeof hook === "function" ? safe : { ...(hook as object), handler: safe }
+  }
+  return wrapped as unknown as Plugin
+}
 
 const config = defineConfig({
   define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
+  build: { sourcemap: posthogPersonalApiKey ? "hidden" : false },
   resolve: { tsconfigPaths: true },
   server: {
     proxy: {
@@ -30,6 +82,22 @@ const config = defineConfig({
     },
   },
   plugins: [
+    !!posthogPersonalApiKey &&
+      nonFatal(
+        posthogSourcemaps({
+          personalApiKey: posthogPersonalApiKey,
+          projectId: process.env.POSTHOG_PROJECT_ID ?? "792663",
+          host: process.env.POSTHOG_API_HOST ?? "https://us.posthog.com",
+          sourcemaps: {
+            enabled: true,
+            releaseName: "pos-platform-web",
+            releaseVersion: releaseCommit
+              ? `${packageJson.version}+${releaseCommit}`
+              : packageJson.version,
+            deleteAfterUpload: true,
+          },
+        }) as Plugin
+      ),
     devtools(),
     tailwindcss(),
     viteReact(),

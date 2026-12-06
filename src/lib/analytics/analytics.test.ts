@@ -12,6 +12,7 @@ const posthog = vi.hoisted(() => {
     state,
     init: vi.fn(),
     capture: vi.fn(),
+    captureException: vi.fn(),
     identify: vi.fn((id: string) => {
       state.distinctId = id
       state.userState = "identified"
@@ -126,6 +127,61 @@ describe("analytics", () => {
     expect(posthog.identify).toHaveBeenLastCalledWith("user-2", {
       role: "CASHIER",
     })
+  })
+
+  it("holds errors thrown before the SDK loads and reports them after", async () => {
+    vi.resetModules()
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_test")
+    const analytics = await import("@/lib/analytics")
+    analytics.initAnalytics()
+    const crash = new Error("startup crash")
+    window.dispatchEvent(new ErrorEvent("error", { error: crash }))
+    analytics.captureError(new Error("route failed"), { boundary: "route" })
+
+    await analytics.loadAnalytics()
+
+    expect(posthog.captureException).toHaveBeenCalledWith(crash, {
+      captured_before_load: true,
+    })
+    expect(posthog.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "route failed" }),
+      { boundary: "route" }
+    )
+  })
+
+  it("turns on exception autocapture once loaded", async () => {
+    await loadAnalytics()
+    const config = posthog.init.mock.calls[0][1] as {
+      capture_exceptions: Record<string, boolean>
+    }
+    expect(config.capture_exceptions).toMatchObject({
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+    })
+  })
+
+  it("drops offline network errors but keeps real ones", async () => {
+    const { dropExpectedNetworkErrors } = await loadAnalytics()
+    const exception = (value: string) =>
+      ({
+        event: "$exception",
+        properties: { $exception_list: [{ type: "TypeError", value }] },
+      }) as unknown as CaptureResult
+
+    expect(dropExpectedNetworkErrors(exception("Failed to fetch"))).toBeNull()
+    expect(dropExpectedNetworkErrors(exception("Load failed"))).toBeNull()
+    expect(
+      dropExpectedNetworkErrors(
+        exception(
+          "Failed to fetch dynamically imported module: /assets/Orders.js"
+        )
+      )
+    ).not.toBeNull()
+    expect(
+      dropExpectedNetworkErrors(
+        exception("Cannot read properties of undefined")
+      )
+    ).not.toBeNull()
   })
 
   it("removes search params and fragments from URLs", async () => {
