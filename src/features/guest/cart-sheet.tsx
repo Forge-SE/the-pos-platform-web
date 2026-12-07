@@ -151,7 +151,7 @@ export function CartSheet({
                 {!venue.acceptingOrders
                   ? "Not taking orders right now"
                   : !session
-                    ? "Sign in to order"
+                    ? "Continue to order"
                     : busy
                       ? walkIn
                         ? "Opening payment…"
@@ -325,7 +325,7 @@ export function CartSheet({
             />
           </label>
 
-          {session ? (
+          {account?.phone || account?.contactPhone ? (
             <label className="flex items-start gap-3 text-sm text-neutral-600">
               <input
                 type="checkbox"

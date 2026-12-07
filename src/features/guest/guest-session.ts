@@ -14,7 +14,11 @@ export const GUEST_SESSION_CHANGED_EVENT = "guest:session-changed"
 
 export interface GuestAccount {
   id: string
-  phone: string
+  /** The verified sign-in phone; null for guests who started with just a name. */
+  phone: string | null
+  /** A phone the guest typed for order updates; never verified. */
+  contactPhone: string | null
+  phoneVerified: boolean
   displayName: string | null
   allergies: string[]
   dietaryPreferences: string[]
@@ -43,7 +47,16 @@ export function readGuestSession(): GuestSession | null {
     const parsed = JSON.parse(raw) as Partial<GuestSession>
     if (!parsed.accessToken || !parsed.refreshToken || !parsed.account)
       return null
-    return parsed as GuestSession
+    // Sessions saved before name-only guests had no contact phone fields.
+    const account: Partial<GuestAccount> = parsed.account
+    return {
+      ...(parsed as GuestSession),
+      account: {
+        ...(account as GuestAccount),
+        contactPhone: account.contactPhone ?? null,
+        phoneVerified: account.phoneVerified ?? Boolean(account.phone),
+      },
+    }
   } catch {
     return null
   }
@@ -62,7 +75,7 @@ export function updateStoredAccount(account: GuestAccount): void {
   if (session) writeGuestSession({ ...session, account })
 }
 
-const ACCOUNT_FIELDS = `id phone displayName allergies dietaryPreferences allergyNotes profileTermsAcceptedAt`
+const ACCOUNT_FIELDS = `id phone contactPhone phoneVerified displayName allergies dietaryPreferences allergyNotes profileTermsAcceptedAt`
 export const GUEST_SESSION_FIELDS = `accessToken refreshToken newAccount account { ${ACCOUNT_FIELDS} }`
 export const GUEST_ACCOUNT_FIELDS = ACCOUNT_FIELDS
 

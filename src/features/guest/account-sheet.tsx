@@ -37,6 +37,7 @@ export function AccountSheet({
   const client = useApolloClient()
   const account = session.account
   const [name, setName] = useState(account.displayName ?? "")
+  const [contactPhone, setContactPhone] = useState(account.contactPhone ?? "")
   const [allergies, setAllergies] = useState(account.allergies)
   const [dietary, setDietary] = useState(account.dietaryPreferences)
   const [notes, setNotes] = useState(account.allergyNotes ?? "")
@@ -47,6 +48,7 @@ export function AccountSheet({
   useEffect(() => {
     if (!open) return
     setName(account.displayName ?? "")
+    setContactPhone(account.contactPhone ?? "")
     setAllergies(account.allergies)
     setDietary(account.dietaryPreferences)
     setNotes(account.allergyNotes ?? "")
@@ -78,6 +80,9 @@ export function AccountSheet({
         variables: {
           input: {
             displayName: name.trim() || null,
+            ...(account.phoneVerified
+              ? {}
+              : { contactPhone: contactPhone.trim() || null }),
             allergies,
             dietaryPreferences: dietary,
             allergyNotes: notes.trim() || null,
@@ -140,7 +145,11 @@ export function AccountSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Your profile"
-      description={account.phone}
+      description={
+        account.phoneVerified && account.phone
+          ? account.phone
+          : "Saved on this phone"
+      }
       footer={
         <div className="space-y-2">
           <GuestError message={error} />
@@ -170,6 +179,26 @@ export function AccountSheet({
             className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>
+
+        {account.phoneVerified ? null : (
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold">
+              Phone for order updates{" "}
+              <span className="font-normal text-neutral-400">(optional)</span>
+            </span>
+            <input
+              inputMode="tel"
+              autoComplete="tel"
+              value={contactPhone}
+              onChange={(event) => {
+                setSaved(false)
+                setContactPhone(event.target.value)
+              }}
+              placeholder="024 123 4567"
+              className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
+            />
+          </label>
+        )}
 
         <section>
           <h3 className="mb-2 text-sm font-semibold">Allergies</h3>
@@ -213,9 +242,12 @@ export function AccountSheet({
         </p>
 
         <div className="flex flex-col gap-2 border-t border-neutral-100 pt-4">
-          <GuestButton variant="secondary" onClick={() => void signOut()}>
-            Sign out
-          </GuestButton>
+          {/* Without a phone sign-in there is no way back in, so only offer deleting. */}
+          {account.phoneVerified ? (
+            <GuestButton variant="secondary" onClick={() => void signOut()}>
+              Sign out
+            </GuestButton>
+          ) : null}
           {confirmDelete ? (
             <div className="space-y-2 rounded-2xl bg-red-50 p-4 text-sm text-red-800">
               <p>
