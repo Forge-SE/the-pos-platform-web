@@ -1,0 +1,332 @@
+import { useMemo, useRef, useState } from "react"
+import { useMutation, useQuery } from "@apollo/client/react"
+import {
+  BagIcon,
+  ForkKnifeIcon,
+  MinusIcon,
+  PlusIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react"
+
+import { cn } from "@/lib/utils"
+import { createRetryKey } from "@/lib/retry-key"
+import { MAX_NOTE_LENGTH, toCartInput } from "@/features/guest/cart"
+import type { Cart } from "@/features/guest/cart"
+import {
+  GuestButton,
+  GuestError,
+  GuestSheet,
+  errorMessage,
+} from "@/features/guest/guest-sheet"
+import type { GuestSession } from "@/features/guest/guest-session"
+import { codeLabel } from "@/features/guest/labels"
+import { formatMoney } from "@/features/guest/money"
+import {
+  GUEST_PRICE_CART,
+  PLACE_TABLE_ORDER,
+  START_WALK_IN_CHECKOUT,
+} from "@/features/guest/operations"
+import type { GuestOrder, GuestVenue } from "@/features/guest/operations"
+
+export type DiningType = "DINE_IN" | "TAKEAWAY"
+
+export function CartSheet({
+  open,
+  onOpenChange,
+  cart,
+  venue,
+  slug,
+  token,
+  session,
+  diningType,
+  onDiningTypeChange,
+  onRequireSignIn,
+  onEditProfile,
+  onPlaced,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  cart: Cart
+  venue: GuestVenue
+  slug: string
+  token: string
+  session: GuestSession | null
+  diningType: DiningType
+  onDiningTypeChange: (type: DiningType) => void
+  onRequireSignIn: () => void
+  onEditProfile: () => void
+  onPlaced: (order: GuestOrder) => void
+}) {
+  const currency = venue.restaurant.currency
+  const walkIn = venue.point?.kind === "WALK_IN"
+  const [notes, setNotes] = useState("")
+  const [shareContact, setShareContact] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const retryKey = useRef(createRetryKey())
+  const items = useMemo(() => toCartInput(cart.lines), [cart.lines])
+
+  const priced = useQuery(GUEST_PRICE_CART, {
+    variables: { slug, items },
+    skip: !open || items.length === 0,
+    fetchPolicy: "network-only",
+  })
+  const [placeOrder, placeState] = useMutation(PLACE_TABLE_ORDER)
+  const [checkout, checkoutState] = useMutation(START_WALK_IN_CHECKOUT)
+  const busy = placeState.loading || checkoutState.loading
+  const total = priced.data?.guestPriceCart.total ?? cart.estimate
+  const account = session?.account
+  const dietary = account
+    ? [...account.allergies, ...account.dietaryPreferences]
+    : []
+
+  const submit = async () => {
+    if (!session) return onRequireSignIn()
+    setError(null)
+    const base = {
+      slug,
+      token,
+      items,
+      notes: notes.trim() || null,
+      shareContactWithRestaurant: shareContact,
+    }
+    try {
+      if (walkIn) {
+        const input = { ...base, diningType }
+        const { data } = await checkout({
+          variables: {
+            input: { ...input, idempotencyKey: retryKey.current.keyFor(input) },
+          },
+        })
+        const url = data?.startWalkInCheckout.authorizationUrl
+        if (!url) throw new Error("Payment could not be started. Try again.")
+        retryKey.current.reset()
+        window.location.assign(url)
+        return
+      }
+      const { data } = await placeOrder({
+        variables: {
+          input: { ...base, idempotencyKey: retryKey.current.keyFor(base) },
+        },
+      })
+      if (!data) return
+      retryKey.current.reset()
+      cart.clear()
+      setNotes("")
+      onPlaced(data.placeTableOrder)
+    } catch (failure) {
+      setError(errorMessage(failure))
+    }
+  }
+
+  return (
+    <GuestSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Your order"
+      description={
+        venue.point
+          ? `${venue.restaurant.name} · ${venue.point.label}`
+          : venue.restaurant.name
+      }
+      footer={
+        cart.lines.length > 0 ? (
+          <div className="space-y-2">
+            <GuestError message={error} />
+            <GuestButton
+              className="w-full"
+              disabled={busy || !venue.acceptingOrders}
+              onClick={() => void submit()}
+            >
+              {!venue.acceptingOrders
+                ? "Not taking orders right now"
+                : !session
+                  ? "Sign in to order"
+                  : busy
+                    ? walkIn
+                      ? "Opening payment…"
+                      : "Sending…"
+                    : walkIn
+                      ? `Pay ${formatMoney(total, currency)}`
+                      : `Send to kitchen · ${formatMoney(total, currency)}`}
+            </GuestButton>
+            <p className="text-center text-xs text-neutral-400">
+              {walkIn
+                ? "Pay with mobile money. The kitchen starts once payment clears."
+                : "Goes on your table tab. Pay when you're ready."}
+            </p>
+          </div>
+        ) : null
+      }
+    >
+      {cart.lines.length === 0 ? (
+        <div className="py-10 text-center text-neutral-500">
+          <BagIcon className="mx-auto mb-3 size-10 text-neutral-300" />
+          Your order is empty. Add something from the menu.
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {walkIn ? (
+            <div className="grid grid-cols-2 gap-2 rounded-full bg-neutral-100 p-1">
+              {(
+                [
+                  ["DINE_IN", "Eat here", ForkKnifeIcon],
+                  ["TAKEAWAY", "Takeaway", BagIcon],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={diningType === value}
+                  onClick={() => onDiningTypeChange(value)}
+                  className={cn(
+                    "flex h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold transition",
+                    diningType === value
+                      ? "bg-white shadow-sm"
+                      : "text-neutral-500"
+                  )}
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <ul className="divide-y divide-neutral-100">
+            {cart.lines.map((line) => (
+              <li key={line.key} className="flex gap-3 py-3">
+                {line.imageUrl ? (
+                  <img
+                    src={line.imageUrl}
+                    alt=""
+                    className="size-14 shrink-0 rounded-2xl bg-neutral-100 object-cover"
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{line.name}</p>
+                  {line.modifiers.length > 0 ? (
+                    <p className="text-sm text-neutral-500">
+                      {line.modifiers.map((mod) => mod.name).join(", ")}
+                    </p>
+                  ) : null}
+                  {line.notes ? (
+                    <p className="text-sm text-neutral-400 italic">
+                      “{line.notes}”
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-sm text-neutral-700">
+                    {formatMoney(
+                      line.quantity *
+                        (line.unitPrice +
+                          line.modifiers.reduce((s, m) => s + m.priceDelta, 0)),
+                      currency
+                    )}
+                  </p>
+                </div>
+                <div className="flex h-9 items-center self-center rounded-full bg-neutral-100">
+                  <button
+                    type="button"
+                    aria-label={`One fewer ${line.name}`}
+                    className="grid size-9 place-items-center"
+                    onClick={() => cart.update(line.key, line.quantity - 1)}
+                  >
+                    <MinusIcon weight="bold" className="size-3.5" />
+                  </button>
+                  <span className="w-5 text-center text-sm font-semibold tabular-nums">
+                    {line.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`One more ${line.name}`}
+                    className="grid size-9 place-items-center"
+                    onClick={() => cart.update(line.key, line.quantity + 1)}
+                  >
+                    <PlusIcon weight="bold" className="size-3.5" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
+            {priced.data ? (
+              <>
+                <div className="flex justify-between text-neutral-500">
+                  <dt>Subtotal</dt>
+                  <dd>
+                    {formatMoney(priced.data.guestPriceCart.subtotal, currency)}
+                  </dd>
+                </div>
+                {priced.data.guestPriceCart.taxAmount > 0 ? (
+                  <div className="flex justify-between text-neutral-500">
+                    <dt>Tax</dt>
+                    <dd>
+                      {formatMoney(
+                        priced.data.guestPriceCart.taxAmount,
+                        currency
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+            <div className="flex justify-between text-base font-semibold">
+              <dt>Total</dt>
+              <dd>{formatMoney(total, currency)}</dd>
+            </div>
+            {priced.error ? (
+              <p className="flex items-center gap-1.5 pt-1 text-amber-700">
+                <WarningCircleIcon className="size-4" />
+                {errorMessage(priced.error)}
+              </p>
+            ) : null}
+          </dl>
+
+          {session ? (
+            <button
+              type="button"
+              onClick={onEditProfile}
+              className="w-full rounded-2xl border border-violet-100 bg-violet-50 px-4 py-3 text-left text-sm"
+            >
+              <span className="font-semibold text-violet-900">
+                {dietary.length > 0 ? "The kitchen will see" : "Any allergies?"}
+              </span>
+              <span className="block text-violet-700">
+                {dietary.length > 0
+                  ? dietary.map(codeLabel).join(", ")
+                  : "Add them to your profile so the kitchen knows."}
+              </span>
+            </button>
+          ) : null}
+
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold">
+              Note for the restaurant
+            </span>
+            <textarea
+              value={notes}
+              maxLength={MAX_NOTE_LENGTH}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={2}
+              placeholder="Anything we should know?"
+              className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
+            />
+          </label>
+
+          {session ? (
+            <label className="flex items-start gap-3 text-sm text-neutral-600">
+              <input
+                type="checkbox"
+                checked={shareContact}
+                onChange={(event) => setShareContact(event.target.checked)}
+                className="mt-0.5 size-4 accent-neutral-900"
+              />
+              Let {venue.restaurant.name} keep my number and text me order
+              updates.
+            </label>
+          ) : null}
+        </div>
+      )}
+    </GuestSheet>
+  )
+}

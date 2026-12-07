@@ -67,6 +67,10 @@ const config = defineConfig({
         changeOrigin: true,
         ws: true,
       },
+      "/guest/graphql": {
+        target: "http://localhost:4000",
+        changeOrigin: true,
+      },
       "/voice": { target: "http://localhost:4000", changeOrigin: true },
       // PostHog, served from our own origin so ad blockers do not drop it.
       "/ingest/static": {
