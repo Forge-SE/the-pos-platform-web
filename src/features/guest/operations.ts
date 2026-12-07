@@ -312,11 +312,35 @@ export const GUEST_PROFILE_OPTIONS: TypedDocumentNode<
   }
 `
 
+export const GUEST_AUTH_OPTIONS: TypedDocumentNode<
+  { guestAuthOptions: { phoneSignIn: boolean } },
+  Record<string, never>
+> = gql`
+  query GuestAuthOptions {
+    guestAuthOptions {
+      phoneSignIn
+    }
+  }
+`
+
+/** Starts a guest with just a name: no text message, the device keeps the session. */
+export const START_GUEST_SESSION: TypedDocumentNode<
+  { startGuestSession: GuestSession & { newAccount: boolean } },
+  {
+    input: { displayName: string; contactPhone?: string | null; slug?: string }
+  }
+> = gql`
+  mutation StartGuestSession($input: StartGuestSessionInput!) {
+    startGuestSession(input: $input) { ${GUEST_SESSION_FIELDS} }
+  }
+`
+
 export const UPDATE_MY_PROFILE: TypedDocumentNode<
   { updateMyProfile: GuestAccount },
   {
     input: {
       displayName?: string | null
+      contactPhone?: string | null
       allergies?: string[]
       dietaryPreferences?: string[]
       allergyNotes?: string | null

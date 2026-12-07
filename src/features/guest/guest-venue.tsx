@@ -162,14 +162,14 @@ export function GuestVenueScreen({
   }, [menu, reorderNames])
 
   const hasName = Boolean(session?.account.displayName?.trim())
-  /** Signs the guest in, and asks for their name once, before `then`. */
+  /** Asks for the guest's name once (no sign-up, no text message), then `then`. */
   const requireSignIn = (reason: string, then?: () => void) => {
     if (session && hasName) then?.()
     else setSignIn({ reason, then })
   }
 
   const openTab = () =>
-    requireSignIn("Sign in to open a tab for your table.", async () => {
+    requireSignIn("Add your name to open a tab for your table.", async () => {
       if (!token) return
       try {
         await startVisit({ variables: { slug, token } })
@@ -300,10 +300,10 @@ export function GuestVenueScreen({
           </div>
           <button
             type="button"
-            aria-label={session ? "Your profile" : "Sign in"}
+            aria-label={session ? "Your profile" : "Add your name"}
             onClick={() =>
               requireSignIn(
-                "Sign in to save your allergies and see past orders.",
+                "Add your name to save your allergies and see past orders.",
                 () => setAccountOpen(true)
               )
             }
@@ -506,7 +506,8 @@ export function GuestVenueScreen({
           onRequireSignIn={() => {
             setCartOpen(false)
             setSignIn({
-              reason: "Sign in so the restaurant knows whose order it is.",
+              reason:
+                "So the restaurant knows whose order it is. No sign-up needed.",
               then: () => setCartOpen(true),
             })
           }}
@@ -543,7 +544,6 @@ export function GuestVenueScreen({
         }}
         slug={slug}
         reason={signIn?.reason}
-        nameOnly={Boolean(session) && !hasName}
         onSignedIn={() => {
           const then = signIn?.then
           setSignIn(null)
