@@ -22,6 +22,7 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
@@ -48,6 +49,7 @@ const RESTAURANT_QUERY = gql`
       currency
       timezone
       logoUrl
+      guestCoverUrl
       digestEmail
     }
   }
@@ -98,6 +100,7 @@ interface RestaurantData {
     currency: string
     timezone: string
     logoUrl: string | null
+    guestCoverUrl: string | null
     digestEmail: string | null
   }
 }
@@ -315,6 +318,10 @@ export function RestaurantBranding({
                     {message}
                   </p>
                 )}
+                <GuestCoverSetting
+                  coverUrl={restaurant?.guestCoverUrl ?? null}
+                  canManage={canManage}
+                />
                 <SettingRow
                   title="Name"
                   description="The name staff and guests see for this restaurant."

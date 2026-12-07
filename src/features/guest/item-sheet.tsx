@@ -133,7 +133,7 @@ export function ItemSheet({
         <img
           src={item.imageUrl}
           alt=""
-          className="mb-4 aspect-[4/3] w-full rounded-3xl bg-neutral-100 object-cover"
+          className="mb-4 aspect-[4/3] w-full rounded-[14px] bg-neutral-100 object-cover"
         />
       ) : null}
       {item.description ? (

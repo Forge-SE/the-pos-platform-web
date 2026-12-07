@@ -21,6 +21,7 @@ import {
 import type { GuestSession } from "@/features/guest/guest-session"
 import { codeLabel } from "@/features/guest/labels"
 import { formatMoney } from "@/features/guest/money"
+import { SlideToPay } from "@/features/guest/slide-to-pay"
 import {
   GUEST_PRICE_CART,
   PLACE_TABLE_ORDER,
@@ -62,6 +63,8 @@ export function CartSheet({
   const [notes, setNotes] = useState("")
   const [shareContact, setShareContact] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Stays on while the browser leaves for Paystack, so the slider can't be reused.
+  const [redirecting, setRedirecting] = useState(false)
   const retryKey = useRef(createRetryKey())
   const items = useMemo(() => toCartInput(cart.lines), [cart.lines])
 
@@ -100,6 +103,7 @@ export function CartSheet({
         const url = data?.startWalkInCheckout.authorizationUrl
         if (!url) throw new Error("Payment could not be started. Try again.")
         retryKey.current.reset()
+        setRedirecting(true)
         window.location.assign(url)
         return
       }
@@ -132,23 +136,31 @@ export function CartSheet({
         cart.lines.length > 0 ? (
           <div className="space-y-2">
             <GuestError message={error} />
-            <GuestButton
-              className="w-full"
-              disabled={busy || !venue.acceptingOrders}
-              onClick={() => void submit()}
-            >
-              {!venue.acceptingOrders
-                ? "Not taking orders right now"
-                : !session
-                  ? "Sign in to order"
-                  : busy
-                    ? walkIn
-                      ? "Opening payment…"
-                      : "Sending…"
-                    : walkIn
-                      ? `Pay ${formatMoney(total, currency)}`
-                      : `Send to kitchen · ${formatMoney(total, currency)}`}
-            </GuestButton>
+            {walkIn && session && venue.acceptingOrders ? (
+              <SlideToPay
+                label={`Slide to pay ${formatMoney(total, currency)}`}
+                busy={busy || redirecting}
+                onConfirm={() => void submit()}
+              />
+            ) : (
+              <GuestButton
+                className="w-full"
+                disabled={busy || !venue.acceptingOrders}
+                onClick={() => void submit()}
+              >
+                {!venue.acceptingOrders
+                  ? "Not taking orders right now"
+                  : !session
+                    ? "Sign in to order"
+                    : busy
+                      ? walkIn
+                        ? "Opening payment…"
+                        : "Sending…"
+                      : walkIn
+                        ? `Pay ${formatMoney(total, currency)}`
+                        : `Send to kitchen · ${formatMoney(total, currency)}`}
+              </GuestButton>
+            )}
             <p className="text-center text-xs text-neutral-400">
               {walkIn
                 ? "Pay with mobile money. The kitchen starts once payment clears."
@@ -199,7 +211,7 @@ export function CartSheet({
                   <img
                     src={line.imageUrl}
                     alt=""
-                    className="size-14 shrink-0 rounded-2xl bg-neutral-100 object-cover"
+                    className="size-14 shrink-0 rounded-[8px] bg-neutral-100 object-cover"
                   />
                 ) : null}
                 <div className="min-w-0 flex-1">

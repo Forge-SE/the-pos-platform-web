@@ -7,6 +7,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react"
 
+import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { rememberLastOrder } from "@/features/guest/guest-venue"
 import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
@@ -48,6 +49,12 @@ export function GuestPaidScreen({
           .then(({ data }) => {
             if (!data) return
             setPayment(data.confirmGuestPayment)
+            // The cart was paid for: don't offer the same items again.
+            if (
+              data.confirmGuestPayment.status === "SUCCESS" &&
+              data.confirmGuestPayment.scope === "CHECKOUT"
+            )
+              clearStoredCart(slug)
             if (data.confirmGuestPayment.orderId)
               rememberLastOrder(slug, data.confirmGuestPayment.orderId)
           })

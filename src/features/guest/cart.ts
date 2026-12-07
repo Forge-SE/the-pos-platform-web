@@ -111,6 +111,15 @@ function load(slug: string): CartLine[] {
   }
 }
 
+/** Empties a restaurant's saved cart, e.g. once Paystack confirms a walk-in order. */
+export function clearStoredCart(slug: string) {
+  try {
+    window.sessionStorage.removeItem(storageKey(slug))
+  } catch {
+    // Nothing stored.
+  }
+}
+
 /** The cart for one restaurant, kept for this browser tab only. */
 export function useCart(slug: string) {
   const [lines, setLines] = useState<CartLine[]>(() => load(slug))

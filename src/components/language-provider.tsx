@@ -69,6 +69,15 @@ const french: Record<string, string> = {
     "Impossible de charger les détails du restaurant.",
   "Use JPEG, PNG, or WebP.": "Utilisez un fichier JPEG, PNG ou WebP.",
   "Could not upload logo.": "Impossible de téléverser le logo.",
+  "QR menu cover photo": "Photo de couverture du menu QR",
+  "Shown behind your name when guests scan a table or counter QR code. Use a wide photo of your space or a signature dish.":
+    "Affichée derrière votre nom quand les clients scannent un code QR de table ou de comptoir. Utilisez une photo large de votre salle ou d’un plat phare.",
+  "No cover photo yet": "Pas encore de photo de couverture",
+  "Upload photo": "Téléverser une photo",
+  Replace: "Remplacer",
+  Remove: "Retirer",
+  "Could not update the cover photo.":
+    "Impossible de mettre à jour la photo de couverture.",
   "Uploading…": "Téléversement…",
   "Verifying…": "Vérification…",
   Change: "Modifier",

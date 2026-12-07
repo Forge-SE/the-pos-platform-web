@@ -104,7 +104,7 @@ export function FeaturedCard({
           if (event.key === "Enter" || event.key === " ") onOpen()
         }}
         className={cn(
-          "relative aspect-square overflow-hidden rounded-[22px] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
+          "relative aspect-square overflow-hidden rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
           tintFor(index),
           !item.available && "opacity-50"
         )}
@@ -161,7 +161,7 @@ export function CategoryTile({
     <button type="button" onClick={onOpen} className="text-left">
       <div
         className={cn(
-          "relative aspect-[4/3] overflow-hidden rounded-[22px]",
+          "relative aspect-[4/3] overflow-hidden rounded-[12px]",
           tintFor(index + 2)
         )}
         style={
@@ -248,7 +248,7 @@ export function ItemRow({
         </p>
       </div>
       {item.imageUrl ? (
-        <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-neutral-100">
+        <div className="relative size-24 shrink-0 overflow-hidden rounded-[10px] bg-neutral-100">
           <img
             src={item.imageUrl}
             alt=""

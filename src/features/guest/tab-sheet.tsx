@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "@apollo/client/react"
 import {
   BellRingingIcon,
   CheckCircleIcon,
-  DeviceMobileIcon,
   MoneyIcon,
   ReceiptIcon,
 } from "@phosphor-icons/react"
@@ -18,6 +17,7 @@ import {
   errorMessage,
 } from "@/features/guest/guest-sheet"
 import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
+import { SlideToPay } from "@/features/guest/slide-to-pay"
 import {
   formatMoney,
   parseCashAmount,
@@ -67,6 +67,7 @@ export function TabSheet({
   const [cashOpen, setCashOpen] = useState(false)
   const [cashText, setCashText] = useState("")
   const retryKey = useRef(createRetryKey())
+  const [redirecting, setRedirecting] = useState(false)
 
   const bill = useQuery(MY_TABLE_BILL, {
     variables: { slug, token },
@@ -119,6 +120,7 @@ export function TabSheet({
       const url = data?.payTableBill.authorizationUrl
       if (!url) throw new Error("Payment could not be started. Try again.")
       retryKey.current.reset()
+      setRedirecting(true)
       window.location.assign(url)
     })
 
@@ -171,55 +173,57 @@ export function TabSheet({
                   That's less than what's due.
                 </p>
               ) : null}
-              <div className="flex gap-2">
-                <GuestButton
-                  variant="secondary"
-                  className="flex-1"
-                  onClick={() => setCashOpen(false)}
-                >
-                  Back
-                </GuestButton>
-                <GuestButton
-                  className="flex-[2]"
-                  disabled={
-                    !cashAmount || cashAmount < remaining || cashState.loading
-                  }
-                  onClick={() => cashAmount && void payCash(cashAmount)}
-                >
-                  {cashAmount && cashAmount > remaining
-                    ? `Bring ${formatMoney(cashAmount - remaining, currency)} change`
-                    : "I have the exact amount"}
-                </GuestButton>
-              </div>
+              {cashAmount && cashAmount >= remaining ? (
+                <p className="text-sm text-neutral-600">
+                  {cashAmount > remaining
+                    ? `Staff will bring ${formatMoney(cashAmount - remaining, currency)} change.`
+                    : "Exact amount, no change needed."}
+                </p>
+              ) : null}
+              <SlideToPay
+                label={
+                  cashAmount && cashAmount >= remaining
+                    ? `Slide to pay ${formatMoney(cashAmount, currency)} cash`
+                    : "Choose an amount"
+                }
+                busyLabel="Telling staff…"
+                busy={cashState.loading}
+                disabled={!cashAmount || cashAmount < remaining}
+                onConfirm={() => cashAmount && void payCash(cashAmount)}
+              />
+              <GuestButton
+                variant="ghost"
+                className="h-10 w-full"
+                onClick={() => setCashOpen(false)}
+              >
+                Back
+              </GuestButton>
             </div>
           ) : (
             <div className="space-y-2">
               <GuestError message={error} />
-              <div className="flex gap-2">
-                {venue.cashAllowed ? (
-                  <GuestButton
-                    variant="secondary"
-                    className="flex-1"
-                    disabled={liveKinds.has("CASH_PAYMENT")}
-                    onClick={() => setCashOpen(true)}
-                  >
-                    <MoneyIcon className="size-5" />
-                    Cash
-                  </GuestButton>
-                ) : null}
-                {venue.onlinePaymentAllowed ? (
-                  <GuestButton
-                    className="flex-[2]"
-                    disabled={payState.loading}
-                    onClick={() => void payOnline()}
-                  >
-                    <DeviceMobileIcon className="size-5" />
-                    {payState.loading
-                      ? "Opening payment…"
-                      : `Pay ${formatMoney(remaining, currency)}`}
-                  </GuestButton>
-                ) : null}
-              </div>
+              {venue.onlinePaymentAllowed ? (
+                <SlideToPay
+                  label={`Slide to pay ${formatMoney(remaining, currency)}`}
+                  busy={payState.loading || redirecting}
+                  onConfirm={() => void payOnline()}
+                />
+              ) : null}
+              {venue.cashAllowed ? (
+                <GuestButton
+                  variant={venue.onlinePaymentAllowed ? "ghost" : "secondary"}
+                  className={
+                    venue.onlinePaymentAllowed ? "h-10 w-full" : "w-full"
+                  }
+                  disabled={liveKinds.has("CASH_PAYMENT")}
+                  onClick={() => setCashOpen(true)}
+                >
+                  <MoneyIcon className="size-5" />
+                  {venue.onlinePaymentAllowed
+                    ? "Pay with cash instead"
+                    : "Pay with cash"}
+                </GuestButton>
+              ) : null}
             </div>
           )
         ) : null

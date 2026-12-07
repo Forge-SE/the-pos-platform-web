@@ -19,6 +19,7 @@ export interface GuestVenue {
     currency: string
     description: string | null
     logoUrl: string | null
+    coverUrl: string | null
   }
   point: { kind: OrderPointKind; label: string } | null
   acceptingOrders: boolean
@@ -151,6 +152,7 @@ export const GUEST_VENUE: TypedDocumentNode<
         currency
         description
         logoUrl
+        coverUrl
       }
       point {
         kind

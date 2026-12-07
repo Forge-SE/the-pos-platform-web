@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useMutation } from "@apollo/client/react"
-import { DeviceMobileIcon } from "@phosphor-icons/react"
+import { DeviceMobileIcon, UserIcon } from "@phosphor-icons/react"
 
 import {
   InputOTP,
@@ -13,13 +13,19 @@ import {
   GuestSheet,
   errorMessage,
 } from "@/features/guest/guest-sheet"
-import { writeGuestSession } from "@/features/guest/guest-session"
+import {
+  updateStoredAccount,
+  writeGuestSession,
+} from "@/features/guest/guest-session"
 import {
   REQUEST_GUEST_OTP,
+  UPDATE_MY_PROFILE,
   VERIFY_GUEST_OTP,
 } from "@/features/guest/operations"
 
 const CODE_LENGTH = 6
+const MIN_NAME_LENGTH = 2
+const MAX_NAME_LENGTH = 60
 
 /**
  * Phone sign-in. One account works at every restaurant, so a guest signs in
@@ -30,28 +36,36 @@ export function SignInSheet({
   onOpenChange,
   slug,
   reason,
+  nameOnly = false,
   onSignedIn,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   slug: string
   reason?: string
+  /** Already signed in but never gave a name: ask for it alone. */
+  nameOnly?: boolean
   onSignedIn: (newAccount: boolean) => void
 }) {
   const [phone, setPhone] = useState("")
   const [code, setCode] = useState("")
-  const [step, setStep] = useState<"phone" | "code">("phone")
+  const [name, setName] = useState("")
+  const [newAccount, setNewAccount] = useState(false)
+  const [step, setStep] = useState<"phone" | "code" | "name">("phone")
   const [error, setError] = useState<string | null>(null)
   const [requestOtp, otpState] = useMutation(REQUEST_GUEST_OTP)
   const [verifyOtp, verifyState] = useMutation(VERIFY_GUEST_OTP)
+  const [saveName, nameState] = useMutation(UPDATE_MY_PROFILE)
 
   useEffect(() => {
+    if (open && nameOnly) setStep("name")
     if (!open) {
       setCode("")
+      setName("")
       setError(null)
       setStep("phone")
     }
-  }, [open])
+  }, [open, nameOnly])
 
   const sendCode = async () => {
     setError(null)
@@ -76,9 +90,30 @@ export function SignInSheet({
         refreshToken: session.refreshToken,
         account: session.account,
       })
+      // Staff call orders out by name, so everyone gives one once.
+      if (!session.account.displayName?.trim()) {
+        setNewAccount(session.newAccount)
+        setStep("name")
+        return
+      }
       onSignedIn(session.newAccount)
     } catch (failure) {
       setCode("")
+      setError(errorMessage(failure))
+    }
+  }
+
+  const trimmedName = name.trim()
+  const submitName = async () => {
+    if (trimmedName.length < MIN_NAME_LENGTH) return
+    setError(null)
+    try {
+      const { data } = await saveName({
+        variables: { input: { displayName: trimmedName } },
+      })
+      if (data) updateStoredAccount(data.updateMyProfile)
+      onSignedIn(newAccount)
+    } catch (failure) {
       setError(errorMessage(failure))
     }
   }
@@ -87,12 +122,20 @@ export function SignInSheet({
     <GuestSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={step === "phone" ? "Sign in with your phone" : "Enter your code"}
+      title={
+        step === "phone"
+          ? "Sign in with your phone"
+          : step === "code"
+            ? "Enter your code"
+            : "What's your name?"
+      }
       description={
         step === "phone"
           ? (reason ??
             "We'll text you a code. One account works at every restaurant.")
-          : `We sent a ${CODE_LENGTH}-digit code to ${phone}.`
+          : step === "code"
+            ? `We sent a ${CODE_LENGTH}-digit code to ${phone}.`
+            : "Staff use it to bring your order to you. You only do this once."
       }
       footer={
         step === "phone" ? (
@@ -103,6 +146,19 @@ export function SignInSheet({
           >
             {otpState.loading ? "Sending…" : "Text me a code"}
           </GuestButton>
+        ) : step === "name" ? (
+          <div className="space-y-2">
+            <GuestError message={error} />
+            <GuestButton
+              className="w-full"
+              disabled={
+                trimmedName.length < MIN_NAME_LENGTH || nameState.loading
+              }
+              onClick={() => void submitName()}
+            >
+              {nameState.loading ? "Saving…" : "Continue"}
+            </GuestButton>
+          </div>
         ) : (
           <div className="flex gap-2">
             <GuestButton
@@ -142,6 +198,24 @@ export function SignInSheet({
               className="h-full flex-1 bg-transparent text-lg outline-none placeholder:text-neutral-300"
             />
           </label>
+        ) : step === "name" ? (
+          <label className="flex h-14 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
+            <UserIcon className="size-5 text-neutral-400" />
+            <span className="sr-only">Your name</span>
+            <input
+              autoFocus
+              autoComplete="given-name"
+              autoCapitalize="words"
+              placeholder="e.g. Ama"
+              maxLength={MAX_NAME_LENGTH}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void submitName()
+              }}
+              className="h-full flex-1 bg-transparent text-lg outline-none placeholder:text-neutral-300"
+            />
+          </label>
         ) : (
           <div className="flex justify-center py-2">
             <InputOTP
@@ -166,7 +240,7 @@ export function SignInSheet({
             </InputOTP>
           </div>
         )}
-        <GuestError message={error} />
+        {step !== "name" ? <GuestError message={error} /> : null}
         <p className="text-xs leading-relaxed text-neutral-400">
           Restaurants you order from see your name and any allergies or dietary
           needs you add, so the kitchen can cook safely. You can delete your
