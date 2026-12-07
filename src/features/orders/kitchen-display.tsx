@@ -2,6 +2,12 @@ import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
+import {
+  OrderGuestDetails,
+  OrderPointBadge,
+} from "@/features/qr-ordering/order-guest-details"
+import { ORDER_GUEST_FIELDS } from "@/features/qr-ordering/operations"
+import type { OrderGuestFields } from "@/features/qr-ordering/operations"
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import {
   ArrowRightIcon,
@@ -50,7 +56,7 @@ interface OrderItem {
   modifiers: OrderModifier[]
 }
 
-interface KitchenOrder {
+interface KitchenOrder extends OrderGuestFields {
   id: string
   customerName?: string | null
   customerPhone?: string | null
@@ -97,6 +103,7 @@ const ORDER_FIELDS = gql`
     version
     createdAt
     updatedAt
+    ${ORDER_GUEST_FIELDS}
     items {
       id
       name
@@ -884,8 +891,9 @@ function OrderCard({
             </p>
             <StatusPill status={order.status} />
           </div>
-          <p className="mt-1 text-xs font-medium text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {diningLabel(order.diningType)}
+            <OrderPointBadge order={order} />
           </p>
         </div>
         <span
@@ -936,6 +944,7 @@ function OrderCard({
         ))}
       </ul>
 
+      <OrderGuestDetails order={order} className="mx-4 mb-3" />
       {(order.customerName || order.customerPhone) && (
         <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
           {order.customerName && (
@@ -1084,8 +1093,9 @@ function TableView({
                   <p className="font-semibold tabular-nums">
                     {order.ticketNumber}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {diningLabel(order.diningType)}
+                    <OrderPointBadge order={order} />
                   </p>
                 </td>
                 <td className="max-w-lg px-4 py-4">
@@ -1111,6 +1121,7 @@ function TableView({
                       </li>
                     ))}
                   </ul>
+                  <OrderGuestDetails order={order} className="mt-2" />
                   {(order.customerName || order.customerPhone) && (
                     <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
                       {order.customerName && (

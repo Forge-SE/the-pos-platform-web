@@ -102,6 +102,13 @@ const customersRoute = createRoute({
   head: () => ({ meta: [{ title: "Customers | Ovaal" }] }),
 })
 
+const tablesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/tables",
+  component: lazyRouteComponent(() => import("@/pages/Tables"), "Tables"),
+  head: () => ({ meta: [{ title: "Tables | Ovaal" }] }),
+})
+
 const shiftRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/shift",
@@ -365,6 +372,7 @@ export const routeTree = rootRoute.addChildren([
     performanceRoute,
     teamRoute,
     customersRoute,
+    tablesRoute,
     menuRoute,
     inventoryRoute,
     shiftRoute,

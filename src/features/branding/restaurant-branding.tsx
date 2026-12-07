@@ -10,6 +10,7 @@ import {
   ImageIcon,
   MicrophoneIcon,
   PackageIcon,
+  QrCodeIcon,
   SpinnerGapIcon,
   StorefrontIcon,
   WalletIcon,
@@ -28,6 +29,7 @@ import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LoadingState } from "@/components/loading-state"
@@ -78,6 +80,7 @@ type SettingsSection =
   | "restaurant"
   | "subscription"
   | "payouts"
+  | "qr"
   | "inventory"
   | "voice"
   | "preferences"
@@ -86,6 +89,7 @@ const sections = [
   { id: "restaurant", label: "Restaurant", icon: StorefrontIcon },
   { id: "subscription", label: "Subscription", icon: CreditCardIcon },
   { id: "payouts", label: "Payouts", icon: WalletIcon },
+  { id: "qr", label: "QR ordering", icon: QrCodeIcon },
   { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
   { id: "preferences", label: "Preferences", icon: GlobeIcon },
@@ -186,7 +190,9 @@ export function RestaurantBranding({
       label={canOpenRestaurantSettings ? "Restaurant settings" : "Settings"}
       items={
         canOpenRestaurantSettings
-          ? sections.filter((item) => item.id !== "voice" || canManage)
+          ? sections.filter(
+              (item) => (item.id !== "voice" && item.id !== "qr") || canManage
+            )
           : sections.filter((item) => item.id === "preferences")
       }
       section={section}
@@ -398,6 +404,9 @@ export function RestaurantBranding({
         </>
       )}
       {section === "voice" && <VoiceSettings />}
+      {section === "qr" && (
+        <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"} />
+      )}
       {section === "inventory" && <InventoryModelSettings />}
       {section === "subscription" && (
         <>
