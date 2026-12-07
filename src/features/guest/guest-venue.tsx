@@ -330,12 +330,7 @@ export function GuestVenueScreen({
           </p>
         ) : null}
 
-        {!venue.point || !token ? (
-          <Notice icon={<QrCodeIcon className="size-5" />}>
-            Scan the QR code at your table or the counter to order. You can
-            browse the menu here.
-          </Notice>
-        ) : !venue.acceptingOrders ? (
+        {venue.point && token && !venue.acceptingOrders ? (
           <Notice>
             Not taking phone orders right now. You can still browse.
           </Notice>
@@ -559,11 +554,10 @@ export function GuestVenueScreen({
   )
 }
 
-function Notice({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+function Notice({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-4 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      {icon}
-      <span>{children}</span>
+    <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      {children}
     </p>
   )
 }
