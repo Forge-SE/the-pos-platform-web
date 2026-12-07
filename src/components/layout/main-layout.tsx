@@ -59,6 +59,7 @@ export function MainLayout() {
     settingsParam === "subscription" ||
     settingsParam === "payouts" ||
     settingsParam === "voice" ||
+    settingsParam === "qr" ||
     settingsParam === "inventory"
       ? settingsParam
       : "restaurant"
@@ -71,6 +72,7 @@ export function MainLayout() {
           settingsParam === "subscription" ||
           settingsParam === "payouts" ||
           settingsParam === "voice" ||
+          settingsParam === "qr" ||
           settingsParam === "inventory")))
 
   useEffect(() => {
@@ -294,6 +296,7 @@ export function MainLayout() {
                 settingsParam === "subscription" ||
                 settingsParam === "payouts" ||
                 settingsParam === "voice" ||
+                settingsParam === "qr" ||
                 settingsParam === "inventory" ||
                 settingsParam === "preferences"
                   ? settingsParam
@@ -321,6 +324,7 @@ export function MainLayout() {
             settingsParam === "subscription" ||
             settingsParam === "payouts" ||
             settingsParam === "voice" ||
+            settingsParam === "qr" ||
             settingsParam === "inventory" ||
             settingsParam === "restaurant" ||
             settingsParam === "preferences"

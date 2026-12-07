@@ -138,6 +138,7 @@ export function mobileScreenTitle(
   const titles: Record<string, string> = {
     "/overview": "Overview",
     "/performance": "Performance",
+    "/tables": "Tables",
     "/inventory": "Inventory",
     "/menu": "Menu",
     "/shift": "Shift & cash",

@@ -6,6 +6,7 @@ import {
   ForkKnifeIcon,
   GearSixIcon,
   HouseIcon,
+  ArmchairIcon,
   PercentIcon,
   ReceiptIcon,
   TicketIcon,
@@ -37,6 +38,12 @@ export function primaryNavigationFor(role: AccessTokenProfile["role"]) {
 }
 
 export const managementNavigation = [
+  {
+    label: "Tables",
+    to: "/tables",
+    icon: ArmchairIcon,
+    permission: "ORDERS_CREATE",
+  },
   {
     label: "Inventory",
     to: "/inventory",
@@ -105,5 +112,11 @@ export function seesManagementItem(
     return profile.role === "MANAGER" || profile.role === "OWNER"
   }
   if (item.to === "/shift") return true
+  // Anyone on the floor: whoever takes orders or payments.
+  if (item.to === "/tables")
+    return (
+      hasPermission(profile, "ORDERS_CREATE") ||
+      hasPermission(profile, "PAYMENTS_RECORD")
+    )
   return hasPermission(profile, item.permission)
 }
