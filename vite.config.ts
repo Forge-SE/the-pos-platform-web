@@ -164,8 +164,9 @@ const config = defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/ingest\//],
+        // Pages are fetched network-first (below), so a deploy shows up on the
+        // next load instead of after the cached copy has been served once more.
+        navigateFallback: null,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         // The ops console is for platform staff, not restaurant devices, so its
         // chunks are cached on first use (below) instead of downloaded by every
@@ -177,6 +178,32 @@ const config = defineConfig({
           "**/assets/ops-*.js",
         ],
         runtimeCaching: [
+          {
+            // Every page is the same single-page shell. Try the network first so
+            // guests and staff get the latest build straight away; fall back to
+            // the last shell seen (or the precached one) when offline or when
+            // the network takes too long.
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" &&
+              !url.pathname.startsWith("/ingest/"),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "app-shell",
+              networkTimeoutSeconds: 4,
+              plugins: [
+                {
+                  // One cache entry for every route: the shell is the same.
+                  cacheKeyWillBeUsed: async () => "/app-shell",
+                },
+                {
+                  handlerDidError: async () =>
+                    (await caches.match("/index.html", {
+                      ignoreSearch: true,
+                    })) ?? Response.error(),
+                },
+              ],
+            },
+          },
           {
             // Hashed build files never change, so cache them forever once seen.
             urlPattern: ({ url, sameOrigin }) =>
