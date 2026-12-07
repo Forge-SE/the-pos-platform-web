@@ -1,0 +1,153 @@
+import { useEffect, useState } from "react"
+import { useMutation, useQuery } from "@apollo/client/react"
+import { Link } from "@tanstack/react-router"
+import {
+  CheckCircleIcon,
+  CircleNotchIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react"
+
+import { errorMessage } from "@/features/guest/guest-sheet"
+import { rememberLastOrder } from "@/features/guest/guest-venue"
+import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
+import { formatMoney } from "@/features/guest/money"
+import {
+  CONFIRM_GUEST_PAYMENT,
+  MY_GUEST_ORDER,
+} from "@/features/guest/operations"
+import type { GuestPayment } from "@/features/guest/operations"
+import { recallPointToken } from "@/features/guest/use-guest-session"
+
+const CHECK_EVERY_MS = 3_000
+const GIVE_UP_AFTER = 20
+
+/**
+ * Where Paystack sends the guest back. Confirms the payment with the API
+ * (which verifies it with Paystack), then shows the order's progress.
+ */
+export function GuestPaidScreen({
+  slug,
+  reference,
+}: {
+  slug: string
+  reference: string | undefined
+}) {
+  const [payment, setPayment] = useState<GuestPayment | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempts, setAttempts] = useState(0)
+  const [confirm] = useMutation(CONFIRM_GUEST_PAYMENT)
+  const token = recallPointToken(slug)
+
+  useEffect(() => {
+    if (!reference) return
+    if (payment && payment.status !== "PENDING") return
+    if (attempts >= GIVE_UP_AFTER) return
+    const timer = setTimeout(
+      () => {
+        confirm({ variables: { reference } })
+          .then(({ data }) => {
+            if (!data) return
+            setPayment(data.confirmGuestPayment)
+            if (data.confirmGuestPayment.orderId)
+              rememberLastOrder(slug, data.confirmGuestPayment.orderId)
+          })
+          .catch((failure: unknown) => setError(errorMessage(failure)))
+          .finally(() => setAttempts((count) => count + 1))
+      },
+      attempts === 0 ? 0 : CHECK_EVERY_MS
+    )
+    return () => clearTimeout(timer)
+  }, [reference, payment, attempts, confirm, slug])
+
+  const order = useQuery(MY_GUEST_ORDER, {
+    variables: { id: payment?.orderId ?? "" },
+    skip: !payment?.orderId,
+    pollInterval: 10_000,
+  }).data?.myGuestOrder
+
+  const back = (
+    <Link
+      to="/r/$slug"
+      params={{ slug }}
+      search={token ? { t: token } : {}}
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-5 text-[15px] font-semibold text-white transition active:scale-[0.98]"
+    >
+      Back to the menu
+    </Link>
+  )
+
+  const status = !reference
+    ? "missing"
+    : payment?.status === "SUCCESS"
+      ? "paid"
+      : payment?.status === "FAILED"
+        ? "failed"
+        : attempts >= GIVE_UP_AFTER || (error && attempts >= 3)
+          ? "slow"
+          : "checking"
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-white px-6 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="flex flex-1 flex-col items-center text-center">
+        {status === "paid" ? (
+          <CheckCircleIcon weight="fill" className="size-16 text-emerald-500" />
+        ) : status === "failed" || status === "missing" ? (
+          <XCircleIcon weight="fill" className="size-16 text-red-500" />
+        ) : (
+          <CircleNotchIcon className="size-16 animate-spin text-neutral-300 motion-reduce:animate-none" />
+        )}
+        <h1 className="mt-5 font-heading text-2xl font-bold">
+          {status === "paid"
+            ? "Payment received"
+            : status === "failed"
+              ? "Payment didn't go through"
+              : status === "missing"
+                ? "No payment to check"
+                : status === "slow"
+                  ? "Still waiting for Paystack"
+                  : "Confirming your payment…"}
+        </h1>
+        <p className="mt-2 text-neutral-500">
+          {status === "paid" && payment
+            ? `${formatMoney(payment.amount, payment.currency)} paid. ${
+                payment.scope === "CHECKOUT"
+                  ? "Your order is with the kitchen."
+                  : "Thanks, your table's tab is updated."
+              }`
+            : status === "failed"
+              ? "You haven't been charged. Go back and try again."
+              : status === "slow"
+                ? "If you approved the prompt on your phone, it will come through shortly. Staff can see it too."
+                : status === "missing"
+                  ? "Open the menu and try again."
+                  : "Approve the prompt on your phone if you haven't yet."}
+        </p>
+
+        {order ? (
+          <div className="mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-neutral-500">Order</span>
+              <span className="font-heading text-3xl font-bold">
+                #{order.ticketNumber}
+              </span>
+            </div>
+            <p className="mt-2 rounded-full bg-violet-100 px-3 py-1 text-center text-sm font-semibold text-violet-800">
+              {ORDER_STATUS_LABEL[order.status]}
+            </p>
+            <ul className="mt-4 space-y-1 text-sm text-neutral-600">
+              {order.items.map((item, index) => (
+                <li key={index} className="flex justify-between gap-3">
+                  <span>
+                    {item.quantity}× {item.name}
+                  </span>
+                  <span>{formatMoney(item.lineTotal, payment?.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+      {back}
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { HeadContent, Link, Outlet } from "@tanstack/react-router"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { EmptyState, ErrorState } from "@/components/content-state"
@@ -8,10 +8,15 @@ import { BootLoader } from "@/components/boot-loader"
 import { Providers } from "@/providers"
 import { captureError } from "@/lib/analytics"
 
+/** Guest ordering pages carry the restaurant's brand, not the POS splash. */
+const isGuestPage = () =>
+  typeof window !== "undefined" && window.location.pathname.startsWith("/r/")
+
 export function AppRoot() {
+  const [showBootLoader] = useState(() => !isGuestPage())
   return (
     <Providers>
-      <BootLoader />
+      {showBootLoader ? <BootLoader /> : null}
       <HeadContent />
       <Outlet />
     </Providers>
