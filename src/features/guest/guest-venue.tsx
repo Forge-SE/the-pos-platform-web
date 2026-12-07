@@ -161,8 +161,10 @@ export function GuestVenueScreen({
     }
   }, [menu, reorderNames])
 
+  const hasName = Boolean(session?.account.displayName?.trim())
+  /** Signs the guest in, and asks for their name once, before `then`. */
   const requireSignIn = (reason: string, then?: () => void) => {
-    if (session) then?.()
+    if (session && hasName) then?.()
     else setSignIn({ reason, then })
   }
 
@@ -207,7 +209,7 @@ export function GuestVenueScreen({
             {[0, 1, 2].map((key) => (
               <div
                 key={key}
-                className="size-36 rounded-[22px] bg-neutral-100"
+                className="size-36 rounded-[12px] bg-neutral-100"
               />
             ))}
           </div>
@@ -215,6 +217,8 @@ export function GuestVenueScreen({
       </div>
     )
 
+  // The restaurant's own cover photo, or a dish from the menu until it sets one.
+  const cover = venue.restaurant.coverUrl ?? hero
   const order = lastOrder.data?.myGuestOrder
   const showOrderBanner =
     order && order.status !== "COMPLETED" && order.status !== "CANCELLED"
@@ -222,9 +226,9 @@ export function GuestVenueScreen({
   return (
     <div className="relative mx-auto min-h-dvh max-w-lg bg-white pb-32 shadow-sm">
       <header className="relative h-56 overflow-hidden bg-neutral-800">
-        {hero ? (
+        {cover ? (
           <img
-            src={hero}
+            src={cover}
             alt=""
             className="absolute inset-0 size-full scale-105 object-cover"
           />
@@ -425,7 +429,7 @@ export function GuestVenueScreen({
             {[0, 1, 2, 3].map((key) => (
               <div
                 key={key}
-                className="aspect-[4/3] animate-pulse rounded-[22px] bg-neutral-100"
+                className="aspect-[4/3] animate-pulse rounded-[12px] bg-neutral-100"
               />
             ))}
           </div>
@@ -501,7 +505,7 @@ export function GuestVenueScreen({
           venue={venue}
           slug={slug}
           token={token}
-          session={session}
+          session={hasName ? session : null}
           diningType={diningType}
           onDiningTypeChange={setDiningType}
           onRequireSignIn={() => {
@@ -544,11 +548,11 @@ export function GuestVenueScreen({
         }}
         slug={slug}
         reason={signIn?.reason}
-        onSignedIn={(newAccount) => {
+        nameOnly={Boolean(session) && !hasName}
+        onSignedIn={() => {
           const then = signIn?.then
           setSignIn(null)
-          if (newAccount) setAccountOpen(true)
-          else then?.()
+          then?.()
         }}
       />
     </div>
