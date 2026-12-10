@@ -1,14 +1,22 @@
+import { useEffect, useState } from "react"
 import { HeadContent, Link, Outlet } from "@tanstack/react-router"
+import type { ErrorComponentProps } from "@tanstack/react-router"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { Button } from "@/components/ui/button"
 
 import { BootLoader } from "@/components/boot-loader"
 import { Providers } from "@/providers"
+import { captureError } from "@/lib/analytics"
+
+/** Guest ordering pages carry the restaurant's brand, not the POS splash. */
+const isGuestPage = () =>
+  typeof window !== "undefined" && window.location.pathname.startsWith("/r/")
 
 export function AppRoot() {
+  const [showBootLoader] = useState(() => !isGuestPage())
   return (
     <Providers>
-      <BootLoader />
+      {showBootLoader ? <BootLoader /> : null}
       <HeadContent />
       <Outlet />
     </Providers>
@@ -31,7 +39,11 @@ export function NotFoundPage() {
   )
 }
 
-export function RouteErrorPage() {
+export function RouteErrorPage({ error }: ErrorComponentProps) {
+  useEffect(() => {
+    captureError(error, { boundary: "route" })
+  }, [error])
+
   return (
     <main className="flex min-h-svh flex-col bg-background p-4">
       <ErrorState

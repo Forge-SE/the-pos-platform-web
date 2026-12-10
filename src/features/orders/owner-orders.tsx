@@ -550,7 +550,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     <p className="text-xs font-medium text-muted-foreground">
                       {t("Delivery address")}
                     </p>
-                    <p className="mt-1">{selected.deliveryAddress}</p>
+                    <p className="ph-mask mt-1">{selected.deliveryAddress}</p>
                   </div>
                 )}
                 <dl className="mt-4 space-y-1 border-t border-border/70 pt-4 text-sm">

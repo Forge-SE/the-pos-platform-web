@@ -40,4 +40,12 @@ describe("role navigation", () => {
       }
     }
   })
+
+  it("shows the tables floor page to whoever takes orders or payments", () => {
+    const tables = managementNavigation.find((item) => item.to === "/tables")!
+    for (const role of ["CASHIER", "MANAGER", "OWNER"] as const) {
+      expect(seesManagementItem(profile(role), tables)).toBe(true)
+    }
+    expect(seesManagementItem(profile("KITCHEN"), tables)).toBe(false)
+  })
 })

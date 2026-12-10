@@ -57,7 +57,7 @@ export function MomoAccounts({
   const canManage = hasPermission(profile, "SETTINGS_MANAGE")
   const { data, loading, error, refetch } = useQuery<MomoData>(
     MOMO_ACCOUNTS_QUERY,
-    { skip: !canManage }
+    { skip: !canManage, fetchPolicy: "network-only" }
   )
   const [addAccount, addState] = useMutation(ADD_MOMO_ACCOUNT)
   const [removeAccount, removeState] = useMutation(REMOVE_MOMO_ACCOUNT)

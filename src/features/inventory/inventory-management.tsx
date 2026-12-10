@@ -42,6 +42,9 @@ import {
   SAVE_RECIPE,
 } from "./model"
 import type { StockItem, Recipe, RecipeLine, Meal, Movement } from "./model"
+import { INVENTORY_MODEL_QUERY } from "./stock-take"
+import type { InventoryModel } from "./stock-take"
+import { StockUsageReport } from "./stock-usage-report"
 
 function Choices({
   value,
@@ -87,7 +90,13 @@ export function InventoryManagement() {
   const canManage = hasPermission(profile, "INVENTORY_MANAGE")
   const [tabParam, setTab] = useUrlState("inventoryTab")
   const tab =
-    tabParam === "recipes" || tabParam === "movements" ? tabParam : "stock"
+    tabParam === "recipes" || tabParam === "movements" || tabParam === "usage"
+      ? tabParam
+      : "stock"
+  const modelQuery = useQuery<{
+    restaurant: { id: string; inventoryModel: InventoryModel }
+  }>(INVENTORY_MODEL_QUERY, { skip: !canView })
+  const inventoryModel = modelQuery.data?.restaurant.inventoryModel ?? null
   const [createOpen, setCreateOpen] = useState(false)
   const [action, setAction] = useState<{
     stock: StockItem
@@ -95,7 +104,12 @@ export function InventoryManagement() {
   } | null>(null)
   const { data, loading, error, refetch } = useQuery<{
     inventoryItems: StockItem[]
-  }>(STOCK_QUERY, { skip: !canView, pollInterval: POLL_INTERVAL.STATUS })
+  }>(STOCK_QUERY, {
+    skip: !canView,
+    // Stock levels are the server's: adjustments are made against them.
+    fetchPolicy: "network-only",
+    pollInterval: POLL_INTERVAL.STATUS,
+  })
   const items = data?.inventoryItems ?? []
   if (!canView) return <Navigate to="/overview" replace />
   return (
@@ -107,7 +121,11 @@ export function InventoryManagement() {
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             {t(
-              "Track what came in, what was used, and what remains. Orders reserve stock; preparation consumes it."
+              inventoryModel === "SHIFT_COUNT"
+                ? "Track what came in, what was used, and what remains. Staff take stock at the start and end of every shift."
+                : inventoryModel === "OFF"
+                  ? "Stock tracking is off. You can still record deliveries, waste and counts by hand."
+                  : "Track what came in, what was used, and what remains. Orders reserve stock; preparation consumes it."
             )}
           </p>
         </div>
@@ -129,6 +147,7 @@ export function InventoryManagement() {
               { id: "stock", label: "Stock" },
               { id: "recipes", label: "Meal recipes" },
               { id: "movements", label: "Movement log" },
+              { id: "usage", label: "Shift usage" },
             ]}
             value={tab}
             onChange={setTab}
@@ -143,6 +162,7 @@ export function InventoryManagement() {
             { value: "stock", label: "Stock" },
             { value: "recipes", label: "Meal recipes" },
             { value: "movements", label: "Movement log" },
+            { value: "usage", label: "Shift usage" },
           ].map((entry) => (
             <Tabs.Tab
               key={entry.value}
@@ -196,6 +216,9 @@ export function InventoryManagement() {
               className="flex flex-1 flex-col lg:min-h-0"
             >
               <MovementLog />
+            </Tabs.Panel>
+            <Tabs.Panel value="usage" className="flex flex-1 flex-col">
+              <StockUsageReport inventoryModel={inventoryModel} />
             </Tabs.Panel>
           </>
         )}

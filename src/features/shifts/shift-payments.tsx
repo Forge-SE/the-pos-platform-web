@@ -20,6 +20,7 @@ export const SHIFT_CLOSURE_CHECK = gql`
   query ShiftClosureCheck($shiftId: ID!) {
     shiftClosureCheck(shiftId: $shiftId) {
       shiftId
+      stockCountRequired
       activeOrderCount
       unpaidOrders {
         id
@@ -38,6 +39,14 @@ export const SHIFT_CLOSURE_CHECK = gql`
           failureReason
         }
       }
+      offlineVariances {
+        id
+        ticketNumber
+        total
+        offlineTotal
+        offlineVariance
+      }
+      offlineVarianceTotal
     }
   }
 `
@@ -80,10 +89,65 @@ export interface UnpaidShiftOrder {
     failureReason: string | null
   } | null
 }
+export interface OfflineVariance {
+  id: string
+  ticketNumber: string
+  total: number
+  offlineTotal: number | null
+  offlineVariance: number
+}
+
 export interface ClosureCheck {
   shiftId: string
+  /** The restaurant counts stock every shift: closing needs a full count. */
+  stockCountRequired?: boolean
   activeOrderCount: number
   unpaidOrders: UnpaidShiftOrder[]
+  offlineVariances?: OfflineVariance[]
+  offlineVarianceTotal?: number
+}
+
+function signedMoney(amount: number) {
+  return `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${formatMoney(Math.abs(amount))}`
+}
+
+/**
+ * Offline cash sales the till priced differently from the server. The cash
+ * is already counted as charged, so these explain the takings; they are not
+ * something to collect.
+ */
+export function OfflineVariances({ check }: { check: ClosureCheck }) {
+  const rows = check.offlineVariances ?? []
+  if (rows.length === 0) return null
+  const total = check.offlineVarianceTotal ?? 0
+  return (
+    <section
+      aria-label="Offline price differences"
+      className="mb-4 rounded-lg border bg-secondary/40 p-3.5 text-sm"
+    >
+      <p className="font-medium">
+        Offline price differences:{" "}
+        <span className="tabular-nums">{signedMoney(total)}</span>
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        These cash sales were made offline at the till’s saved prices. The
+        drawer is expected to hold what was charged.
+      </p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {rows.map((row) => (
+          <li key={row.id} className="flex justify-between gap-4 tabular-nums">
+            <span>Ticket {row.ticketNumber}</span>
+            <span>
+              charged{" "}
+              {formatMoney(row.offlineTotal ?? row.total + row.offlineVariance)}
+              , price {formatMoney(row.total)} (
+              {signedMoney(row.offlineVariance)})
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
 }
 
 export function ShiftPayments({
@@ -220,6 +284,7 @@ export function ShiftPayments({
               {check.activeOrderCount > 0 &&
                 ` ${check.activeOrderCount} active ${check.activeOrderCount === 1 ? "order must" : "orders must"} also be completed or voided.`}
             </p>
+            <OfflineVariances check={check} />
             {check.unpaidOrders.length === 0 ? (
               <EmptyState
                 icon={<WalletIcon className="size-7" />}

@@ -3,6 +3,7 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
+import { uiAction } from "@/lib/analytics/ui-actions"
 
 export interface SignInProfile {
   id: string
@@ -70,6 +71,7 @@ export function StaffRail({
             key={profile.id}
             type="button"
             onClick={() => onChoose(profile)}
+            {...uiAction("login_staff_selected")}
             className="flex min-w-0 flex-col items-center rounded-xl px-2 py-3 text-center transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-ring sm:w-36 sm:shrink-0 sm:snap-center"
           >
             <StaffAvatar

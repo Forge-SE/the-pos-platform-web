@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { gql } from "@apollo/client"
+import { CombinedGraphQLErrors, gql } from "@apollo/client"
 import { useLazyQuery, useMutation } from "@apollo/client/react"
 import { useNavigate } from "@tanstack/react-router"
 import type { FormikProps } from "formik"
@@ -27,7 +27,28 @@ import { PinInput } from "@/components/ui/pin-input"
 import { ChangePinForm } from "@/features/auth/change-pin-form"
 import { StaffRail } from "@/features/auth/staff-rail"
 import type { SignInProfile } from "@/features/auth/staff-rail"
-import { clearAuthSession, setAuthSession } from "@/lib/auth-token"
+import {
+  clearAuthSession,
+  getAccessTokenProfile,
+  setAuthSession,
+} from "@/lib/auth-token"
+import { uiAction } from "@/lib/analytics/ui-actions"
+import {
+  offlineRestaurantFor,
+  saveOfflineCredential,
+  saveOfflineRestaurant,
+  signInOffline,
+} from "@/features/auth/offline-credentials"
+
+/**
+ * True when the request never got an answer from the API (no network, or the
+ * server is down), as opposed to the API rejecting it.
+ */
+function isUnreachable(error: unknown) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return true
+  return !CombinedGraphQLErrors.is(error)
+}
 
 function readableAuthError(error: unknown) {
   if (error && typeof error === "object" && "errors" in error) {
@@ -173,6 +194,8 @@ export function Login() {
   const [profiles, setProfiles] = useState<SignInProfile[]>([])
   const [selected, setSelected] = useState<SignInProfile | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
+  // Set while the staff list came from this till, because the API is unreachable.
+  const [offline, setOffline] = useState(false)
   // The PIN someone else chose, kept only until the person picks their own.
   const [assignedPin, setAssignedPin] = useState<string | null>(null)
 
@@ -216,8 +239,24 @@ export function Login() {
     return () => window.clearTimeout(id)
   }, [navigate, nextPath, signedInUser])
 
-  async function finishSignIn(payload: AuthPayload) {
+  async function finishSignIn(payload: AuthPayload, pin?: string) {
     setAuthSession(payload)
+    if (pin) {
+      // Let this person sign in on this till while it is offline later.
+      saveOfflineRestaurant({
+        code: restaurantCode,
+        restaurantId: payload.user.restaurantId,
+        restaurantName,
+        profiles,
+      })
+      void saveOfflineCredential({
+        userId: payload.user.id,
+        restaurantId: payload.user.restaurantId,
+        role: payload.user.role,
+        pin,
+        tokens: payload,
+      }).catch(() => undefined)
+    }
     let destination: "/overview" | "/onboarding" = "/overview"
     if (payload.user.role === "OWNER") {
       const result = await loadOnboarding()
@@ -228,7 +267,7 @@ export function Login() {
   }
 
   async function afterPinLogin(payload: AuthPayload, pin: string) {
-    if (!payload.user.pinChangeRequired) return finishSignIn(payload)
+    if (!payload.user.pinChangeRequired) return finishSignIn(payload, pin)
     if (payload.user.role === "OWNER") {
       // Owners replace an assigned PIN as the first onboarding step.
       setAuthSession(payload)
@@ -261,6 +300,7 @@ export function Login() {
       setRestaurantCode(code)
       try {
         setAuthError(null)
+        setOffline(false)
         const result = await loadDirectory({ variables: { code } })
         if (result.error) throw result.error
         const directory = result.data?.staffDirectory
@@ -269,6 +309,14 @@ export function Login() {
         setProfiles(directory.profiles)
         setStep("profiles")
       } catch (error) {
+        const saved = isUnreachable(error) ? offlineRestaurantFor(code) : null
+        if (saved) {
+          setOffline(true)
+          setRestaurantName(saved.restaurantName)
+          setProfiles(saved.profiles)
+          setStep("profiles")
+          return
+        }
         const message = readableAuthError(error)
         setAuthError(
           /suspended/i.test(message)
@@ -299,7 +347,7 @@ export function Login() {
         })
         const payload = result.data?.setStaffPin
         if (!payload) throw new Error("Missing response")
-        await finishSignIn(payload)
+        await finishSignIn(payload, values.pin)
       } catch (error) {
         const message = readableAuthError(error)
         setAuthError(
@@ -314,6 +362,10 @@ export function Login() {
 
     try {
       setAuthError(null)
+      if (offline) {
+        await signInWithoutNetwork(selected, values.pin)
+        return
+      }
       const result = await login({
         variables: { userId: selected.id, pin: values.pin },
       })
@@ -321,6 +373,11 @@ export function Login() {
       if (!payload) throw new Error("Missing login response")
       await afterPinLogin(payload, values.pin)
     } catch (error) {
+      if (
+        isUnreachable(error) &&
+        (await signInWithoutNetwork(selected, values.pin))
+      )
+        return
       const message = readableAuthError(error)
       setAuthError(
         /suspended/i.test(message)
@@ -328,6 +385,36 @@ export function Login() {
           : "That PIN doesn’t match this profile. Try again."
       )
     }
+  }
+
+  /** Returns false when this till has no offline sign-in for the person. */
+  async function signInWithoutNetwork(profile: SignInProfile, pin: string) {
+    const result = await signInOffline(profile.id, pin)
+    if (result.ok) {
+      setAuthSession(result.tokens)
+      const restaurantId = getAccessTokenProfile()?.restaurantId ?? ""
+      setNextPath("/overview")
+      setSignedInUser({
+        id: profile.id,
+        restaurantId,
+        name: profile.name,
+        role: profile.role as Role,
+      })
+      return true
+    }
+    if (result.reason === "missing") {
+      if (!offline) return false
+      setAuthError(
+        "This person hasn’t signed in on this till before, so they need a connection."
+      )
+      return true
+    }
+    setAuthError(
+      result.reason === "locked"
+        ? "Too many wrong PINs while offline. Sign in again once the connection is back."
+        : "That PIN doesn’t match this profile. Try again."
+    )
+    return true
   }
 
   function chooseProfile(profile: SignInProfile) {
@@ -338,6 +425,7 @@ export function Login() {
 
   function resetLogin() {
     clearAuthSession()
+    setOffline(false)
     setSignedInUser(null)
     setSelected(null)
     setAssignedPin(null)
@@ -426,6 +514,15 @@ export function Login() {
                 </p>
               </header>
 
+              {offline && step !== "restaurant" && (
+                <div
+                  role="status"
+                  className="mt-5 rounded-lg border bg-secondary p-3.5 text-sm text-secondary-foreground"
+                >
+                  This till is offline. Only people who signed in here before
+                  are listed; cash sales sync when the connection returns.
+                </div>
+              )}
               {authError && (
                 <div
                   role="alert"
@@ -517,6 +614,7 @@ export function Login() {
                           type="submit"
                           className="mt-7 w-full"
                           disabled={busy}
+                          {...uiAction("login_restaurant_code_submitted")}
                         >
                           {directoryState.loading ? (
                             <>
@@ -617,6 +715,7 @@ export function Login() {
                           type="submit"
                           className="mt-7 w-full"
                           disabled={busy}
+                          {...uiAction("login_pin_submitted")}
                         >
                           {busy ? (
                             <>

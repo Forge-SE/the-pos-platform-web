@@ -1,0 +1,74 @@
+/* Guest ordering: a light, restaurant-branded look that ignores the staff
+   app's dark mode. */
+.guest-app {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guest-scroll-row {
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+}
+.guest-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+.guest-scroll-row > * {
+  scroll-snap-align: start;
+}
+
+.guest-sheet {
+  transition:
+    transform 260ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 200ms ease;
+}
+.guest-sheet[data-starting-style],
+.guest-sheet[data-ending-style] {
+  transform: translateY(100%);
+  opacity: 0.6;
+}
+.guest-backdrop {
+  transition: opacity 200ms ease;
+}
+.guest-backdrop[data-starting-style],
+.guest-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest-sheet,
+  .guest-backdrop {
+    transition: none;
+  }
+}
+
+/* A soft shine across "Slide to pay" so it reads as something to drag. */
+.guest-slide-label {
+  background: linear-gradient(
+      100deg,
+      rgb(255 255 255 / 0.55) 40%,
+      #fff 50%,
+      rgb(255 255 255 / 0.55) 60%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: guest-shine 2.4s linear infinite;
+}
+@keyframes guest-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guest-slide-label {
+    animation: none;
+    color: #fff;
+    background: none;
+  }
+}

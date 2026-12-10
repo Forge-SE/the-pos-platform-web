@@ -14,6 +14,7 @@ const ACTIVE_ORDERS = gql`
   query CashierLiveOrders {
     activeOrders {
       id
+      version
       ticketNumber
       customerName
       customerPhone
@@ -47,6 +48,7 @@ const ACTIVE_ORDERS = gql`
 const LIVE_ORDER_FIELDS = gql`
   fragment CashierLiveOrderFields on Order {
     id
+    version
     ticketNumber
     customerName
     customerPhone
@@ -330,13 +332,13 @@ export function CashierLiveOrders() {
                 {order.customerName && (
                   <div>
                     <dt className="inline font-medium">Customer: </dt>
-                    <dd className="inline">{order.customerName}</dd>
+                    <dd className="ph-mask inline">{order.customerName}</dd>
                   </div>
                 )}
                 {order.customerPhone && (
                   <div>
                     <dt className="inline font-medium">Phone: </dt>
-                    <dd className="inline">{order.customerPhone}</dd>
+                    <dd className="ph-mask inline">{order.customerPhone}</dd>
                   </div>
                 )}
               </dl>

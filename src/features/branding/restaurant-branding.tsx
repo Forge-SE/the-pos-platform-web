@@ -9,6 +9,8 @@ import {
   GlobeIcon,
   ImageIcon,
   MicrophoneIcon,
+  PackageIcon,
+  QrCodeIcon,
   SpinnerGapIcon,
   StorefrontIcon,
   WalletIcon,
@@ -21,10 +23,13 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
+import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LoadingState } from "@/components/loading-state"
@@ -46,6 +51,7 @@ const RESTAURANT_QUERY = gql`
       currency
       timezone
       logoUrl
+      guestCoverUrl
       digestEmail
     }
   }
@@ -71,12 +77,20 @@ const UPDATE_DIGEST_EMAIL = gql`
 
 type LogoStatus = "idle" | "uploading" | "verifying" | "done" | "error"
 type SettingsSection =
-  "restaurant" | "subscription" | "payouts" | "voice" | "preferences"
+  | "restaurant"
+  | "subscription"
+  | "payouts"
+  | "qr"
+  | "inventory"
+  | "voice"
+  | "preferences"
 
 const sections = [
   { id: "restaurant", label: "Restaurant", icon: StorefrontIcon },
   { id: "subscription", label: "Subscription", icon: CreditCardIcon },
   { id: "payouts", label: "Payouts", icon: WalletIcon },
+  { id: "qr", label: "QR ordering", icon: QrCodeIcon },
+  { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
   { id: "preferences", label: "Preferences", icon: GlobeIcon },
 ] as const
@@ -90,6 +104,7 @@ interface RestaurantData {
     currency: string
     timezone: string
     logoUrl: string | null
+    guestCoverUrl: string | null
     digestEmail: string | null
   }
 }
@@ -113,7 +128,12 @@ export function RestaurantBranding({
     profile?.role === "OWNER" || profile?.role === "MANAGER"
   const { data, loading, error, refetch } = useQuery<RestaurantData>(
     RESTAURANT_QUERY,
-    { skip: section === "preferences" || section === "voice" }
+    {
+      skip:
+        section === "preferences" ||
+        section === "voice" ||
+        section === "inventory",
+    }
   )
   const [completeUpload] = useMutation(COMPLETE_LOGO_UPLOAD)
   const [status, setStatus] = useState<LogoStatus>("idle")
@@ -170,7 +190,9 @@ export function RestaurantBranding({
       label={canOpenRestaurantSettings ? "Restaurant settings" : "Settings"}
       items={
         canOpenRestaurantSettings
-          ? sections.filter((item) => item.id !== "voice" || canManage)
+          ? sections.filter(
+              (item) => (item.id !== "voice" && item.id !== "qr") || canManage
+            )
           : sections.filter((item) => item.id === "preferences")
       }
       section={section}
@@ -302,6 +324,10 @@ export function RestaurantBranding({
                     {message}
                   </p>
                 )}
+                <GuestCoverSetting
+                  coverUrl={restaurant?.guestCoverUrl ?? null}
+                  canManage={canManage}
+                />
                 <SettingRow
                   title="Name"
                   description="The name staff and guests see for this restaurant."
@@ -378,6 +404,10 @@ export function RestaurantBranding({
         </>
       )}
       {section === "voice" && <VoiceSettings />}
+      {section === "qr" && (
+        <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"} />
+      )}
+      {section === "inventory" && <InventoryModelSettings />}
       {section === "subscription" && (
         <>
           <SettingsHeader

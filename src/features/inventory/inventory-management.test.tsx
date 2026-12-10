@@ -38,6 +38,12 @@ vi.mock("@apollo/client/react", () => ({
     )
     const name =
       operation?.kind === "OperationDefinition" ? operation.name?.value : ""
+    if (name === "RestaurantInventoryModel")
+      return {
+        data: { restaurant: { id: "r1", inventoryModel: "ORDER_LINKED" } },
+        loading: false,
+        refetch: state.refetch,
+      }
     const data =
       name === "InventoryStock"
         ? {

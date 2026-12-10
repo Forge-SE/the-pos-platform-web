@@ -1,0 +1,461 @@
+import { gql } from "@apollo/client"
+import type { TypedDocumentNode } from "@apollo/client"
+
+import {
+  GUEST_ACCOUNT_FIELDS,
+  GUEST_SESSION_FIELDS,
+} from "@/features/guest/guest-session"
+import type { GuestAccount, GuestSession } from "@/features/guest/guest-session"
+
+export type OrderPointKind = "TABLE" | "WALK_IN"
+export type GuestOrderStatus =
+  "NEW" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED"
+export type GuestRequestKind = "CALL_WAITER" | "REQUEST_BILL" | "CASH_PAYMENT"
+
+export interface GuestVenue {
+  restaurant: {
+    name: string
+    slug: string
+    currency: string
+    description: string | null
+    logoUrl: string | null
+    coverUrl: string | null
+  }
+  point: { kind: OrderPointKind; label: string } | null
+  acceptingOrders: boolean
+  cashAllowed: boolean
+  onlinePaymentAllowed: boolean
+}
+
+export interface GuestModifierOption {
+  id: string
+  name: string
+  priceDelta: number
+  imageUrl: string | null
+}
+export interface GuestModifierGroup {
+  id: string
+  name: string
+  minSelections: number
+  maxSelections: number
+  options: GuestModifierOption[]
+}
+export interface GuestMenuItem {
+  id: string
+  categoryId: string
+  name: string
+  description: string | null
+  price: number
+  preparationTimeMinutes: number | null
+  available: boolean
+  imageUrl: string | null
+  modifierGroups: GuestModifierGroup[]
+}
+export interface GuestMenuCategory {
+  id: string
+  name: string
+  sortOrder: number
+  color: string | null
+}
+export interface GuestMenu {
+  categories: GuestMenuCategory[]
+  items: GuestMenuItem[]
+}
+
+export interface GuestOrderItem {
+  name: string
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+  notes: string | null
+  modifiers: { name: string; priceDelta: number }[]
+}
+export interface GuestOrder {
+  id: string
+  ticketNumber: string
+  status: GuestOrderStatus
+  channel: string
+  subtotal: number
+  taxAmount: number
+  total: number
+  declaredPaymentMethod: "CASH" | "PAYSTACK" | null
+  declaredCashTendered: number | null
+  changeDue: number | null
+  paid: boolean
+  createdAt: string
+  items: GuestOrderItem[]
+}
+export interface GuestBill {
+  orders: { order: GuestOrder; paid: number; remaining: number }[]
+  total: number
+  paid: number
+  remaining: number
+}
+export interface GuestServiceRequest {
+  id: string
+  kind: GuestRequestKind
+  status: string
+  amountDue: number | null
+  cashTendered: number | null
+  changeDue: number | null
+  createdAt: string
+}
+export interface GuestPricedCart {
+  lines: {
+    menuItemId: string
+    name: string
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+    modifiers: { name: string; priceDelta: number }[]
+  }[]
+  subtotal: number
+  taxAmount: number
+  total: number
+}
+export interface GuestPayment {
+  id: string
+  scope: "CHECKOUT" | "TAB"
+  status: "PENDING" | "SUCCESS" | "FAILED"
+  amount: number
+  currency: string
+  reference: string
+  authorizationUrl: string | null
+  orderId: string | null
+  paidAt: string | null
+}
+
+export interface CartItemInput {
+  menuItemId: string
+  quantity: number
+  modifierOptionIds: string[]
+  notes: string | null
+}
+
+const ORDER_FIELDS = `
+  id ticketNumber status channel subtotal taxAmount total
+  declaredPaymentMethod declaredCashTendered changeDue paid createdAt
+  items { name quantity unitPrice lineTotal notes modifiers { name priceDelta } }
+`
+const REQUEST_FIELDS = `id kind status amountDue cashTendered changeDue createdAt`
+const PAYMENT_FIELDS = `id scope status amount currency reference authorizationUrl orderId paidAt`
+
+export const GUEST_VENUE: TypedDocumentNode<
+  { guestVenue: GuestVenue },
+  { slug: string; token?: string | null }
+> = gql`
+  query GuestVenue($slug: String!, $token: String) {
+    guestVenue(slug: $slug, token: $token) {
+      restaurant {
+        name
+        slug
+        currency
+        description
+        logoUrl
+        coverUrl
+      }
+      point {
+        kind
+        label
+      }
+      acceptingOrders
+      cashAllowed
+      onlinePaymentAllowed
+    }
+  }
+`
+
+export const GUEST_MENU: TypedDocumentNode<
+  { guestMenu: GuestMenu },
+  { slug: string }
+> = gql`
+  query GuestMenu($slug: String!) {
+    guestMenu(slug: $slug) {
+      categories {
+        id
+        name
+        sortOrder
+        color
+      }
+      items {
+        id
+        categoryId
+        name
+        description
+        price
+        preparationTimeMinutes
+        available
+        imageUrl
+        modifierGroups {
+          id
+          name
+          minSelections
+          maxSelections
+          options {
+            id
+            name
+            priceDelta
+            imageUrl
+          }
+        }
+      }
+    }
+  }
+`
+
+export const GUEST_PRICE_CART: TypedDocumentNode<
+  { guestPriceCart: GuestPricedCart },
+  { slug: string; items: CartItemInput[] }
+> = gql`
+  query GuestPriceCart($slug: String!, $items: [GuestCartItemInput!]!) {
+    guestPriceCart(slug: $slug, items: $items) {
+      lines {
+        menuItemId
+        name
+        quantity
+        unitPrice
+        lineTotal
+        modifiers {
+          name
+          priceDelta
+        }
+      }
+      subtotal
+      taxAmount
+      total
+    }
+  }
+`
+
+export const MY_TABLE_BILL: TypedDocumentNode<
+  { myTableBill: GuestBill },
+  { slug: string; token: string }
+> = gql`
+  query MyTableBill($slug: String!, $token: String!) {
+    myTableBill(slug: $slug, token: $token) {
+      orders { order { ${ORDER_FIELDS} } paid remaining }
+      total
+      paid
+      remaining
+    }
+  }
+`
+
+export const MY_SERVICE_REQUESTS: TypedDocumentNode<
+  { myServiceRequests: GuestServiceRequest[] },
+  { slug: string; token: string }
+> = gql`
+  query MyServiceRequests($slug: String!, $token: String!) {
+    myServiceRequests(slug: $slug, token: $token) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const MY_GUEST_ORDERS: TypedDocumentNode<
+  { myGuestOrders: GuestOrder[] },
+  { limit?: number }
+> = gql`
+  query MyGuestOrders($limit: Int) {
+    myGuestOrders(limit: $limit) { ${ORDER_FIELDS} }
+  }
+`
+
+export const MY_GUEST_ORDER: TypedDocumentNode<
+  { myGuestOrder: GuestOrder },
+  { id: string }
+> = gql`
+  query MyGuestOrder($id: ID!) {
+    myGuestOrder(id: $id) { ${ORDER_FIELDS} }
+  }
+`
+
+export const REQUEST_GUEST_OTP: TypedDocumentNode<
+  { requestGuestOtp: { sent: boolean; expiresInSeconds: number } },
+  { phone: string; slug?: string }
+> = gql`
+  mutation RequestGuestOtp($phone: String!, $slug: String) {
+    requestGuestOtp(phone: $phone, slug: $slug) {
+      sent
+      expiresInSeconds
+    }
+  }
+`
+
+export const VERIFY_GUEST_OTP: TypedDocumentNode<
+  { verifyGuestOtp: GuestSession & { newAccount: boolean } },
+  { phone: string; code: string; slug?: string }
+> = gql`
+  mutation VerifyGuestOtp($phone: String!, $code: String!, $slug: String) {
+    verifyGuestOtp(phone: $phone, code: $code, slug: $slug) { ${GUEST_SESSION_FIELDS} }
+  }
+`
+
+export const LOGOUT_GUEST: TypedDocumentNode<
+  { logoutGuest: boolean },
+  { refreshToken: string }
+> = gql`
+  mutation LogoutGuest($refreshToken: String!) {
+    logoutGuest(refreshToken: $refreshToken)
+  }
+`
+
+export const GUEST_PROFILE_OPTIONS: TypedDocumentNode<
+  {
+    guestProfileOptions: { allergies: string[]; dietaryPreferences: string[] }
+  },
+  Record<string, never>
+> = gql`
+  query GuestProfileOptions {
+    guestProfileOptions {
+      allergies
+      dietaryPreferences
+    }
+  }
+`
+
+export const GUEST_AUTH_OPTIONS: TypedDocumentNode<
+  { guestAuthOptions: { phoneSignIn: boolean } },
+  Record<string, never>
+> = gql`
+  query GuestAuthOptions {
+    guestAuthOptions {
+      phoneSignIn
+    }
+  }
+`
+
+/** Starts a guest with just a name: no text message, the device keeps the session. */
+export const START_GUEST_SESSION: TypedDocumentNode<
+  { startGuestSession: GuestSession & { newAccount: boolean } },
+  {
+    input: { displayName: string; contactPhone?: string | null; slug?: string }
+  }
+> = gql`
+  mutation StartGuestSession($input: StartGuestSessionInput!) {
+    startGuestSession(input: $input) { ${GUEST_SESSION_FIELDS} }
+  }
+`
+
+export const UPDATE_MY_PROFILE: TypedDocumentNode<
+  { updateMyProfile: GuestAccount },
+  {
+    input: {
+      displayName?: string | null
+      contactPhone?: string | null
+      allergies?: string[]
+      dietaryPreferences?: string[]
+      allergyNotes?: string | null
+      acceptProfileTerms?: boolean
+    }
+  }
+> = gql`
+  mutation UpdateMyProfile($input: GuestProfileInput!) {
+    updateMyProfile(input: $input) { ${GUEST_ACCOUNT_FIELDS} }
+  }
+`
+
+export const DELETE_MY_ACCOUNT: TypedDocumentNode<
+  { deleteMyAccount: boolean },
+  Record<string, never>
+> = gql`
+  mutation DeleteMyAccount {
+    deleteMyAccount
+  }
+`
+
+export const START_TABLE_VISIT: TypedDocumentNode<
+  {
+    startTableVisit: { id: string; joinedExisting: boolean; openedAt: string }
+  },
+  { slug: string; token: string }
+> = gql`
+  mutation StartTableVisit($slug: String!, $token: String!) {
+    startTableVisit(slug: $slug, token: $token) {
+      id
+      joinedExisting
+      openedAt
+    }
+  }
+`
+
+export const PLACE_TABLE_ORDER: TypedDocumentNode<
+  { placeTableOrder: GuestOrder },
+  {
+    input: {
+      idempotencyKey: string
+      slug: string
+      token: string
+      items: CartItemInput[]
+      notes?: string | null
+      shareContactWithRestaurant?: boolean
+      payment?: { method: "CASH" | "PAYSTACK"; cashTendered?: number | null }
+    }
+  }
+> = gql`
+  mutation PlaceTableOrder($input: PlaceTableOrderInput!) {
+    placeTableOrder(input: $input) { ${ORDER_FIELDS} }
+  }
+`
+
+export const RAISE_SERVICE_REQUEST: TypedDocumentNode<
+  { raiseServiceRequest: GuestServiceRequest },
+  { slug: string; token: string; kind: GuestRequestKind; note?: string | null }
+> = gql`
+  mutation RaiseServiceRequest($slug: String!, $token: String!, $kind: GuestRequestKind!, $note: String) {
+    raiseServiceRequest(slug: $slug, token: $token, kind: $kind, note: $note) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const DECLARE_CASH_PAYMENT: TypedDocumentNode<
+  { declareCashPayment: GuestServiceRequest },
+  { slug: string; token: string; cashTendered: number }
+> = gql`
+  mutation DeclareCashPayment($slug: String!, $token: String!, $cashTendered: Int!) {
+    declareCashPayment(slug: $slug, token: $token, cashTendered: $cashTendered) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const CANCEL_SERVICE_REQUEST: TypedDocumentNode<
+  { cancelServiceRequest: GuestServiceRequest },
+  { id: string }
+> = gql`
+  mutation CancelServiceRequest($id: ID!) {
+    cancelServiceRequest(id: $id) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const PAY_TABLE_BILL: TypedDocumentNode<
+  { payTableBill: GuestPayment },
+  { idempotencyKey: string; slug: string; token: string }
+> = gql`
+  mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!) {
+    payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token) { ${PAYMENT_FIELDS} }
+  }
+`
+
+export const START_WALK_IN_CHECKOUT: TypedDocumentNode<
+  { startWalkInCheckout: GuestPayment },
+  {
+    input: {
+      idempotencyKey: string
+      slug: string
+      token: string
+      items: CartItemInput[]
+      notes?: string | null
+      diningType?: "TAKEAWAY" | "DINE_IN"
+      shareContactWithRestaurant?: boolean
+    }
+  }
+> = gql`
+  mutation StartWalkInCheckout($input: StartWalkInCheckoutInput!) {
+    startWalkInCheckout(input: $input) { ${PAYMENT_FIELDS} }
+  }
+`
+
+export const CONFIRM_GUEST_PAYMENT: TypedDocumentNode<
+  { confirmGuestPayment: GuestPayment },
+  { reference: string }
+> = gql`
+  mutation ConfirmGuestPayment($reference: String!) {
+    confirmGuestPayment(reference: $reference) { ${PAYMENT_FIELDS} }
+  }
+`

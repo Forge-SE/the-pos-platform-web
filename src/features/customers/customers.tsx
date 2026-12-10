@@ -163,7 +163,9 @@ export function Customers() {
               id: "name",
               mobileRole: "identity",
               header: "Customer",
-              cell: (row) => <span className="font-medium">{row.name}</span>,
+              cell: (row) => (
+                <span className="ph-mask font-medium">{row.name}</span>
+              ),
             },
             {
               id: "phone",
@@ -223,7 +225,7 @@ export function Customers() {
           <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40" />
           <AdaptiveDialogPopup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl outline-none">
             <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-5">
-              <div>
+              <div className="ph-mask">
                 <Dialog.Title className="text-xl font-semibold">
                   {selected?.name}
                 </Dialog.Title>

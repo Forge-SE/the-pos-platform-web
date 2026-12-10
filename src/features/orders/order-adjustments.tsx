@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toaster"
 import { formatMoney, mutationMessage } from "@/features/menu/model"
+import { uiAction } from "@/lib/analytics/ui-actions"
 
 const COMP_ORDER = gql`
   mutation CompTicket($input: CompOrderInput!) {
@@ -187,6 +188,7 @@ export function OrderAdjustments({
           variant="outline"
           disabled={busy || !reason.trim() || (canRefund && !returned)}
           onClick={() => void submit()}
+          {...uiAction(canComp ? "order_comp_confirmed" : "refund_submitted")}
         >
           {busy
             ? "Saving…"

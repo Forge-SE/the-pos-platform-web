@@ -2,6 +2,12 @@ import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
+import {
+  OrderGuestDetails,
+  OrderPointBadge,
+} from "@/features/qr-ordering/order-guest-details"
+import { ORDER_GUEST_FIELDS } from "@/features/qr-ordering/operations"
+import type { OrderGuestFields } from "@/features/qr-ordering/operations"
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import {
   ArrowRightIcon,
@@ -29,6 +35,7 @@ import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
+import { uiAction } from "@/lib/analytics/ui-actions"
 
 type ActiveStatus = "NEW" | "PREPARING" | "READY"
 type OrderStatus = ActiveStatus | "COMPLETED" | "CANCELLED"
@@ -49,7 +56,7 @@ interface OrderItem {
   modifiers: OrderModifier[]
 }
 
-interface KitchenOrder {
+interface KitchenOrder extends OrderGuestFields {
   id: string
   customerName?: string | null
   customerPhone?: string | null
@@ -96,6 +103,7 @@ const ORDER_FIELDS = gql`
     version
     createdAt
     updatedAt
+    ${ORDER_GUEST_FIELDS}
     items {
       id
       name
@@ -539,6 +547,7 @@ export function KitchenDisplay({
             aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             title={fullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
             aria-pressed={fullscreen}
+            {...uiAction("fullscreen_toggled")}
             onClick={() => void toggleFullscreen()}
           >
             {fullscreen ? (
@@ -882,8 +891,9 @@ function OrderCard({
             </p>
             <StatusPill status={order.status} />
           </div>
-          <p className="mt-1 text-xs font-medium text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {diningLabel(order.diningType)}
+            <OrderPointBadge order={order} />
           </p>
         </div>
         <span
@@ -934,18 +944,19 @@ function OrderCard({
         ))}
       </ul>
 
+      <OrderGuestDetails order={order} className="mx-4 mb-3" />
       {(order.customerName || order.customerPhone) && (
         <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
           {order.customerName && (
             <div>
               <dt className="inline font-medium">Customer: </dt>
-              <dd className="inline">{order.customerName}</dd>
+              <dd className="ph-mask inline">{order.customerName}</dd>
             </div>
           )}
           {order.customerPhone && (
             <div>
               <dt className="inline font-medium">Phone: </dt>
-              <dd className="inline">{order.customerPhone}</dd>
+              <dd className="ph-mask inline">{order.customerPhone}</dd>
             </div>
           )}
         </dl>
@@ -962,6 +973,9 @@ function OrderCard({
             className="w-full"
             variant={order.status === "READY" ? "secondary" : "default"}
             onClick={() => onAdvance(order)}
+            {...uiAction("kitchen_order_advanced", {
+              from_status: order.status,
+            })}
             disabled={!canAdvance || pending}
           >
             {pending ? (
@@ -1079,8 +1093,9 @@ function TableView({
                   <p className="font-semibold tabular-nums">
                     {order.ticketNumber}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {diningLabel(order.diningType)}
+                    <OrderPointBadge order={order} />
                   </p>
                 </td>
                 <td className="max-w-lg px-4 py-4">
@@ -1106,18 +1121,23 @@ function TableView({
                       </li>
                     ))}
                   </ul>
+                  <OrderGuestDetails order={order} className="mt-2" />
                   {(order.customerName || order.customerPhone) && (
                     <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
                       {order.customerName && (
                         <div>
                           <dt className="inline font-medium">Customer: </dt>
-                          <dd className="inline">{order.customerName}</dd>
+                          <dd className="ph-mask inline">
+                            {order.customerName}
+                          </dd>
                         </div>
                       )}
                       {order.customerPhone && (
                         <div>
                           <dt className="inline font-medium">Phone: </dt>
-                          <dd className="inline">{order.customerPhone}</dd>
+                          <dd className="ph-mask inline">
+                            {order.customerPhone}
+                          </dd>
                         </div>
                       )}
                     </dl>
@@ -1141,6 +1161,9 @@ function TableView({
                       variant="outline"
                       disabled={!canAdvance || pending}
                       onClick={() => onAdvance(order)}
+                      {...uiAction("kitchen_order_advanced", {
+                        from_status: order.status,
+                      })}
                     >
                       {pending ? (
                         <SpinnerGapIcon

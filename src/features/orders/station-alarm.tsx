@@ -18,6 +18,7 @@ const ACTIVE_ORDERS = gql`
   query StationAlarmOrders {
     activeOrders {
       id
+      version
       ticketNumber
       status
     }
@@ -28,6 +29,7 @@ const ORDER_CREATED = gql`
   subscription StationAlarmCreated {
     orderCreated {
       id
+      version
       ticketNumber
       status
     }
@@ -38,6 +40,7 @@ const ORDER_CHANGED = gql`
   subscription StationAlarmChanged {
     orderStatusChanged {
       id
+      version
       ticketNumber
       status
     }

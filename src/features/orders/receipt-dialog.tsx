@@ -10,6 +10,7 @@ import { DigitalReceipt } from "./digital-receipt"
 import type { ReceiptDetails } from "./digital-receipt"
 import { toast } from "@/components/ui/toaster"
 import { mutationMessage } from "@/features/menu/model"
+import { uiAction } from "@/lib/analytics/ui-actions"
 
 const RETRY_RECEIPT = gql`
   mutation RetryOrderReceipt($orderId: ID!) {
@@ -187,6 +188,7 @@ export function ReceiptDialog({
             <Button
               className="flex-1"
               disabled={!receipt || loading || Boolean(error)}
+              {...uiAction("receipt_printed")}
               onClick={() => {
                 if (!receipt) return
                 const printWindow = window.open(
@@ -225,6 +227,7 @@ export function ReceiptDialog({
               variant="outline"
               disabled={!receipt || loading || retrying || Boolean(error)}
               onClick={() => void retryDelivery()}
+              {...uiAction("receipt_delivery_retried")}
             >
               {retrying ? "Queueing…" : "Retry delivery"}
             </Button>

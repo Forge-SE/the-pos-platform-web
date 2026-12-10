@@ -102,6 +102,13 @@ const customersRoute = createRoute({
   head: () => ({ meta: [{ title: "Customers | Ovaal" }] }),
 })
 
+const tablesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/tables",
+  component: lazyRouteComponent(() => import("@/pages/Tables"), "Tables"),
+  head: () => ({ meta: [{ title: "Tables | Ovaal" }] }),
+})
+
 const shiftRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/shift",
@@ -325,7 +332,39 @@ const opsAuditRoute = createRoute({
   }),
 })
 
+const guestOrderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/r/$slug",
+  validateSearch: (search: Record<string, unknown>): { t?: string } => ({
+    t: typeof search.t === "string" && search.t ? search.t : undefined,
+  }),
+  component: lazyRouteComponent(
+    () => import("@/pages/GuestOrder"),
+    "GuestOrder"
+  ),
+  head: () => ({ meta: [{ title: "Order" }, ...noIndexMeta] }),
+})
+
+const guestPaidRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/r/$slug/paid",
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { reference?: string } => ({
+    reference:
+      typeof search.reference === "string" && search.reference
+        ? search.reference
+        : typeof search.trxref === "string" && search.trxref
+          ? search.trxref
+          : undefined,
+  }),
+  component: lazyRouteComponent(() => import("@/pages/GuestPaid"), "GuestPaid"),
+  head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
+})
+
 export const routeTree = rootRoute.addChildren([
+  guestOrderRoute,
+  guestPaidRoute,
   loginRoute,
   appLayoutRoute.addChildren([
     overviewRoute,
@@ -333,6 +372,7 @@ export const routeTree = rootRoute.addChildren([
     performanceRoute,
     teamRoute,
     customersRoute,
+    tablesRoute,
     menuRoute,
     inventoryRoute,
     shiftRoute,

@@ -1,0 +1,195 @@
+import { gql } from "@apollo/client"
+import type { TypedDocumentNode } from "@apollo/client"
+
+export type OrderPointKind = "TABLE" | "WALK_IN"
+export type ServiceRequestKind = "CALL_WAITER" | "REQUEST_BILL" | "CASH_PAYMENT"
+export type ServiceRequestStatus =
+  "OPEN" | "ACKNOWLEDGED" | "RESOLVED" | "CANCELLED"
+
+export interface GuestOrderingSettings {
+  slug: string
+  tableOrderingEnabled: boolean
+  walkInOrderingEnabled: boolean
+  tableCashEnabled: boolean
+  paystackConnected: boolean
+  paystackWebhookUrl: string | null
+}
+
+export interface OrderPoint {
+  id: string
+  kind: OrderPointKind
+  label: string
+  area: string | null
+  active: boolean
+  url: string
+  tokenRotatedAt: string
+  createdAt: string
+}
+
+export interface ServiceRequest {
+  id: string
+  kind: ServiceRequestKind
+  status: ServiceRequestStatus
+  orderPointId: string
+  pointLabel: string | null
+  tableSessionId: string
+  note: string | null
+  amountDue: number | null
+  cashTendered: number | null
+  changeDue: number | null
+  acknowledgedAt: string | null
+  resolvedAt: string | null
+  createdAt: string
+}
+
+export interface TableSession {
+  id: string
+  orderPointId: string
+  pointLabel: string
+  status: string
+  openedAt: string
+  orderCount: number
+  total: number
+  paid: number
+  remaining: number
+}
+
+/** The QR fields the API adds to every order. */
+export interface OrderGuestFields {
+  orderPoint?: { id: string; label: string; kind: OrderPointKind } | null
+  guestProfile?: {
+    displayName: string | null
+    allergies: string[]
+    dietaryPreferences: string[]
+    allergyNotes: string | null
+  } | null
+  declaredPayment?: {
+    method: string
+    cashTendered: number | null
+    changeDue: number | null
+  } | null
+}
+
+/** Spread into an Order selection set to get the QR fields above. */
+export const ORDER_GUEST_FIELDS = `
+  orderPoint { id label kind }
+  guestProfile { displayName allergies dietaryPreferences allergyNotes }
+  declaredPayment { method cashTendered changeDue }
+`
+
+const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled paystackConnected paystackWebhookUrl`
+const POINT_FIELDS = `id kind label area active url tokenRotatedAt createdAt`
+const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
+const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining`
+
+export const GUEST_ORDERING_SETTINGS: TypedDocumentNode<{
+  guestOrderingSettings: GuestOrderingSettings
+}> = gql`
+  query GuestOrderingSettings {
+    guestOrderingSettings { ${SETTINGS_FIELDS} }
+  }
+`
+
+export const UPDATE_GUEST_ORDERING_SETTINGS: TypedDocumentNode<
+  { updateGuestOrderingSettings: GuestOrderingSettings },
+  {
+    input: Partial<
+      Pick<
+        GuestOrderingSettings,
+        "tableOrderingEnabled" | "walkInOrderingEnabled" | "tableCashEnabled"
+      >
+    >
+  }
+> = gql`
+  mutation UpdateGuestOrderingSettings($input: GuestOrderingSettingsInput!) {
+    updateGuestOrderingSettings(input: $input) { ${SETTINGS_FIELDS} }
+  }
+`
+
+export const ORDER_POINTS: TypedDocumentNode<{ orderPoints: OrderPoint[] }> =
+  gql`
+  query OrderPoints {
+    orderPoints { ${POINT_FIELDS} }
+  }
+`
+
+export const CREATE_ORDER_POINT: TypedDocumentNode<
+  { createOrderPoint: OrderPoint },
+  { input: { kind: OrderPointKind; label: string; area?: string | null } }
+> = gql`
+  mutation CreateOrderPoint($input: CreateOrderPointInput!) {
+    createOrderPoint(input: $input) { ${POINT_FIELDS} }
+  }
+`
+
+export const UPDATE_ORDER_POINT: TypedDocumentNode<
+  { updateOrderPoint: OrderPoint },
+  {
+    id: string
+    input: { label?: string; area?: string | null; active?: boolean }
+  }
+> = gql`
+  mutation UpdateOrderPoint($id: ID!, $input: UpdateOrderPointInput!) {
+    updateOrderPoint(id: $id, input: $input) { ${POINT_FIELDS} }
+  }
+`
+
+export const ROTATE_ORDER_POINT_TOKEN: TypedDocumentNode<
+  { rotateOrderPointToken: OrderPoint },
+  { id: string }
+> = gql`
+  mutation RotateOrderPointToken($id: ID!) {
+    rotateOrderPointToken(id: $id) { ${POINT_FIELDS} }
+  }
+`
+
+export const SERVICE_REQUESTS: TypedDocumentNode<{
+  serviceRequests: ServiceRequest[]
+}> = gql`
+  query ServiceRequests {
+    serviceRequests { ${REQUEST_FIELDS} }
+  }
+`
+
+export const SERVICE_REQUEST_CHANGED: TypedDocumentNode<{
+  serviceRequestChanged: ServiceRequest
+}> = gql`
+  subscription ServiceRequestChanged {
+    serviceRequestChanged { ${REQUEST_FIELDS} }
+  }
+`
+
+export const ACKNOWLEDGE_SERVICE_REQUEST: TypedDocumentNode<
+  { acknowledgeServiceRequest: ServiceRequest },
+  { id: string }
+> = gql`
+  mutation AcknowledgeServiceRequest($id: ID!) {
+    acknowledgeServiceRequest(id: $id) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const RESOLVE_SERVICE_REQUEST: TypedDocumentNode<
+  { resolveServiceRequest: ServiceRequest },
+  { id: string }
+> = gql`
+  mutation ResolveServiceRequest($id: ID!) {
+    resolveServiceRequest(id: $id) { ${REQUEST_FIELDS} }
+  }
+`
+
+export const OPEN_TABLE_SESSIONS: TypedDocumentNode<{
+  openTableSessions: TableSession[]
+}> = gql`
+  query OpenTableSessions {
+    openTableSessions { ${SESSION_FIELDS} }
+  }
+`
+
+export const CLOSE_TABLE_SESSION: TypedDocumentNode<
+  { closeTableSession: TableSession },
+  { id: string }
+> = gql`
+  mutation CloseTableSession($id: ID!) {
+    closeTableSession(id: $id) { ${SESSION_FIELDS} }
+  }
+`

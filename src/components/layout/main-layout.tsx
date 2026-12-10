@@ -58,7 +58,9 @@ export function MainLayout() {
   const settingsSection =
     settingsParam === "subscription" ||
     settingsParam === "payouts" ||
-    settingsParam === "voice"
+    settingsParam === "voice" ||
+    settingsParam === "qr" ||
+    settingsParam === "inventory"
       ? settingsParam
       : "restaurant"
   const settingsOpen =
@@ -69,7 +71,9 @@ export function MainLayout() {
           settingsParam === "restaurant" ||
           settingsParam === "subscription" ||
           settingsParam === "payouts" ||
-          settingsParam === "voice")))
+          settingsParam === "voice" ||
+          settingsParam === "qr" ||
+          settingsParam === "inventory")))
 
   useEffect(() => {
     setSettingsDismissed(false)
@@ -292,6 +296,8 @@ export function MainLayout() {
                 settingsParam === "subscription" ||
                 settingsParam === "payouts" ||
                 settingsParam === "voice" ||
+                settingsParam === "qr" ||
+                settingsParam === "inventory" ||
                 settingsParam === "preferences"
                   ? settingsParam
                   : "restaurant"
@@ -318,6 +324,8 @@ export function MainLayout() {
             settingsParam === "subscription" ||
             settingsParam === "payouts" ||
             settingsParam === "voice" ||
+            settingsParam === "qr" ||
+            settingsParam === "inventory" ||
             settingsParam === "restaurant" ||
             settingsParam === "preferences"
               ? settingsParam
