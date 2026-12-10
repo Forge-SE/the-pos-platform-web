@@ -8,6 +8,34 @@ See "Releases and versioning" in the README.
 
 <!-- releases -->
 
+## [0.3.0](https://github.com/Forge-SE/the-pos-platform-web/compare/v0.2.0...v0.3.0) (2026-12-10)
+
+### Features
+
+- **cache:** local-first reads, newest-version orders, clear on sign-out ([663527b](https://github.com/Forge-SE/the-pos-platform-web/commit/663527b933656768edc7d534b6f1a2aadb876676))
+- **auth:** sign in offline with a PIN on tills used before ([3aa7ad8](https://github.com/Forge-SE/the-pos-platform-web/commit/3aa7ad88f99c9841bf5a1cbc03c4823a95f0380e))
+- **offline:** send the till's offline total and show price differences ([55daf40](https://github.com/Forge-SE/the-pos-platform-web/commit/55daf40b1b9e19fbcd44500858d2ae1cae2f1b10))
+- **inventory:** count stock at shift open and close, with usage report ([af307db](https://github.com/Forge-SE/the-pos-platform-web/commit/af307db6c39eca7aab4cdc9c7f9b87f6eb0e37f0))
+- **analytics:** add PostHog product analytics to the web app ([9fd8bd7](https://github.com/Forge-SE/the-pos-platform-web/commit/9fd8bd7cb7c1e790d91796e81661413209b599d3))
+- **analytics:** report browser errors to PostHog with source maps ([7f1076b](https://github.com/Forge-SE/the-pos-platform-web/commit/7f1076bdf35ce860a5fa58dbbe6e1d95e7b2f2a4))
+- **analytics:** add masked, bandwidth-aware PostHog session replay (#47) ([ac41105](https://github.com/Forge-SE/the-pos-platform-web/commit/ac4110502a94f18ca50cccce392cd8312abbf2dc))
+- **posthog:** name key button clicks and add offline kill switches (#48) ([97cee10](https://github.com/Forge-SE/the-pos-platform-web/commit/97cee10e4180af76b6cc8b1833a82c83159c94fc))
+- **guest-ordering:** add the QR menu, cart, table tab and payment pages (#49) ([8dd57d2](https://github.com/Forge-SE/the-pos-platform-web/commit/8dd57d2424f55d33b32449de3ccbb3852f3c6a2a))
+- **guest-ordering:** ask guests their name, slide to pay, cover photo ([8fb0853](https://github.com/Forge-SE/the-pos-platform-web/commit/8fb0853ea54999a5efe721efdffa562e85d1037f))
+- **qr-ordering:** staff screens for QR settings, codes, and the floor ([dea351b](https://github.com/Forge-SE/the-pos-platform-web/commit/dea351b13913fa0d2797d7621b169e208044bf64))
+- **guest:** order with just a name instead of a texted code ([cc00db5](https://github.com/Forge-SE/the-pos-platform-web/commit/cc00db5d01ca23415586ddbd8576b0fb2f694bb1))
+
+### Fixes
+
+- **orders:** reuse idempotency keys on retry and show cached menu first ([dbd5bb5](https://github.com/Forge-SE/the-pos-platform-web/commit/dbd5bb58ac34062d84604696a1e62982f29fdfed))
+- **guest-ordering:** drop the scan-the-QR-code notice from the guest menu ([74a1a85](https://github.com/Forge-SE/the-pos-platform-web/commit/74a1a858053dd1285f2356a1ef552065428c73a7))
+- **pwa:** load pages network-first so a deploy shows up straight away ([a0629a4](https://github.com/Forge-SE/the-pos-platform-web/commit/a0629a43a192beea2e19bd642f06689727570d01))
+
+### Other changes
+
+- review caching layers and plan local-first reads ([3c59099](https://github.com/Forge-SE/the-pos-platform-web/commit/3c59099b7489d440e337642108098741278ea7ef))
+- format caching review ([9a276e3](https://github.com/Forge-SE/the-pos-platform-web/commit/9a276e36dffc0f7c96b4a3261fcc981fd68a911f))
+
 ## 0.2.0 (2026-11-29)
 
 ### Features
