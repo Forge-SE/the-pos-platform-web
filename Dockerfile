@@ -32,7 +32,7 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/server.mjs ./server.mjs
+COPY --from=build /app/server.mjs /app/security-headers.mjs ./
 
 USER node
 
