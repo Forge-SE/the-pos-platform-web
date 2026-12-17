@@ -100,8 +100,8 @@ const ONBOARDING_QUERY = gql`
 `
 
 const SET_STAFF_PIN = gql`
-  mutation SetStaffPin($userId: ID!, $pin: String!) {
-    setStaffPin(userId: $userId, pin: $pin) {
+  mutation SetStaffPin($userId: ID!, $pin: String!, $managerPin: String!) {
+    setStaffPin(userId: $userId, pin: $pin, managerPin: $managerPin) {
       accessToken
       refreshToken
       user {
@@ -117,7 +117,13 @@ const SET_STAFF_PIN = gql`
 
 type Role = "CASHIER" | "KITCHEN" | "MANAGER" | "OWNER"
 type Step =
-  "restaurant" | "profiles" | "pin" | "set-pin" | "confirm-pin" | "change-pin"
+  | "restaurant"
+  | "profiles"
+  | "pin"
+  | "set-pin"
+  | "confirm-pin"
+  | "manager-approval"
+  | "change-pin"
 
 interface AuthUser {
   id: string
@@ -144,6 +150,7 @@ const loginValues = {
   restaurantCode: "",
   pin: "",
   confirmPin: "",
+  managerPin: "",
 }
 
 function loginSchema(step: Step) {
@@ -167,6 +174,13 @@ function loginSchema(step: Step) {
         .matches(/^\d{4}$/, "Enter the same four digits again.")
         .required("Enter the same four digits again.")
         .oneOf([Yup.ref("pin")], "The PINs do not match."),
+    })
+  }
+  if (step === "manager-approval") {
+    return Yup.object({
+      managerPin: Yup.string()
+        .matches(/^\d{4}$/, "A manager enters their four-digit PIN.")
+        .required("A manager enters their four-digit PIN."),
     })
   }
   if (step === "pin") {
@@ -221,7 +235,7 @@ export function Login() {
   >(LOGIN)
   const [setStaffPin, setPinState] = useMutation<
     { setStaffPin: AuthPayload },
-    { userId: string; pin: string }
+    { userId: string; pin: string; managerPin: string }
   >(SET_STAFF_PIN)
   const [loadOnboarding] = useLazyQuery<{ ownerOnboardingRequired: boolean }>(
     ONBOARDING_QUERY,
@@ -288,6 +302,7 @@ export function Login() {
     const formik = formikRef.current
     void formik?.setFieldValue("pin", "")
     void formik?.setFieldValue("confirmPin", "")
+    void formik?.setFieldValue("managerPin", "")
     formik?.setErrors({})
     void formik?.setTouched({})
     setAuthError(null)
@@ -340,21 +355,40 @@ export function Login() {
     }
 
     if (step === "confirm-pin") {
+      // A new person's first PIN needs a manager's approval on this till, so
+      // nobody can claim a profile just by knowing the restaurant code.
+      setAuthError(null)
+      void formikRef.current?.setFieldValue("managerPin", "")
+      formikRef.current?.setFieldError("managerPin", undefined)
+      setStep("manager-approval")
+      return
+    }
+
+    if (step === "manager-approval") {
       try {
         setAuthError(null)
         const result = await setStaffPin({
-          variables: { userId: selected.id, pin: values.pin },
+          variables: {
+            userId: selected.id,
+            pin: values.pin,
+            managerPin: values.managerPin,
+          },
         })
         const payload = result.data?.setStaffPin
         if (!payload) throw new Error("Missing response")
         await finishSignIn(payload, values.pin)
       } catch (error) {
         const message = readableAuthError(error)
+        void formikRef.current?.setFieldValue("managerPin", "")
         setAuthError(
           /suspended/i.test(message)
             ? "This restaurant is suspended. Contact the platform team to restore access."
-            : message ||
-                "We couldn’t save that PIN. Try a different four digits."
+            : /too many|paused/i.test(message)
+              ? message
+              : /manager PIN/i.test(message)
+                ? "That isn’t a manager or owner PIN at this restaurant. Ask a manager to enter theirs."
+                : message ||
+                  "We couldn’t save that PIN. Try a different four digits."
         )
       }
       return
@@ -382,7 +416,9 @@ export function Login() {
       setAuthError(
         /suspended/i.test(message)
           ? "This restaurant is suspended. Contact the platform team to restore access."
-          : "That PIN doesn’t match this profile. Try again."
+          : /locked|too many/i.test(message)
+            ? message
+            : "That PIN doesn’t match this profile. Try again."
       )
     }
   }
@@ -436,6 +472,13 @@ export function Login() {
   }
 
   function goBack() {
+    if (step === "manager-approval") {
+      void formikRef.current?.setFieldValue("managerPin", "")
+      formikRef.current?.setFieldError("managerPin", undefined)
+      setAuthError(null)
+      setStep("confirm-pin")
+      return
+    }
     if (step === "confirm-pin") {
       void formikRef.current?.setFieldValue("confirmPin", "")
       formikRef.current?.setFieldError("confirmPin", undefined)
@@ -462,9 +505,11 @@ export function Login() {
           ? "Choose your PIN"
           : step === "confirm-pin"
             ? "Confirm your PIN"
-            : step === "change-pin"
-              ? "Choose your own PIN"
-              : "Enter your PIN"
+            : step === "manager-approval"
+              ? "Manager approval"
+              : step === "change-pin"
+                ? "Choose your own PIN"
+                : "Enter your PIN"
 
   const description =
     step === "restaurant"
@@ -475,9 +520,11 @@ export function Login() {
           ? `${selected?.name}, this is your first sign-in. Pick a four-digit PIN you’ll use from now on.`
           : step === "confirm-pin"
             ? `${selected?.name}, enter those four digits again.`
-            : step === "change-pin"
-              ? `${selected?.name}, your PIN was set up for you. Pick a new four-digit PIN that only you know.`
-              : `${selected?.name}, enter the four-digit PIN for ${restaurantName || restaurantCode}.`
+            : step === "manager-approval"
+              ? `A manager or owner enters their PIN to approve ${selected?.name}’s first sign-in.`
+              : step === "change-pin"
+                ? `${selected?.name}, your PIN was set up for you. Pick a new four-digit PIN that only you know.`
+                : `${selected?.name}, enter the four-digit PIN for ${restaurantName || restaurantCode}.`
 
   return (
     <main className="mobile-entry-page place-items-left auth-backdrop relative grid min-h-svh bg-neutral-900 bg-cover bg-center px-4 py-8 sm:px-6">
@@ -558,6 +605,7 @@ export function Login() {
                     const codeError = fieldError(formik, "restaurantCode")
                     const pinError = fieldError(formik, "pin")
                     const confirmError = fieldError(formik, "confirmPin")
+                    const managerError = fieldError(formik, "managerPin")
                     return step === "restaurant" ? (
                       <>
                         <FieldGroup className="gap-5">
@@ -577,7 +625,7 @@ export function Login() {
                               autoComplete="organization"
                               autoCapitalize="characters"
                               spellCheck={false}
-                              placeholder="e.g. R0001"
+                              placeholder="e.g. K7MP2QXA"
                               aria-invalid={Boolean(codeError)}
                               aria-describedby="restaurant-id-error"
                               autoFocus
@@ -599,9 +647,9 @@ export function Login() {
                                 id="restaurant-id-help"
                                 className="pointer-events-none absolute right-0 bottom-full z-10 mb-2 w-60 rounded-md border bg-popover p-2.5 text-xs leading-5 text-popover-foreground opacity-0 shadow-md transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
                               >
-                                Ask your manager for your restaurant code. It
-                                looks like R0001 and was shared when your
-                                restaurant was set up.
+                                Ask your manager for your restaurant code. It is
+                                a short code of letters and numbers, shared when
+                                your restaurant was set up.
                               </div>
                             </div>
                             <FieldError id="restaurant-id-error">
@@ -670,7 +718,27 @@ export function Login() {
                     ) : (
                       <>
                         <FieldGroup className="gap-5">
-                          {step === "confirm-pin" ? (
+                          {step === "manager-approval" ? (
+                            <Field data-invalid={Boolean(managerError)}>
+                              <FieldLabel
+                                htmlFor="manager-pin"
+                                className="sr-only"
+                              >
+                                Manager PIN
+                              </FieldLabel>
+                              <PinInput
+                                id="manager-pin"
+                                value={formik.values.managerPin}
+                                onChange={(value) => {
+                                  void formik.setFieldValue("managerPin", value)
+                                  setAuthError(null)
+                                }}
+                                invalid={Boolean(managerError)}
+                                autoComplete="current-password"
+                              />
+                              <FieldError>{managerError}</FieldError>
+                            </Field>
+                          ) : step === "confirm-pin" ? (
                             <Field data-invalid={Boolean(confirmError)}>
                               <FieldLabel
                                 htmlFor="staff-pin-confirm"
@@ -724,16 +792,16 @@ export function Login() {
                                 className="animate-spin motion-reduce:animate-none"
                                 data-icon="inline-start"
                               />
-                              {step === "confirm-pin"
+                              {step === "manager-approval"
                                 ? "Saving PIN…"
                                 : "Signing in…"}
                             </>
                           ) : (
                             <div className="flex items-center justify-center gap-2">
-                              {step === "set-pin"
+                              {step === "set-pin" || step === "confirm-pin"
                                 ? "Continue"
-                                : step === "confirm-pin"
-                                  ? "Save PIN and sign in"
+                                : step === "manager-approval"
+                                  ? "Approve and sign in"
                                   : "Sign in"}
                               <CaretRightIcon
                                 aria-hidden="true"
