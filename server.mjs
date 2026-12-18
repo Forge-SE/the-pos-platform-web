@@ -1,4 +1,7 @@
 import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
+import { staticMiddleware } from "srvx/static"
+import { securityHeadersMiddleware } from "./security-headers.mjs"
 
 const indexHtml = new URL("./dist/index.html", import.meta.url)
 
@@ -31,6 +34,15 @@ async function proxyToPosthog(request, url) {
 }
 
 export default {
+  // The security headers wrap the static files too, which is why this entry
+  // serves dist/ itself instead of srvx's --static flag (that runs before any
+  // middleware exported here). Keep the headers in step with vercel.json.
+  middleware: [
+    securityHeadersMiddleware(),
+    staticMiddleware({
+      dir: fileURLToPath(new URL("./dist", import.meta.url)),
+    }),
+  ],
   async fetch(request) {
     const url = new URL(request.url)
     if (url.pathname.startsWith("/ingest/")) {
