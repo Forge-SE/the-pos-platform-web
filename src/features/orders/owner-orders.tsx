@@ -364,7 +364,8 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
             </>
           }
           onRefresh={() => void refetch()}
-          isLoading={loading}
+          isLoading={loading && !data}
+          isFetching={loading && Boolean(data)}
           pagination={{
             ...paging,
             hasNextPage: orders.length > paging.pageSize,
@@ -384,7 +385,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {loading && !data ? (
               <tr>
                 <td colSpan={6}>
                   <LoadingState className="min-h-48" label={t("orders")} />

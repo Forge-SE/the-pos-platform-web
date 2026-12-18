@@ -77,9 +77,7 @@ export function OnboardingShell({
               weight="bold"
             />
           </span>
-          <span className="text-lg font-bold tracking-[-0.025em]">
-            POS Platform
-          </span>
+          <span className="text-lg font-bold tracking-[-0.025em]">Ovaal</span>
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-[16rem_minmax(0,36rem)] lg:justify-center lg:gap-14">
