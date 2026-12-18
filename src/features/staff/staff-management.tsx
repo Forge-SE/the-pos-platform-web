@@ -51,6 +51,8 @@ export function StaffManagement() {
   const { data, loading, error, refetch } = useQuery<StaffData>(STAFF_QUERY, {
     skip: !canManage,
   })
+  // Spin only on the first load; a refresh keeps the cached list on screen.
+  const firstLoad = loading && !data
 
   const [search, setSearch] = useUrlState("staffSearch")
   const [roleParam, setRoleParam] = useUrlState("staffRole")
@@ -124,7 +126,7 @@ export function StaffManagement() {
             title="Could not load staff."
             onRetry={refetch}
           />
-        ) : !loading && staffList.length === 0 ? (
+        ) : !firstLoad && staffList.length === 0 ? (
           <EmptyState
             className="mt-6"
             title="No staff accounts yet."
@@ -203,7 +205,8 @@ export function StaffManagement() {
                   </>
                 }
                 onRefresh={() => void refetch()}
-                isLoading={loading}
+                isLoading={firstLoad}
+                isFetching={loading && Boolean(data)}
                 pagination={{ ...paging, totalCount: filtered.length }}
               >
                 <thead>
@@ -226,7 +229,7 @@ export function StaffManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
-                  {!loading && pageItems.length === 0 && (
+                  {!firstLoad && pageItems.length === 0 && (
                     <tr>
                       <td colSpan={4}>
                         <EmptyState
@@ -241,7 +244,7 @@ export function StaffManagement() {
                       </td>
                     </tr>
                   )}
-                  {loading
+                  {firstLoad
                     ? Array.from({ length: 4 }).map((_, index) => (
                         <tr key={index} className="animate-pulse">
                           <td className="px-4 py-4">

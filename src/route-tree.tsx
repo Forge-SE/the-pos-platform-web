@@ -15,7 +15,7 @@ const rootRoute = createRootRoute({
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { title: "POS Platform" },
+      { title: "Ovaal" },
     ],
   }),
   component: AppRoot,
@@ -29,7 +29,7 @@ const loginRoute = createRoute({
   component: lazyRouteComponent(() => import("@/pages/Login"), "Login"),
   head: () => ({
     meta: [
-      { title: "Sign in | POS Platform" },
+      { title: "Sign in | Ovaal" },
       {
         name: "description",
         content: "Sign in to your restaurant workspace.",
@@ -188,7 +188,7 @@ const opsLoginRoute = createRoute({
   path: "/ops/login",
   component: lazyRouteComponent(() => import("@/pages/OpsLogin"), "OpsLogin"),
   head: () => ({
-    meta: [{ title: "Platform admin | POS Platform" }, ...noIndexMeta],
+    meta: [{ title: "Platform admin | Ovaal" }, ...noIndexMeta],
   }),
 })
 
