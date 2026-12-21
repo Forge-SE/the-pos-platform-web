@@ -290,10 +290,13 @@ export function MenuManagement() {
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-          <Button onClick={openAddModal}>
-            <PlusIcon data-icon="inline-start" />
-            Add to menu
-          </Button>
+          {/* The empty menu carries the only add button until there is a list. */}
+          {!(!error && data && items.length === 0) && (
+            <Button onClick={openAddModal}>
+              <PlusIcon data-icon="inline-start" />
+              Add to menu
+            </Button>
+          )}
         </div>
       </div>
 

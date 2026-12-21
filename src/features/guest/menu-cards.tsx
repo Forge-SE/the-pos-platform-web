@@ -79,12 +79,22 @@ function QuickAdd({
   )
 }
 
+/**
+ * Every available item gets a "+" while the guest can order. Items with
+ * options open their sheet from it; before, they had no "+" and looked as if
+ * they couldn't be added.
+ */
+function plusLabel(name: string, quickAdd: (() => void) | null) {
+  return quickAdd ? name : `${name}, choose options`
+}
+
 export function FeaturedCard({
   item,
   index,
   badge,
   currency,
   onOpen,
+  canOrder,
   onQuickAdd,
 }: {
   item: GuestMenuItem
@@ -92,6 +102,7 @@ export function FeaturedCard({
   badge: ItemBadge
   currency: string
   onOpen: () => void
+  canOrder: boolean
   onQuickAdd: (() => void) | null
 }) {
   return (
@@ -130,8 +141,11 @@ export function FeaturedCard({
             </span>
           )}
         </div>
-        {onQuickAdd && item.available ? (
-          <QuickAdd label={item.name} onClick={onQuickAdd} />
+        {canOrder && item.available ? (
+          <QuickAdd
+            label={plusLabel(item.name, onQuickAdd)}
+            onClick={onQuickAdd ?? onOpen}
+          />
         ) : null}
       </div>
       <p className="mt-2 truncate text-[15px] font-semibold">{item.name}</p>
@@ -208,12 +222,14 @@ export function ItemRow({
   currency,
   badge,
   onOpen,
+  canOrder,
   onQuickAdd,
 }: {
   item: GuestMenuItem
   currency: string
   badge: ItemBadge
   onOpen: () => void
+  canOrder: boolean
   onQuickAdd: (() => void) | null
 }) {
   return (
@@ -255,14 +271,17 @@ export function ItemRow({
             loading="lazy"
             className="size-full object-cover"
           />
-          {onQuickAdd && item.available ? (
-            <QuickAdd label={item.name} onClick={onQuickAdd} />
+          {canOrder && item.available ? (
+            <QuickAdd
+              label={plusLabel(item.name, onQuickAdd)}
+              onClick={onQuickAdd ?? onOpen}
+            />
           ) : null}
         </div>
-      ) : onQuickAdd && item.available ? (
+      ) : canOrder && item.available ? (
         <QuickAdd
-          label={item.name}
-          onClick={onQuickAdd}
+          label={plusLabel(item.name, onQuickAdd)}
+          onClick={onQuickAdd ?? onOpen}
           className="shrink-0 self-center"
         />
       ) : null}

@@ -60,10 +60,13 @@ export function DiscountsPage() {
             )}
           </p>
         </header>
-        <Button onClick={() => setNewDiscount("1")}>
-          <PlusIcon data-icon="inline-start" />
-          {t("Create discount")}
-        </Button>
+        {/* The empty state carries the only create button until there is a list. */}
+        {!(!error && !loading && campaigns.length === 0) && (
+          <Button onClick={() => setNewDiscount("1")}>
+            <PlusIcon data-icon="inline-start" />
+            {t("Create discount")}
+          </Button>
+        )}
       </div>
 
       <section className="content-region mt-8 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
