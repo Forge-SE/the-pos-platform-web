@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { QrCodeIcon } from "@phosphor-icons/react"
 
 import { SettingsDialog } from "@/components/settings/settings-layout"
-import { minutesSince, requestDetail } from "./floor-panel"
+import { minutesSince, requestDetail } from "./table-cards"
 import { printSheetHtml, qrFileName } from "./qr-image"
 import { QrOrderingSettings } from "./qr-ordering-settings"
 import type {
