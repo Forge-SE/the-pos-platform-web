@@ -194,6 +194,17 @@ const tipPresets = [
   { id: "10", label: "GHS 10", amount: 1000 },
 ] as const
 
+type PayMethod = "CASH" | "MOMO" | "TRANSFER"
+
+/** Every sale starts on Cash; the cashier switches when a guest pays by MoMo. */
+const DEFAULT_PAY_METHOD: PayMethod = "CASH"
+
+const payMethodLabels: Record<PayMethod, string> = {
+  CASH: "Cash",
+  TRANSFER: "Transfer",
+  MOMO: "Mobile money",
+}
+
 const networks = [
   { id: "MTN" as const, label: "MTN" },
   { id: "VODAFONE" as const, label: "Telecel" },
@@ -283,9 +294,7 @@ export function CashierDesk({
   const [tender, setTender] = useState("")
   const [discountCode, setDiscountCode] = useState("")
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("")
-  const [payMethod, setPayMethod] = useState<"CASH" | "MOMO" | "TRANSFER">(
-    "MOMO"
-  )
+  const [payMethod, setPayMethod] = useState<PayMethod>(DEFAULT_PAY_METHOD)
   const [network, setNetwork] = useState<(typeof networks)[number]["id"]>("MTN")
   const [walletPhone, setWalletPhone] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
@@ -456,6 +465,24 @@ export function CashierDesk({
     )
   }
 
+  /** Nothing from one customer's sale may carry over to the next. */
+  function startNextSale() {
+    setLines([])
+    setCustomerName("")
+    setContactPhone("")
+    setSmsConsent(false)
+    setDeliveryAddress("")
+    setDeliveryFee("")
+    setDiscountCode("")
+    setAppliedDiscountCode("")
+    setWalletPhone("")
+    setTipChoice("none")
+    setCustomTip("")
+    setTender("")
+    setPayMethod(DEFAULT_PAY_METHOD)
+    setBagOpen(false)
+  }
+
   async function placeOrder() {
     setFormError(null)
     if (!shiftId) {
@@ -591,14 +618,7 @@ export function CashierDesk({
           "It stays on this device until the connection returns, then syncs once.",
         status: "success",
       })
-      setLines([])
-      setCustomerName("")
-      setContactPhone("")
-      setSmsConsent(false)
-      setDeliveryAddress("")
-      setDeliveryFee("")
-      setTender("")
-      setBagOpen(false)
+      startNextSale()
       return
     }
     try {
@@ -739,16 +759,7 @@ export function CashierDesk({
       }
       orderKey.reset()
       paymentKey.reset()
-      setLines([])
-      setCustomerName("")
-      setContactPhone("")
-      setDeliveryAddress("")
-      setDiscountCode("")
-      setAppliedDiscountCode("")
-      setWalletPhone("")
-      setTipChoice("none")
-      setCustomTip("")
-      setBagOpen(false)
+      startNextSale()
     } catch (caught) {
       setFormError(mutationMessage(caught, "The order could not be placed."))
     }
@@ -1371,9 +1382,9 @@ function BagDrawer(props: {
   onDiscountCode: (value: string) => void
   appliedDiscountCode: string
   onApplyDiscount: () => void
-  payMethod: "CASH" | "MOMO" | "TRANSFER"
+  payMethod: PayMethod
   offline: boolean
-  onPayMethod: (value: "CASH" | "MOMO" | "TRANSFER") => void
+  onPayMethod: (value: PayMethod) => void
   network: (typeof networks)[number]["id"]
   onNetwork: (value: (typeof networks)[number]["id"]) => void
   walletPhone: string
@@ -1662,11 +1673,11 @@ function BagDrawer(props: {
               >
                 {(
                   [
-                    { id: "CASH", label: "Cash", icon: MoneyIcon },
-                    { id: "TRANSFER", label: "Transfer", icon: BankIcon },
-                    { id: "MOMO", label: "Mobile money", icon: WalletIcon },
+                    { id: "CASH", icon: MoneyIcon },
+                    { id: "TRANSFER", icon: BankIcon },
+                    { id: "MOMO", icon: WalletIcon },
                   ] as const
-                ).map(({ id, label, icon: Icon }) => (
+                ).map(({ id, icon: Icon }) => (
                   <button
                     key={id}
                     type="button"
@@ -1679,7 +1690,7 @@ function BagDrawer(props: {
                     className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
                   >
                     <Icon aria-hidden="true" className="size-5" />
-                    {label}
+                    {payMethodLabels[id]}
                   </button>
                 ))}
               </div>
@@ -1821,7 +1832,10 @@ function BagDrawer(props: {
               onClick={props.onPlace}
               {...uiAction("order_placed", { payment_method: props.payMethod })}
             >
-              {props.busy ? "Placing order…" : "Place order"}
+              {/* The method can be scrolled out of view, so name it here. */}
+              {props.busy
+                ? "Placing order…"
+                : `Place order · ${payMethodLabels[props.payMethod]}`}
             </Button>
           </div>
         </AdaptiveDialogPopup>
