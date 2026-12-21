@@ -1,97 +1,80 @@
 import { useEffect, useRef, useState } from "react"
 import {
   useApolloClient,
-  useMutation,
   useQuery,
   useSubscription,
 } from "@apollo/client/react"
-import {
-  BellRingingIcon,
-  CheckIcon,
-  HandCoinsIcon,
-  ReceiptIcon,
-} from "@phosphor-icons/react"
-import type { Icon } from "@phosphor-icons/react"
 
-import { ErrorState } from "@/components/content-state"
+import { EmptyState, ErrorState } from "@/components/content-state"
+import { useLanguage } from "@/components/language-provider"
 import { LoadingState } from "@/components/loading-state"
 import { SectionPage } from "@/components/layout/section-page"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toaster"
 import { playStationChime } from "@/features/orders/station-chime"
-import { mutationMessage } from "@/features/menu/model"
+import { getAccessTokenProfile } from "@/lib/auth-token"
+import { hasPermission } from "@/lib/permissions"
 import { POLL_INTERVAL } from "@/lib/polling"
+import { useUrlState } from "@/lib/url-state"
+import { FloorEditor } from "./floor-editor"
+import { FloorView } from "./floor-view"
 import { formatPesewas, REQUEST_LABEL } from "./labels"
 import {
-  ACKNOWLEDGE_SERVICE_REQUEST,
-  CLOSE_TABLE_SESSION,
+  FLOOR_TABLES,
   OPEN_TABLE_SESSIONS,
-  RESOLVE_SERVICE_REQUEST,
   SERVICE_REQUEST_CHANGED,
   SERVICE_REQUESTS,
+  TABLE_CHANGED,
 } from "./operations"
-import type {
-  ServiceRequest,
-  ServiceRequestKind,
-  TableSession,
-} from "./operations"
+import type { ServiceRequest, TableSession } from "./operations"
+import {
+  ClearTable,
+  RequestCard,
+  minutesSince,
+  requestDetail,
+  useNow,
+} from "./table-cards"
 
-const REQUEST_ICON: Record<ServiceRequestKind, Icon> = {
-  CALL_WAITER: BellRingingIcon,
-  REQUEST_BILL: ReceiptIcon,
-  CASH_PAYMENT: HandCoinsIcon,
-}
+/** Several updates land together when an order is placed and paid. */
+const RELOAD_DELAY_MS = 250
 
 const LIVE = new Set(["OPEN", "ACKNOWLEDGED"])
 
-export function minutesSince(iso: string, now = Date.now()) {
-  const minutes = Math.max(
-    0,
-    Math.floor((now - new Date(iso).getTime()) / 60_000)
-  )
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.floor(minutes / 60)
-  return `${hours} h ${minutes % 60} min ago`
-}
-
-/** What staff need to do, in words, for one request. */
-export function requestDetail(request: ServiceRequest) {
-  if (request.kind === "CASH_PAYMENT" && request.amountDue !== null) {
-    const parts = [`Collect ${formatPesewas(request.amountDue)}`]
-    if (request.changeDue)
-      parts.push(`bring ${formatPesewas(request.changeDue)} change`)
-    return parts.join(" · ")
-  }
-  if (request.kind === "REQUEST_BILL" && request.amountDue !== null) {
-    return `Bill ${formatPesewas(request.amountDue)}`
-  }
-  return request.note
-}
-
-/** Re-renders every 30 seconds so "5 min ago" stays true. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
-
 export function FloorPanel() {
+  const { t } = useLanguage()
   const client = useApolloClient()
   const now = useNow()
+  const [view, setView] = useUrlState("view")
+  const [editing, setEditing] = useState(false)
+  const listView = view === "list"
+  const canEdit = hasPermission(getAccessTokenProfile(), "SETTINGS_MANAGE")
+  const [, setSettings] = useUrlState("settings")
+  const floor = useQuery(FLOOR_TABLES, { pollInterval: POLL_INTERVAL.WATCHED })
   const requests = useQuery(SERVICE_REQUESTS, {
     pollInterval: POLL_INTERVAL.FALLBACK,
   })
   const sessions = useQuery(OPEN_TABLE_SESSIONS, {
     pollInterval: POLL_INTERVAL.WATCHED,
+    skip: !listView,
   })
+  const { data: tableChange } = useSubscription(TABLE_CHANGED)
+  const [changes, setChanges] = useState(0)
   const { data: pushed } = useSubscription(SERVICE_REQUEST_CHANGED)
   const seen = useRef(new Set<string>())
   const handled = useRef<ServiceRequest | null>(null)
   const refetchSessions = sessions.refetch
+  const refetchFloor = floor.refetch
+
+  useEffect(() => {
+    if (!tableChange) return
+    const timer = setTimeout(() => {
+      // What is on screen stays if this fails; the poll catches up.
+      refetchFloor().catch(() => undefined)
+      if (listView) refetchSessions().catch(() => undefined)
+      setChanges((count) => count + 1)
+    }, RELOAD_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [tableChange, listView, refetchFloor, refetchSessions])
 
   useEffect(() => {
     const request = pushed?.serviceRequestChanged
@@ -117,8 +100,8 @@ export function FloorPanel() {
       })
     }
     // A bill or cash request changes what the table owes.
-    if (request.kind !== "CALL_WAITER") void refetchSessions()
-  }, [pushed, client, refetchSessions])
+    if (listView && request.kind !== "CALL_WAITER") void refetchSessions()
+  }, [pushed, client, listView, refetchSessions])
 
   const live = (requests.data?.serviceRequests ?? [])
     .filter((request) => LIVE.has(request.status))
@@ -129,204 +112,142 @@ export function FloorPanel() {
         a.createdAt.localeCompare(b.createdAt)
     )
 
+  const tables = floor.data?.floorTables ?? []
+
   return (
     <SectionPage
       title="Tables"
-      description="Guests asking for a waiter, the bill or to pay cash, and the tables with an open QR tab."
+      description="See every table, who needs help and what is left to pay."
     >
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <section
-          aria-labelledby="requests-heading"
-          className="content-region rounded-md p-4"
-        >
-          <h2
-            id="requests-heading"
-            className="flex items-center gap-2 text-base font-semibold"
+      {!editing && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label={t("Tables view")}
+            className="inline-grid grid-cols-2 rounded-lg border border-border/70 bg-muted/50 p-1"
           >
-            Requests
-            {live.length > 0 && (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-                {live.length}
-              </span>
+            {[
+              { list: false, label: "Floor" },
+              { list: true, label: "List" },
+            ].map(({ list, label }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={listView === list}
+                onClick={() => setView(list ? "list" : null)}
+                className="h-10 rounded-md px-4 text-sm font-semibold text-muted-foreground transition-[background-color,color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/40 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          {canEdit && !listView && tables.length > 0 && (
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              {t("Edit floor plan")}
+            </Button>
+          )}
+        </div>
+      )}
+      {!listView &&
+        (floor.loading && !floor.data ? (
+          <LoadingState label="tables" />
+        ) : floor.error && !floor.data ? (
+          <ErrorState
+            title="Could not load tables"
+            onRetry={() => floor.refetch()}
+          />
+        ) : tables.length === 0 ? (
+          <EmptyState
+            title="No tables yet"
+            description="Add your tables and their QR codes in Settings, then lay them out here."
+            action={
+              canEdit ? (
+                <Button size="lg" onClick={() => setSettings("qr")}>
+                  {t("Add tables")}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : editing ? (
+          <FloorEditor tables={tables} onDone={() => setEditing(false)} />
+        ) : (
+          <FloorView
+            tables={tables}
+            requests={live}
+            now={now}
+            changes={changes}
+          />
+        ))}
+      {listView && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <section
+            aria-labelledby="requests-heading"
+            className="content-region rounded-md p-4"
+          >
+            <h2
+              id="requests-heading"
+              className="flex items-center gap-2 text-base font-semibold"
+            >
+              Requests
+              {live.length > 0 && (
+                <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                  {live.length}
+                </span>
+              )}
+            </h2>
+            {requests.loading && !requests.data ? (
+              <LoadingState label="requests" />
+            ) : requests.error ? (
+              <ErrorState
+                title="Could not load requests"
+                onRetry={() => requests.refetch()}
+              />
+            ) : live.length === 0 ? (
+              <p className="mt-4 rounded-md border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
+                No one is waiting. New requests appear here with a chime.
+              </p>
+            ) : (
+              <ul className="mt-4 grid gap-2">
+                {live.map((request) => (
+                  <RequestCard key={request.id} request={request} now={now} />
+                ))}
+              </ul>
             )}
-          </h2>
-          {requests.loading && !requests.data ? (
-            <LoadingState label="requests" />
-          ) : requests.error ? (
-            <ErrorState
-              title="Could not load requests"
-              onRetry={() => requests.refetch()}
-            />
-          ) : live.length === 0 ? (
-            <p className="mt-4 rounded-md border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
-              No one is waiting. New requests appear here with a chime.
-            </p>
-          ) : (
-            <ul className="mt-4 grid gap-2">
-              {live.map((request) => (
-                <RequestCard key={request.id} request={request} now={now} />
-              ))}
-            </ul>
-          )}
-        </section>
+          </section>
 
-        <section
-          aria-labelledby="tabs-heading"
-          className="content-region rounded-md p-4"
-        >
-          <h2 id="tabs-heading" className="text-base font-semibold">
-            Open tabs
-          </h2>
-          {sessions.loading && !sessions.data ? (
-            <LoadingState label="open tabs" />
-          ) : sessions.error ? (
-            <ErrorState
-              title="Could not load open tabs"
-              onRetry={() => sessions.refetch()}
-            />
-          ) : (sessions.data?.openTableSessions.length ?? 0) === 0 ? (
-            <p className="mt-4 rounded-md border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
-              No table has an open tab.
-            </p>
-          ) : (
-            <ul className="mt-4 grid gap-2">
-              {sessions.data?.openTableSessions.map((session) => (
-                <SessionCard key={session.id} session={session} now={now} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          <section
+            aria-labelledby="tabs-heading"
+            className="content-region rounded-md p-4"
+          >
+            <h2 id="tabs-heading" className="text-base font-semibold">
+              Open tabs
+            </h2>
+            {sessions.loading && !sessions.data ? (
+              <LoadingState label="open tabs" />
+            ) : sessions.error ? (
+              <ErrorState
+                title="Could not load open tabs"
+                onRetry={() => sessions.refetch()}
+              />
+            ) : (sessions.data?.openTableSessions.length ?? 0) === 0 ? (
+              <p className="mt-4 rounded-md border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
+                No table has an open tab.
+              </p>
+            ) : (
+              <ul className="mt-4 grid gap-2">
+                {sessions.data?.openTableSessions.map((session) => (
+                  <SessionCard key={session.id} session={session} now={now} />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
     </SectionPage>
   )
 }
 
-function RequestCard({
-  request,
-  now,
-}: {
-  request: ServiceRequest
-  now: number
-}) {
-  const [acknowledge, { loading: acknowledging }] = useMutation(
-    ACKNOWLEDGE_SERVICE_REQUEST
-  )
-  const [resolve, { loading: resolving }] = useMutation(
-    RESOLVE_SERVICE_REQUEST,
-    {
-      update(cache, { data }) {
-        const done = data?.resolveServiceRequest
-        if (!done) return
-        cache.updateQuery({ query: SERVICE_REQUESTS }, (current) =>
-          current
-            ? {
-                serviceRequests: current.serviceRequests.filter(
-                  ({ id }) => id !== done.id
-                ),
-              }
-            : current
-        )
-      },
-    }
-  )
-  const RequestIcon = REQUEST_ICON[request.kind]
-  const open = request.status === "OPEN"
-  const detail = requestDetail(request)
-
-  async function run(action: () => Promise<unknown>, fallback: string) {
-    try {
-      await action()
-    } catch (error) {
-      toast({ title: mutationMessage(error, fallback), status: "error" })
-    }
-  }
-
-  return (
-    <li
-      className={`flex flex-wrap items-center gap-3 rounded-md border p-3 ${open ? "border-primary/60 bg-primary/5" : "border-border/70"}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${open ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-      >
-        <RequestIcon className="size-5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">
-          {request.pointLabel ?? "Table"} · {REQUEST_LABEL[request.kind]}
-        </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {minutesSince(request.createdAt, now)}
-          {!open && " · on the way"}
-        </p>
-        {detail && <p className="mt-1 text-sm">{detail}</p>}
-      </div>
-      <div className="flex basis-full justify-end gap-2 sm:basis-auto">
-        {open && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={acknowledging}
-            onClick={() =>
-              void run(
-                () => acknowledge({ variables: { id: request.id } }),
-                "Could not update the request."
-              )
-            }
-          >
-            On my way
-          </Button>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          disabled={resolving}
-          onClick={() =>
-            void run(
-              () => resolve({ variables: { id: request.id } }),
-              "Could not update the request."
-            )
-          }
-        >
-          <CheckIcon />
-          Done
-        </Button>
-      </div>
-    </li>
-  )
-}
-
 function SessionCard({ session, now }: { session: TableSession; now: number }) {
-  const [confirming, setConfirming] = useState(false)
-  const [close, { loading }] = useMutation(CLOSE_TABLE_SESSION, {
-    update(cache, { data }) {
-      const closed = data?.closeTableSession
-      if (!closed) return
-      cache.updateQuery({ query: OPEN_TABLE_SESSIONS }, (current) =>
-        current
-          ? {
-              openTableSessions: current.openTableSessions.filter(
-                ({ id }) => id !== closed.id
-              ),
-            }
-          : current
-      )
-    },
-  })
-
-  async function closeTable() {
-    try {
-      await close({ variables: { id: session.id } })
-      toast({ title: `${session.pointLabel} cleared`, status: "success" })
-    } catch (error) {
-      toast({
-        title: mutationMessage(error, "Could not clear the table."),
-        status: "error",
-      })
-    }
-  }
-
   const settled = session.remaining <= 0
   return (
     <li className="rounded-md border border-border/70 p-3">
@@ -364,43 +285,11 @@ function SessionCard({ session, now }: { session: TableSession; now: number }) {
           </dd>
         </div>
       </dl>
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        {confirming ? (
-          <>
-            <span className="text-xs text-muted-foreground">
-              {settled
-                ? "Clear the table for the next guests?"
-                : "Unpaid orders stay as unpaid orders."}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setConfirming(false)}
-            >
-              Keep open
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={settled ? "default" : "destructive"}
-              disabled={loading}
-              onClick={() => void closeTable()}
-            >
-              Clear table
-            </Button>
-          </>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setConfirming(true)}
-          >
-            Clear table
-          </Button>
-        )}
-      </div>
+      <ClearTable
+        sessionId={session.id}
+        label={session.pointLabel}
+        settled={settled}
+      />
     </li>
   )
 }

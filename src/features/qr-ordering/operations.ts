@@ -54,6 +54,55 @@ export interface TableSession {
   remaining: number
 }
 
+export interface FloorPlacement {
+  x: number
+  y: number
+  width: number
+  height: number
+  shape: "ROUND" | "SQUARE"
+}
+
+export interface FloorVisit {
+  id: string
+  openedAt: string
+  orderCount: number
+  waitingOrders: number
+  readyOrders: number
+  total: number
+  paid: number
+  remaining: number
+}
+
+export interface FloorTable {
+  id: string
+  label: string
+  area: string | null
+  active: boolean
+  placement: FloorPlacement | null
+  visit: FloorVisit | null
+}
+
+export interface FloorTableInput {
+  id: string
+  label: string
+  area: string | null
+  placement: FloorPlacement | null
+}
+
+export interface TableVisitOrder {
+  paid: number
+  remaining: number
+  payments: Array<{ id: string; method: string; amount: number }>
+  order: {
+    id: string
+    ticketNumber: string
+    status: string
+    total: number
+    createdAt: string
+    items: Array<{ id: string; name: string; quantity: number }>
+  }
+}
+
 /** The QR fields the API adds to every order. */
 export interface OrderGuestFields {
   orderPoint?: { id: string; label: string; kind: OrderPointKind } | null
@@ -191,5 +240,66 @@ export const CLOSE_TABLE_SESSION: TypedDocumentNode<
 > = gql`
   mutation CloseTableSession($id: ID!) {
     closeTableSession(id: $id) { ${SESSION_FIELDS} }
+  }
+`
+
+const FLOOR_FIELDS = `
+  id label area active
+  placement { x y width height shape }
+  visit { id openedAt orderCount waitingOrders readyOrders total paid remaining }
+`
+
+export const FLOOR_TABLES: TypedDocumentNode<{ floorTables: FloorTable[] }> =
+  gql`
+  query FloorTables {
+    floorTables { ${FLOOR_FIELDS} }
+  }
+`
+
+export const SAVE_FLOOR_LAYOUT: TypedDocumentNode<
+  { saveFloorLayout: FloorTable[] },
+  { tables: FloorTableInput[] }
+> = gql`
+  mutation SaveFloorLayout($tables: [FloorTableInput!]!) {
+    saveFloorLayout(tables: $tables) { ${FLOOR_FIELDS} }
+  }
+`
+
+export const TABLE_CHANGED: TypedDocumentNode<{
+  tableChanged: { orderPointId: string | null }
+}> = gql`
+  subscription TableChanged {
+    tableChanged {
+      orderPointId
+    }
+  }
+`
+
+export const TABLE_VISIT_ORDERS: TypedDocumentNode<
+  { tableVisitOrders: TableVisitOrder[] },
+  { sessionId: string }
+> = gql`
+  query TableVisitOrders($sessionId: ID!) {
+    tableVisitOrders(sessionId: $sessionId) {
+      paid
+      remaining
+      payments {
+        id
+        method
+        amount
+      }
+      order {
+        id
+        ticketNumber
+        status
+        total
+        createdAt
+        items {
+          id
+          name
+          quantity
+        }
+      }
+    }
   }
 `

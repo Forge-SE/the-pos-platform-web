@@ -591,6 +591,58 @@ const french: Record<string, string> = {
     "Le fournisseur doit vérifier cette voix avant qu’elle soit utilisable. Contactez l’assistance, puis utilisez « Vérifier le statut » plus tard.",
   "This voice cannot be used yet. Check its status in the library.":
     "Cette voix n’est pas encore utilisable. Vérifiez son statut dans la bibliothèque.",
+  "See every table, who needs help and what is left to pay.":
+    "Voyez chaque table, qui a besoin d’aide et ce qu’il reste à payer.",
+  "Tables view": "Affichage des tables",
+  Floor: "Salle",
+  List: "Liste",
+  "Edit floor plan": "Modifier le plan de salle",
+  "No tables yet": "Aucune table pour le moment",
+  "Add your tables and their QR codes in Settings, then lay them out here.":
+    "Ajoutez vos tables et leurs codes QR dans les paramètres, puis disposez-les ici.",
+  "Add tables": "Ajouter des tables",
+  "Could not load tables": "Impossible de charger les tables",
+  Areas: "Zones",
+  Area: "Zone",
+  "Main floor": "Salle principale",
+  "Floor plan": "Plan de salle",
+  "Not on the floor plan yet": "Pas encore sur le plan",
+  "to pay": "à payer",
+  Waiter: "Serveur",
+  Bill: "Addition",
+  "Food ready": "Plat prêt",
+  Cooking: "En cuisine",
+  Free: "Libre",
+  "QR ordering is off": "Commande QR désactivée",
+  "No one is at this table.": "Personne à cette table.",
+  Remaining: "Restant",
+  Served: "Servie",
+  "Could not load orders": "Impossible de charger les commandes",
+  "Nothing ordered yet.": "Rien de commandé pour le moment.",
+  "Floor plan saved": "Plan de salle enregistré",
+  "Drag tables into place. Pull the corner to resize.":
+    "Faites glisser les tables. Tirez le coin pour redimensionner.",
+  "Discard your changes?": "Abandonner vos modifications ?",
+  "Keep editing": "Continuer",
+  Discard: "Abandonner",
+  "Save floor plan": "Enregistrer le plan",
+  "Some tables overlap. Move them apart to save:":
+    "Des tables se chevauchent. Écartez-les pour enregistrer :",
+  "Arrow keys move it, Shift and arrow keys resize it, Delete takes it off the floor.":
+    "Les flèches la déplacent, Maj et les flèches la redimensionnent, Suppr la retire du plan.",
+  "Choose a table to rename, resize or move it to another area.":
+    "Choisissez une table pour la renommer, la redimensionner ou la changer de zone.",
+  "Tables to place": "Tables à placer",
+  "Every table in this area is on the floor.":
+    "Toutes les tables de cette zone sont sur le plan.",
+  Shape: "Forme",
+  Round: "Ronde",
+  Square: "Carrée",
+  Width: "Largeur",
+  Height: "Hauteur",
+  "Take off the floor": "Retirer du plan",
+  smaller: "réduire",
+  bigger: "agrandir",
 }
 
 function readLanguage(): Language {
