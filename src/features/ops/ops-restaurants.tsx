@@ -18,6 +18,7 @@ import { LoadingState } from "@/components/loading-state"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
 import { RestaurantEditModal } from "@/features/ops/ops-restaurant-edit"
+import { OpsRestaurantBilling } from "@/features/ops/ops-restaurant-billing"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { OpsModal } from "@/features/ops/ops-overlays"
 import { OpsHeader } from "@/features/ops/ops-shell"
@@ -449,7 +450,8 @@ export function OpsRestaurants() {
   )
 }
 
-export type RestaurantTab = "general" | "payments" | "compliance" | "audit"
+export type RestaurantTab =
+  "general" | "billing" | "payments" | "compliance" | "audit"
 export function RestaurantDetail({
   restaurantId,
   tab,
@@ -547,6 +549,7 @@ export function RestaurantDetail({
           {(
             [
               { value: "general", label: "General" },
+              { value: "billing", label: "Plan and billing" },
               { value: "payments", label: "Payments" },
               { value: "compliance", label: "Compliance" },
               { value: "audit", label: "Audit logs" },
@@ -663,6 +666,12 @@ export function RestaurantDetail({
                   </ul>
                 </Section>
               </div>
+            )}
+            {tab === "billing" && (
+              <OpsRestaurantBilling
+                key={restaurant.id}
+                restaurant={restaurant}
+              />
             )}
             {tab === "payments" && (
               <PaystackSettings

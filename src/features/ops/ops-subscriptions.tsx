@@ -1,639 +1,417 @@
 import { useState } from "react"
-import { gql } from "@apollo/client"
-import { useMutation, useQuery } from "@apollo/client/react"
+import { useQuery } from "@apollo/client/react"
 import { PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react"
-import { Link, useNavigate } from "@tanstack/react-router"
-import * as Yup from "yup"
+import { Link } from "@tanstack/react-router"
 
-import { Badge } from "@/components/ui/badge"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { LoadingState } from "@/components/loading-state"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import Form, { fieldError } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
+import type { DataTableColumn } from "@/components/ui/data-table"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { formatMoney } from "@/features/menu/model"
+import { OpsAssignPlan } from "@/features/ops/ops-assign-plan"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
-import { OpsModal } from "@/features/ops/ops-overlays"
+  OPS_PLANS,
+  OPS_SUBSCRIPTIONS,
+  useOpsAdmin,
+} from "@/features/ops/ops-billing-model"
+import type { OpsPlan, OpsSubscription } from "@/features/ops/ops-billing-model"
+import { OpsFeatureGrid } from "@/features/ops/ops-feature-grid"
+import { OpsPlanForm } from "@/features/ops/ops-plan-form"
 import { OpsHeader } from "@/features/ops/ops-shell"
-import { PAGE_SIZE, RESTAURANTS_QUERY } from "@/features/ops/ops-model"
-import type { PlatformRestaurant } from "@/features/ops/ops-model"
 import { useOpsAuthError } from "@/features/ops/use-ops-auth-error"
 import {
-  cedisToPesewas,
-  formatMoney,
-  mutationMessage,
-} from "@/features/menu/model"
+  formatDay,
+  INTERVAL_UNIT,
+  priceLabel,
+  STATUS_LABEL,
+  STATUS_TONE,
+} from "@/features/subscriptions/model"
 import { opsAuthContext } from "@/lib/ops-token"
-import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
+import { useUrlState } from "@/lib/url-state"
 
-const PLANS_QUERY = gql`
-  query PlatformSubscriptionPlans {
-    platformSubscriptionPlans {
-      id
-      name
-      description
-      amount
-      currency
-      interval
-      paystackPlanCode
-      active
-    }
-  }
-`
+const VIEWS = [
+  { value: "plans", label: "Plans" },
+  { value: "features", label: "Features" },
+  { value: "restaurants", label: "Restaurants" },
+] as const
 
-const CREATE_PLAN = gql`
-  mutation PlatformCreateSubscriptionPlan($input: SubscriptionPlanInput!) {
-    platformCreateSubscriptionPlan(input: $input) {
-      id
-    }
-  }
-`
+const DUE_SOON_MS = 7 * 86_400_000
 
-const UPDATE_PLAN = gql`
-  mutation PlatformUpdateSubscriptionPlan(
-    $id: ID!
-    $input: SubscriptionPlanInput!
-  ) {
-    platformUpdateSubscriptionPlan(id: $id, input: $input) {
-      id
-    }
-  }
-`
-
-const SET_SUBSCRIPTION = gql`
-  mutation PlatformSetRestaurantSubscription(
-    $restaurantId: ID!
-    $planId: ID!
-    $status: String!
-  ) {
-    platformSetRestaurantSubscription(
-      restaurantId: $restaurantId
-      planId: $planId
-      status: $status
-    ) {
-      id
-      status
-    }
-  }
-`
-
-interface Plan {
-  id: string
-  name: string
-  description: string | null
-  amount: number
-  currency: string
-  interval: string
-  paystackPlanCode: string | null
-  active: boolean
-}
-
-const planSchema = Yup.object({
-  name: Yup.string()
-    .trim()
-    .min(2, "Enter a plan name.")
-    .required("Enter a plan name."),
-  description: Yup.string(),
-  price: Yup.string()
-    .trim()
-    .test("cedis", "Enter a price in cedis.", (value) => {
-      const amount = cedisToPesewas(value ?? "")
-      return amount != null && amount > 0
-    }),
-  interval: Yup.string().oneOf(["monthly", "quarterly", "annually"]).required(),
-  active: Yup.boolean().required(),
-})
-
-function pesewasToCedis(amount: number) {
-  return (amount / 100).toFixed(2)
-}
+export const SUBSCRIPTION_FILTERS: Array<{
+  value: string
+  label: string
+  matches: (row: OpsSubscription, now: number) => boolean
+}> = [
+  { value: "all", label: "All", matches: () => true },
+  {
+    value: "due",
+    label: "Due in 7 days",
+    matches: (row, now) =>
+      (row.status === "ACTIVE" || row.status === "TRIAL") &&
+      !row.cancelAtPeriodEnd &&
+      row.nextPaymentAt != null &&
+      Date.parse(row.nextPaymentAt) - now <= DUE_SOON_MS,
+  },
+  {
+    value: "unpaid",
+    label: "Unpaid",
+    matches: ({ status }) => status === "PAST_DUE" || status === "PENDING",
+  },
+  {
+    value: "custom",
+    label: "Agreed price",
+    matches: (row) => row.customPrice != null,
+  },
+]
 
 export function OpsSubscriptions() {
-  const navigate = useNavigate()
-  const [editing, setEditing] = useState<Plan | null | "new">(null)
-  const [formError, setFormError] = useState<string | null>(null)
-  const { data, loading, error, refetch } = useQuery<{
-    platformSubscriptionPlans: Plan[]
-  }>(PLANS_QUERY, { context: opsAuthContext() })
-  useOpsAuthError(error)
-  const [createPlan, { loading: creating }] = useMutation(CREATE_PLAN, {
+  const admin = useOpsAdmin()
+  const [viewParam, setView] = useUrlState("view")
+  const view = VIEWS.find(({ value }) => value === viewParam)?.value ?? "plans"
+  const [editing, setEditing] = useState<OpsPlan | "new" | null>(null)
+  const [assigning, setAssigning] = useState(false)
+  const plansQuery = useQuery(OPS_PLANS, { context: opsAuthContext() })
+  const restaurantsQuery = useQuery(OPS_SUBSCRIPTIONS, {
     context: opsAuthContext(),
+    fetchPolicy: "cache-and-network",
   })
-  const [updatePlan, { loading: updating }] = useMutation(UPDATE_PLAN, {
-    context: opsAuthContext(),
-  })
-  const plans = data?.platformSubscriptionPlans ?? []
-  const [planSearch, setPlanSearch] = useUrlState("planSearch")
-  const planPaging = useTablePagination("plans")
-  const filteredPlans = plans.filter((plan) =>
-    plan.name.toLowerCase().includes((planSearch ?? "").toLowerCase().trim())
-  )
-  const visiblePlans = filteredPlans.slice(
-    planPaging.windowStart(),
-    (planPaging.pageIndex + 1) * planPaging.pageSize
-  )
-  const saving = creating || updating
+  useOpsAuthError(plansQuery.error)
+  const plans = plansQuery.data?.platformSubscriptionPlans ?? []
+  const subscriptions =
+    restaurantsQuery.data?.platformRestaurantSubscriptions ?? []
+  const restaurantsOn = (planId: string) =>
+    subscriptions.filter(
+      (row) => row.plan.id === planId && row.status !== "CANCELLED"
+    ).length
 
   return (
     <>
       <OpsHeader
         title="Subscriptions"
-        description="Manage pricing tiers. Open a tier to see payments, renewals, and restaurants on the plan."
+        description="Plans, what each one includes, and who is on them."
       >
-        <Button
-          onClick={() => {
-            setFormError(null)
-            setEditing("new")
-          }}
-        >
-          <PlusIcon data-icon="inline-start" />
-          Add tier
-        </Button>
+        {admin && (
+          <>
+            <Button variant="outline" onClick={() => setAssigning(true)}>
+              Assign a plan
+            </Button>
+            <Button onClick={() => setEditing("new")}>
+              <PlusIcon data-icon="inline-start" />
+              Add plan
+            </Button>
+          </>
+        )}
       </OpsHeader>
       <section className="content-region mx-5 mb-8 flex min-h-[calc(100svh-11rem)] min-w-0 flex-1 flex-col overflow-hidden bg-card lg:mx-8">
-        <h2 className="border-b border-border/70 px-4 py-3 text-sm font-semibold">
-          Tiers
-        </h2>
-        <DataTable
-          mobileFeedMode="window"
-          ariaLabel="Subscription plans"
-          rows={visiblePlans}
-          search={{
-            value: planSearch ?? "",
-            onChange: (value) => {
-              setPlanSearch(value || null)
-              planPaging.resetPage()
-            },
-            placeholder: "Search plans",
-          }}
-          onRefresh={() => void refetch()}
-          isLoading={loading}
-          pagination={{ ...planPaging, totalCount: filteredPlans.length }}
+        <div
+          role="group"
+          aria-label="Subscriptions view"
+          className="flex shrink-0 gap-6 overflow-x-auto border-b border-border/70 px-4"
         >
-          <thead className="bg-muted/40 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            <tr>
-              <th className="px-4 py-3 font-medium">Plan</th>
-              <th className="px-4 py-3 font-medium">Price</th>
-              <th className="px-4 py-3 font-medium">Paystack</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
-            {!loading &&
-              !error &&
-              visiblePlans.length === 0 &&
-              plans.length > 0 && (
-                <tr>
-                  <td colSpan={5}>
-                    <EmptyState
-                      title="No plans match your search."
-                      description="Try another plan name."
-                    />
-                  </td>
-                </tr>
-              )}
-            {loading && (
-              <tr>
-                <td colSpan={5}>
-                  <LoadingState className="min-h-48" label="plans" />
-                </td>
-              </tr>
-            )}
-            {error && (
-              <tr>
-                <td colSpan={5}>
-                  <ErrorState
-                    title="Couldn’t load subscriptions."
-                    onRetry={refetch}
-                  />
-                </td>
-              </tr>
-            )}
-            {!loading && !error && plans.length === 0 && (
-              <tr>
-                <td colSpan={5}>
-                  <EmptyState
-                    title="No tiers yet."
-                    description="Create a pricing tier before assigning subscriptions."
-                    action={
-                      <Button
-                        size="lg"
-                        onClick={() => {
-                          setFormError(null)
-                          setEditing("new")
-                        }}
-                      >
-                        Add tier
-                      </Button>
-                    }
-                  />
-                </td>
-              </tr>
-            )}
-            {!error &&
-              visiblePlans.map((plan) => (
-                <tr
-                  key={plan.id}
-                  className="cursor-pointer border-t border-border/70 hover:bg-muted/40"
-                  onClick={() =>
-                    void navigate({
-                      to: "/ops/subscriptions/$tierId",
-                      params: { tierId: plan.id },
-                      search: { tab: "analytics" },
-                    })
-                  }
-                >
-                  <td className="px-4 py-3">
-                    <Link
-                      to="/ops/subscriptions/$tierId"
-                      params={{ tierId: plan.id }}
-                      search={{ tab: "analytics" }}
-                      className="block font-medium hover:underline"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      {plan.name}
-                    </Link>
-                    {plan.description && (
-                      <span className="text-xs text-muted-foreground">
-                        {plan.description}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {formatMoney(plan.amount)} / {plan.interval}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {plan.paystackPlanCode ?? "Not linked"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={plan.active ? "secondary" : "outline"}>
-                      {plan.active ? "Active" : "Hidden"}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={
-                        <Link
-                          to="/ops/subscriptions/$tierId"
-                          params={{ tierId: plan.id }}
-                          search={{ tab: "analytics" }}
-                        />
-                      }
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      View tier
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Edit ${plan.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setFormError(null)
-                        setEditing(plan)
-                      }}
-                    >
-                      <PencilSimpleIcon />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </DataTable>
+          {VIEWS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={view === item.value}
+              onClick={() =>
+                setView(item.value === "plans" ? null : item.value)
+              }
+              className="shrink-0 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-secondary aria-pressed:text-foreground"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {view === "restaurants" ? (
+          <RestaurantsTable
+            rows={subscriptions}
+            loading={restaurantsQuery.loading && !restaurantsQuery.data}
+            failed={Boolean(restaurantsQuery.error) && !restaurantsQuery.data}
+            onRefresh={() => restaurantsQuery.refetch()}
+          />
+        ) : plansQuery.loading && !plansQuery.data ? (
+          <LoadingState label="plans" />
+        ) : plansQuery.error && !plansQuery.data ? (
+          <ErrorState
+            title="Couldn’t load subscriptions."
+            onRetry={() => plansQuery.refetch()}
+          />
+        ) : plans.length === 0 ? (
+          <EmptyState
+            title="No plans yet."
+            description="Add a plan before you put restaurants on one."
+            action={
+              admin ? (
+                <Button size="lg" onClick={() => setEditing("new")}>
+                  Add plan
+                </Button>
+              ) : null
+            }
+          />
+        ) : view === "features" ? (
+          <OpsFeatureGrid
+            plans={plans}
+            restaurantsOn={restaurantsOn}
+            canEdit={admin}
+          />
+        ) : (
+          <PlansTable
+            plans={plans}
+            restaurantsOn={restaurantsOn}
+            onEdit={admin ? setEditing : undefined}
+            onRefresh={() => plansQuery.refetch()}
+          />
+        )}
       </section>
-
       {editing && (
-        <OpsModal
-          wide
-          open
-          onOpenChange={(open) => {
-            if (!open) setEditing(null)
+        <OpsPlanForm
+          plan={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null)
+            await plansQuery.refetch()
           }}
-          title={editing === "new" ? "Add tier" : `Edit ${editing.name}`}
-          description="Price is charged in cedis through Paystack on the interval you choose."
-          footer={
-            <>
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => setEditing(null)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" form="subscription-plan" disabled={saving}>
-                {saving ? "Saving…" : "Save tier"}
-              </Button>
-            </>
-          }
-        >
-          <Form
-            id="subscription-plan"
-            className="mt-5 space-y-4"
-            initialValues={{
-              name: editing === "new" ? "" : editing.name,
-              description: editing === "new" ? "" : (editing.description ?? ""),
-              price: editing === "new" ? "" : pesewasToCedis(editing.amount),
-              interval: editing === "new" ? "monthly" : editing.interval,
-              active: editing === "new" ? true : editing.active,
-            }}
-            validationSchema={planSchema}
-            onSubmit={async (values) => {
-              const amount = cedisToPesewas(values.price)
-              if (amount == null) return
-              const input = {
-                name: values.name.trim(),
-                description: values.description.trim() || null,
-                amount,
-                interval: values.interval,
-                active: values.active,
-              }
-              try {
-                setFormError(null)
-                if (editing === "new") {
-                  await createPlan({ variables: { input } })
-                } else {
-                  await updatePlan({ variables: { id: editing.id, input } })
-                }
-                setEditing(null)
-                await refetch()
-              } catch (mutationError) {
-                setFormError(
-                  mutationMessage(mutationError, "Could not save this tier.")
-                )
-              }
-            }}
-          >
-            {(formik) => (
-              <>
-                {formError && (
-                  <p className="text-sm text-destructive" role="alert">
-                    {formError}
-                  </p>
-                )}
-                <Field data-invalid={Boolean(fieldError(formik, "name"))}>
-                  <FieldLabel htmlFor="plan-name">Name</FieldLabel>
-                  <Input
-                    id="plan-name"
-                    name="name"
-                    value={formik.values.name}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                  />
-                  <FieldError>{fieldError(formik, "name")}</FieldError>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="plan-description">
-                    Description
-                  </FieldLabel>
-                  <Textarea
-                    id="plan-description"
-                    name="description"
-                    value={formik.values.description}
-                    onChange={formik.handleChange}
-                  />
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field data-invalid={Boolean(fieldError(formik, "price"))}>
-                    <FieldLabel htmlFor="plan-price">Price (GHS)</FieldLabel>
-                    <Input
-                      id="plan-price"
-                      name="price"
-                      inputMode="decimal"
-                      value={formik.values.price}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                    />
-                    <FieldError>{fieldError(formik, "price")}</FieldError>
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="plan-interval">Interval</FieldLabel>
-                    <Select
-                      value={formik.values.interval}
-                      onValueChange={(value) =>
-                        void formik.setFieldValue("interval", value)
-                      }
-                    >
-                      <SelectTrigger id="plan-interval" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="monthly">Monthly</SelectItem>
-                        <SelectItem value="quarterly">Quarterly</SelectItem>
-                        <SelectItem value="annually">Annually</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={formik.values.active}
-                    onCheckedChange={(active) =>
-                      void formik.setFieldValue("active", active)
-                    }
-                  />
-                  Available for restaurants to buy
-                </label>
-              </>
-            )}
-          </Form>
-        </OpsModal>
+        />
+      )}
+      {assigning && (
+        <OpsAssignPlan
+          onClose={() => setAssigning(false)}
+          onSaved={async () => {
+            setAssigning(false)
+            await restaurantsQuery.refetch()
+          }}
+        />
       )}
     </>
   )
 }
 
-export function AssignSubscription({
+function PlansTable({
   plans,
-  fixedPlanId,
-  onClose,
-  onSaved,
+  restaurantsOn,
+  onEdit,
+  onRefresh,
 }: {
-  plans: Array<Pick<Plan, "id" | "name" | "amount">>
-  fixedPlanId?: string
-  onClose: () => void
-  onSaved: () => Promise<void>
+  plans: OpsPlan[]
+  restaurantsOn: (planId: string) => number
+  onEdit?: (plan: OpsPlan) => void
+  onRefresh: () => Promise<unknown>
 }) {
-  const [search, setSearch] = useState("")
-  const [restaurantId, setRestaurantId] = useState("")
-  const [planId, setPlanId] = useState(fixedPlanId ?? plans[0]?.id)
-  const [status, setStatus] = useState("PENDING")
-  const [confirming, setConfirming] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
-  const {
-    data,
-    error: restaurantsError,
-    loading: restaurantsLoading,
-    refetch: refetchRestaurants,
-  } = useQuery<
-    { platformRestaurants: { items: PlatformRestaurant[] } },
-    { search: string | null; limit: number; offset: number }
-  >(RESTAURANTS_QUERY, {
-    variables: { search: search.trim() || null, limit: PAGE_SIZE, offset: 0 },
-    context: opsAuthContext(),
-  })
-  const [setSubscription, { loading }] = useMutation(SET_SUBSCRIPTION, {
-    context: opsAuthContext(),
-  })
-  const restaurants = data?.platformRestaurants.items ?? []
-
-  async function save() {
-    try {
-      setFormError(null)
-      await setSubscription({ variables: { restaurantId, planId, status } })
-      await onSaved()
-    } catch (mutationError) {
-      setFormError(
-        mutationMessage(mutationError, "Could not update this subscription.")
-      )
-      setConfirming(false)
-    }
-  }
-
+  const columns: DataTableColumn<OpsPlan>[] = [
+    {
+      id: "plan",
+      header: "Plan",
+      cell: (plan) => (
+        <>
+          <Link
+            to="/ops/subscriptions/$tierId"
+            params={{ tierId: plan.id }}
+            search={{ tab: "analytics" }}
+            className="font-medium hover:underline"
+          >
+            {plan.name}
+          </Link>
+          {plan.description && (
+            <span className="block text-xs text-muted-foreground">
+              {plan.description}
+            </span>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "price",
+      header: "Standard price",
+      cell: (plan) =>
+        plan.prices.map((row) => (
+          <span key={row.interval} className="block whitespace-nowrap">
+            {formatMoney(row.amount)} / {INTERVAL_UNIT[row.interval]}
+          </span>
+        )),
+    },
+    {
+      id: "restaurants",
+      header: "Restaurants",
+      cell: (plan) => restaurantsOn(plan.id),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (plan) => (
+        <span className="flex flex-wrap gap-1.5">
+          <Badge variant={plan.active ? "secondary" : "outline"}>
+            {plan.active ? "On sale" : "Hidden"}
+          </Badge>
+          {plan.isTrialPlan && <Badge variant="outline">Trial plan</Badge>}
+        </span>
+      ),
+    },
+  ]
+  if (onEdit)
+    columns.push({
+      id: "actions",
+      header: "",
+      className: "text-right",
+      cell: (plan) => (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Edit ${plan.name}`}
+          onClick={() => onEdit(plan)}
+        >
+          <PencilSimpleIcon />
+        </Button>
+      ),
+    })
   return (
-    <OpsModal
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-      title={confirming ? "Confirm subscription change" : "Assign plan"}
-      description={
-        confirming
-          ? status === "CANCELLED"
-            ? "This cancels the restaurant’s subscription. They will need to pay again to restore it."
-            : "Save this plan and status for the restaurant."
-          : "Pick a restaurant, a tier, and the status to store."
-      }
-      footer={
-        confirming ? (
-          <>
-            <Button variant="outline" onClick={() => setConfirming(false)}>
-              Back
-            </Button>
-            <Button
-              variant={status === "CANCELLED" ? "destructive" : "default"}
-              disabled={loading}
-              onClick={() => void save()}
-            >
-              {loading ? "Saving…" : "Confirm"}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!restaurantId || !planId}
-              onClick={() => setConfirming(true)}
-            >
-              Continue
-            </Button>
-          </>
-        )
-      }
-    >
-      {!confirming && (
-        <div className="mt-4 space-y-3">
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search restaurants"
-            aria-label="Search restaurants"
-          />
-          {restaurantsError && (
-            <ErrorState
-              title="Could not load restaurants."
-              onRetry={refetchRestaurants}
-            />
+    <DataTable
+      mobileFeedMode="window"
+      ariaLabel="Plans"
+      rows={plans}
+      columns={columns}
+      getRowId={(plan) => plan.id}
+      onRefresh={() => void onRefresh()}
+    />
+  )
+}
+
+function RestaurantsTable({
+  rows,
+  loading,
+  failed,
+  onRefresh,
+}: {
+  rows: OpsSubscription[]
+  loading: boolean
+  failed: boolean
+  onRefresh: () => Promise<unknown>
+}) {
+  const [show, setShow] = useUrlState("show")
+  const [search, setSearch] = useUrlState("subscriberSearch")
+  const paging = useTablePagination("subscribers", 20, [10, 20, 50])
+  const filter =
+    SUBSCRIPTION_FILTERS.find(({ value }) => value === show) ??
+    SUBSCRIPTION_FILTERS[0]
+  const now = Date.now()
+  const filtered = rows
+    .filter((row) => filter.matches(row, now))
+    .filter((row) =>
+      `${row.restaurantName} ${row.billingEmail ?? ""}`
+        .toLowerCase()
+        .includes((search ?? "").trim().toLowerCase())
+    )
+  const pageIndex = Math.min(
+    paging.pageIndex,
+    Math.max(0, Math.ceil(filtered.length / paging.pageSize) - 1)
+  )
+  if (loading) return <LoadingState label="restaurants" />
+  if (failed)
+    return <ErrorState title="Couldn’t load restaurants." onRetry={onRefresh} />
+  const columns: DataTableColumn<OpsSubscription>[] = [
+    {
+      id: "restaurant",
+      header: "Restaurant",
+      cell: (row) => (
+        <Link
+          to="/ops/restaurants/$restaurantId"
+          params={{ restaurantId: row.restaurantId }}
+          search={{ tab: "billing" }}
+          className="font-medium hover:underline"
+        >
+          {row.restaurantName}
+        </Link>
+      ),
+    },
+    { id: "plan", header: "Plan", cell: (row) => row.plan.name },
+    {
+      id: "price",
+      header: "Price",
+      cell: (row) => (
+        <>
+          {priceLabel(row.price)} / {INTERVAL_UNIT[row.interval]}
+          {row.customPrice && (
+            <span className="block text-xs text-muted-foreground">
+              Agreed: {row.customPrice.reason}
+            </span>
           )}
-          {restaurantsLoading && <LoadingState label="restaurants" />}
-          {!restaurantsLoading &&
-            !restaurantsError &&
-            restaurants.length === 0 && (
-              <EmptyState
-                title="No restaurants found."
-                description="Try a different search or provision a restaurant first."
-                action={
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setSearch("")}
-                  >
-                    Clear search
-                  </Button>
-                }
-              />
-            )}
-          <Select
-            value={restaurantId || null}
-            onValueChange={(value) => setRestaurantId(value ?? "")}
+        </>
+      ),
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (row) => (
+        <StatusBadge tone={STATUS_TONE[row.status]}>
+          {STATUS_LABEL[row.status]}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "next",
+      header: "Next payment",
+      cell: (row) =>
+        row.cancelAtPeriodEnd
+          ? `Ends ${formatDay(row.nextPaymentAt)}`
+          : formatDay(row.nextPaymentAt),
+    },
+    {
+      id: "pays",
+      header: "Pays by",
+      cell: (row) =>
+        !row.billedByOvaal ? "Old Paystack plan" : row.card ? "Card" : "Link",
+    },
+  ]
+  return (
+    <>
+      <div
+        role="group"
+        aria-label="Show"
+        className="flex flex-wrap gap-2 px-4 pt-4"
+      >
+        {SUBSCRIPTION_FILTERS.map((item) => (
+          <Button
+            key={item.value}
+            size="sm"
+            variant={item === filter ? "secondary" : "outline"}
+            aria-pressed={item === filter}
+            onClick={() => {
+              setShow(item.value === "all" ? null : item.value)
+              paging.resetPage()
+            }}
           >
-            <SelectTrigger aria-label="Restaurant" className="w-full">
-              <SelectValue placeholder="Choose restaurant" />
-            </SelectTrigger>
-            <SelectContent>
-              {restaurants.map((restaurant) => (
-                <SelectItem key={restaurant.id} value={restaurant.id}>
-                  {restaurant.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {fixedPlanId ? (
-            <p className="rounded-md bg-muted/40 px-3 py-2.5 text-sm font-medium">
-              {plans[0]?.name} · {formatMoney(plans[0]?.amount ?? 0)}
-            </p>
-          ) : (
-            <Select
-              value={planId || null}
-              onValueChange={(value) => setPlanId(value ?? "")}
-            >
-              <SelectTrigger aria-label="Plan" className="w-full">
-                <SelectValue placeholder="Choose plan" />
-              </SelectTrigger>
-              <SelectContent>
-                {plans.map((plan) => (
-                  <SelectItem key={plan.id} value={plan.id}>
-                    {plan.name} · {formatMoney(plan.amount)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Select
-            value={status}
-            onValueChange={(value) => setStatus(value ?? "PENDING")}
-          >
-            <SelectTrigger aria-label="Status" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ACTIVE">Active</SelectItem>
-              <SelectItem value="PENDING">Pending</SelectItem>
-              <SelectItem value="PAST_DUE">Past due</SelectItem>
-              <SelectItem value="CANCELLED">Cancelled</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      {formError && (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {formError}
-        </p>
-      )}
-    </OpsModal>
+            {item.label} ({rows.filter((row) => item.matches(row, now)).length})
+          </Button>
+        ))}
+      </div>
+      <DataTable
+        mobileFeedMode="window"
+        ariaLabel="Restaurants on plans"
+        rows={filtered.slice(
+          paging.windowStart(pageIndex),
+          (pageIndex + 1) * paging.pageSize
+        )}
+        columns={columns}
+        getRowId={(row) => row.id}
+        onRefresh={() => void onRefresh()}
+        search={{
+          value: search ?? "",
+          onChange: (value) => {
+            setSearch(value || null)
+            paging.resetPage()
+          },
+          placeholder: "Search restaurants",
+        }}
+        pagination={{ ...paging, pageIndex, totalCount: filtered.length }}
+        emptyState={
+          rows.length === 0
+            ? "No restaurants are on a plan yet."
+            : "No restaurants match."
+        }
+      />
+    </>
   )
 }

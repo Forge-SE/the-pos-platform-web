@@ -1,5 +1,5 @@
 import { gql } from "@apollo/client"
-import { useQuery } from "@apollo/client/react"
+import { useMutation, useQuery } from "@apollo/client/react"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import {
@@ -16,37 +16,42 @@ import type { DataTableColumn } from "@/components/ui/data-table"
 import { MetricCard } from "@/components/ui/metric-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { ShareBars } from "@/features/ops/ops-charts"
-import { AssignSubscription } from "@/features/ops/ops-subscriptions"
+import { OpsAssignPlan } from "@/features/ops/ops-assign-plan"
+import {
+  APPLY_PLAN_PRICE,
+  OPS_PLAN_FIELDS,
+  OPS_SUBSCRIPTION_FIELDS,
+  useOpsAdmin,
+} from "@/features/ops/ops-billing-model"
+import type { OpsPlan, OpsSubscription } from "@/features/ops/ops-billing-model"
+import { OpsModal } from "@/features/ops/ops-overlays"
+import { OpsPlanForm } from "@/features/ops/ops-plan-form"
 import { OpsHeader } from "@/features/ops/ops-shell"
 import { useOpsAuthError } from "@/features/ops/use-ops-auth-error"
-import { formatMoney } from "@/features/menu/model"
+import { formatMoney, mutationMessage } from "@/features/menu/model"
+import {
+  formatDay,
+  INTERVAL_UNIT,
+  STATUS_LABEL,
+  STATUS_TONE,
+} from "@/features/subscriptions/model"
 import { opsAuthContext } from "@/lib/ops-token"
 import { useTablePagination } from "@/lib/table-state"
 import { useUrlState } from "@/lib/url-state"
 
-export type TierTab = "analytics" | "renewals" | "restaurants"
+export type TierTab = "analytics" | "renewals" | "restaurants" | "changes"
 
-type Plan = {
-  id: string
-  name: string
-  description: string | null
-  amount: number
-  interval: string
-  active: boolean
-}
-type Subscription = {
-  id: string
-  restaurantId: string
-  restaurantName: string
-  status: string
-  billingEmail: string | null
-  lastPaidAt: string | null
-  nextPaymentAt: string | null
-}
 type Detail = {
-  plan: Plan
-  currentRestaurants: Subscription[]
-  pendingRenewals: Subscription[]
+  plan: OpsPlan
+  currentRestaurants: OpsSubscription[]
+  pendingRenewals: OpsSubscription[]
+  olderPriceCount: number
+  changes: Array<{
+    id: string
+    summary: string
+    changedByName: string | null
+    createdAt: string
+  }>
   paymentCount: number
   revenue: number
   byMonth: Array<{ month: string; paymentCount: number; revenue: number }>
@@ -62,31 +67,15 @@ type Detail = {
 const TIER_QUERY = gql`
   query PlatformSubscriptionTier($id: ID!) {
     platformSubscriptionTier(id: $id) {
-      plan {
+      plan { ${OPS_PLAN_FIELDS} }
+      currentRestaurants { ${OPS_SUBSCRIPTION_FIELDS} }
+      pendingRenewals { ${OPS_SUBSCRIPTION_FIELDS} }
+      olderPriceCount
+      changes {
         id
-        name
-        description
-        amount
-        interval
-        active
-      }
-      currentRestaurants {
-        id
-        restaurantId
-        restaurantName
-        status
-        billingEmail
-        lastPaidAt
-        nextPaymentAt
-      }
-      pendingRenewals {
-        id
-        restaurantId
-        restaurantName
-        status
-        billingEmail
-        lastPaidAt
-        nextPaymentAt
+        summary
+        changedByName
+        createdAt
       }
       paymentCount
       revenue
@@ -106,16 +95,6 @@ const TIER_QUERY = gql`
   }
 `
 
-function date(value: string | null) {
-  return value
-    ? new Date(value).toLocaleDateString("en-GH", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "—"
-}
-
 export function OpsSubscriptionTier({
   tierId,
   tab,
@@ -123,7 +102,14 @@ export function OpsSubscriptionTier({
   tierId: string
   tab: TierTab
 }) {
-  const [assigning, setAssigning] = useState(false)
+  const admin = useOpsAdmin()
+  const [dialog, setDialog] = useState<"assign" | "edit" | "prices" | null>(
+    null
+  )
+  const [priceError, setPriceError] = useState<string | null>(null)
+  const [applyPrice, { loading: applying }] = useMutation(APPLY_PLAN_PRICE, {
+    context: opsAuthContext(),
+  })
   const { data, loading, error, refetch } = useQuery<{
     platformSubscriptionTier: Detail
   }>(TIER_QUERY, {
@@ -148,20 +134,32 @@ export function OpsSubscriptionTier({
         </Button>
       </div>
       <OpsHeader
-        title={plan?.name ?? "Subscription tier"}
+        title={plan?.name ?? "Plan"}
         description={
           plan
-            ? `${formatMoney(plan.amount)} / ${plan.interval}${plan.description ? ` · ${plan.description}` : ""}`
-            : "Tier analytics and restaurant subscriptions"
+            ? plan.prices
+                .map(
+                  (row) =>
+                    `${formatMoney(row.amount)} / ${INTERVAL_UNIT[row.interval]}`
+                )
+                .join(" · ")
+            : "Who is on it and what it earns"
         }
       >
-        {plan && (
-          <Button onClick={() => setAssigning(true)}>Assign restaurant</Button>
+        {plan && admin && (
+          <>
+            <Button variant="outline" onClick={() => setDialog("edit")}>
+              Edit plan
+            </Button>
+            <Button onClick={() => setDialog("assign")}>
+              Assign restaurant
+            </Button>
+          </>
         )}
       </OpsHeader>
       <div className="mx-5 mb-8 flex min-w-0 flex-1 flex-col lg:mx-8">
         <nav
-          aria-label="Tier sections"
+          aria-label="Plan sections"
           className="mb-6 flex shrink-0 gap-6 overflow-x-auto border-b border-border/70"
         >
           {(
@@ -169,6 +167,7 @@ export function OpsSubscriptionTier({
               { value: "analytics", label: "Analytics" },
               { value: "renewals", label: "Pending renewals" },
               { value: "restaurants", label: "On this plan" },
+              { value: "changes", label: "Changes" },
             ] as const
           ).map((item) => (
             <Link
@@ -188,17 +187,41 @@ export function OpsSubscriptionTier({
         </nav>
         {error && (
           <ErrorState
-            title="Could not load this tier."
+            title="Could not load this plan."
             onRetry={() => void refetch()}
           />
         )}
         {loading && !data && (
           <p role="status" className="py-10 text-sm text-muted-foreground">
-            Loading tier…
+            Loading plan…
           </p>
         )}
         {detail && !error && (
           <>
+            {detail.olderPriceCount > 0 && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-card p-4 text-sm">
+                <p>
+                  {detail.olderPriceCount}{" "}
+                  {detail.olderPriceCount === 1
+                    ? "restaurant still pays"
+                    : "restaurants still pay"}{" "}
+                  an older standard price.
+                </p>
+                {admin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setPriceError(null)
+                      setDialog("prices")
+                    }}
+                  >
+                    Move to current price
+                  </Button>
+                )}
+              </div>
+            )}
+            {tab === "changes" && <PlanChanges rows={detail.changes} />}
             {tab === "analytics" && <TierAnalytics detail={detail} />}
             {tab === "renewals" && (
               <section className="flex min-h-[26rem] min-w-0 flex-1 flex-col">
@@ -209,7 +232,7 @@ export function OpsSubscriptionTier({
                 <TierRestaurantsTable
                   rows={detail.pendingRenewals}
                   id="tierRenewals"
-                  empty="No renewals are pending for this tier."
+                  empty="No renewals are pending for this plan."
                 />
               </section>
             )}
@@ -218,25 +241,97 @@ export function OpsSubscriptionTier({
                 <TierRestaurantsTable
                   rows={detail.currentRestaurants}
                   id="tierRestaurants"
-                  empty="No restaurants are currently on this tier."
+                  empty="No restaurants are currently on this plan."
                 />
               </section>
             )}
           </>
         )}
       </div>
-      {assigning && plan && (
-        <AssignSubscription
-          plans={[plan]}
-          fixedPlanId={plan.id}
-          onClose={() => setAssigning(false)}
+      {dialog === "assign" && plan && (
+        <OpsAssignPlan
+          planId={plan.id}
+          onClose={() => setDialog(null)}
           onSaved={async () => {
-            setAssigning(false)
+            setDialog(null)
             await refetch()
           }}
         />
       )}
+      {dialog === "edit" && plan && (
+        <OpsPlanForm
+          plan={plan}
+          onClose={() => setDialog(null)}
+          onSaved={async () => {
+            setDialog(null)
+            await refetch()
+          }}
+        />
+      )}
+      {dialog === "prices" && detail && (
+        <OpsModal
+          open
+          onOpenChange={(open) => {
+            if (!open) setDialog(null)
+          }}
+          title={`Move ${detail.olderPriceCount} ${detail.olderPriceCount === 1 ? "restaurant" : "restaurants"} to the current price?`}
+          description="They pay the new price from their next payment, and their owners are told by email. Restaurants with an agreed price keep it."
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setDialog(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={applying}
+                onClick={() => {
+                  applyPrice({ variables: { planId: tierId } })
+                    .then(() => {
+                      setDialog(null)
+                      return refetch()
+                    })
+                    .catch((failure: unknown) =>
+                      setPriceError(
+                        mutationMessage(failure, "Could not move them.")
+                      )
+                    )
+                }}
+              >
+                {applying ? "Moving…" : "Move to current price"}
+              </Button>
+            </>
+          }
+        >
+          {priceError && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {priceError}
+            </p>
+          )}
+        </OpsModal>
+      )}
     </div>
+  )
+}
+
+function PlanChanges({ rows }: { rows: Detail["changes"] }) {
+  if (rows.length === 0)
+    return (
+      <EmptyState
+        title="No changes yet."
+        description="Changes to this plan's prices and features appear here."
+        action={null}
+      />
+    )
+  return (
+    <ul className="divide-y divide-border/70 rounded-lg border border-border/70 bg-card px-4">
+      {rows.map((row) => (
+        <li key={row.id} className="py-3 text-sm">
+          {row.summary}
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {row.changedByName ?? "Ovaal"} · {formatDay(row.createdAt)}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -249,14 +344,14 @@ function TierAnalytics({ detail }: { detail: Detail }) {
         <Link
           to="/ops/restaurants/$restaurantId"
           params={{ restaurantId: row.restaurantId }}
-          search={{ tab: "general" }}
+          search={{ tab: "billing" }}
           className="font-medium hover:underline"
         >
           {row.restaurantName}
         </Link>
       ),
     },
-    { id: "paidAt", header: "Paid", cell: (row) => date(row.paidAt) },
+    { id: "paidAt", header: "Paid", cell: (row) => formatDay(row.paidAt) },
     {
       id: "amount",
       header: "Amount",
@@ -303,8 +398,8 @@ function TierAnalytics({ detail }: { detail: Detail }) {
         <section className="rounded-lg border border-border/70 bg-card p-5">
           <h2 className="text-sm font-semibold">Payments by month</h2>
           <EmptyState
-            title="No payments recorded for this tier."
-            description="Payment trends will appear after Paystack confirms a subscription charge."
+            title="No payments recorded for this plan."
+            description="Payment trends will appear once a payment goes through."
           />
         </section>
       )}
@@ -312,14 +407,14 @@ function TierAnalytics({ detail }: { detail: Detail }) {
         <h2 className="px-4 py-3 text-sm font-semibold">Recent payments</h2>
         <DataTable
           mobileFeedMode="window"
-          ariaLabel="Recent tier payments"
+          ariaLabel="Recent payments"
           rows={detail.recentPayments}
           columns={paymentColumns}
           getRowId={(row) => row.id}
           emptyState={
             <EmptyState
-              title="No payments recorded for this tier."
-              description="Payments will appear after Paystack confirms a subscription charge."
+              title="No payments recorded for this plan."
+              description="Payments will appear once a payment goes through."
             />
           }
         />
@@ -333,7 +428,7 @@ function TierRestaurantsTable({
   id,
   empty,
 }: {
-  rows: Subscription[]
+  rows: OpsSubscription[]
   id: string
   empty: string
 }) {
@@ -348,7 +443,7 @@ function TierRestaurantsTable({
     paging.pageIndex,
     Math.max(0, Math.ceil(filtered.length / paging.pageSize) - 1)
   )
-  const columns: DataTableColumn<Subscription>[] = [
+  const columns: DataTableColumn<OpsSubscription>[] = [
     {
       id: "restaurant",
       header: "Restaurant",
@@ -356,7 +451,7 @@ function TierRestaurantsTable({
         <Link
           to="/ops/restaurants/$restaurantId"
           params={{ restaurantId: row.restaurantId }}
-          search={{ tab: "general" }}
+          search={{ tab: "billing" }}
           className="font-medium hover:underline"
         >
           {row.restaurantName}
@@ -367,35 +462,27 @@ function TierRestaurantsTable({
       id: "status",
       header: "Status",
       cell: (row) => (
-        <StatusBadge
-          tone={
-            row.status === "ACTIVE"
-              ? "success"
-              : row.status === "PAST_DUE"
-                ? "warning"
-                : "neutral"
-          }
-        >
-          {row.status.replaceAll("_", " ").toLowerCase()}
+        <StatusBadge tone={STATUS_TONE[row.status]}>
+          {STATUS_LABEL[row.status]}
         </StatusBadge>
       ),
     },
     {
       id: "lastPaid",
       header: "Last paid",
-      cell: (row) => date(row.lastPaidAt),
+      cell: (row) => formatDay(row.lastPaidAt),
     },
     {
       id: "nextDue",
       header: "Next due",
-      cell: (row) => date(row.nextPaymentAt),
+      cell: (row) => formatDay(row.nextPaymentAt),
     },
   ]
   return (
     <DataTable
       mobileFeedMode="window"
       ariaLabel={
-        id === "tierRenewals" ? "Pending renewals" : "Restaurants on tier"
+        id === "tierRenewals" ? "Pending renewals" : "Restaurants on this plan"
       }
       rows={filtered.slice(
         paging.windowStart(pageIndex),
