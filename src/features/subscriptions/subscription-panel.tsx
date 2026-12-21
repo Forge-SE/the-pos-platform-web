@@ -288,7 +288,7 @@ export function SubscriptionPanel({
                           checked={selected}
                           onChange={formik.handleChange}
                           onBlur={formik.handleBlur}
-                          className="mt-1 size-4 accent-secondary"
+                          className="mt-1 size-4 accent-primary"
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-medium">

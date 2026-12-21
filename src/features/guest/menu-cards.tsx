@@ -70,7 +70,7 @@ function QuickAdd({
         onClick()
       }}
       className={cn(
-        "grid size-8 place-items-center rounded-full bg-white text-neutral-900 shadow-md ring-1 ring-black/5 transition active:scale-90",
+        "grid size-10 place-items-center rounded-full bg-white text-neutral-900 shadow-md ring-1 ring-black/5 transition active:scale-90",
         className
       )}
     >

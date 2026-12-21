@@ -193,6 +193,17 @@ function loginSchema(step: Step) {
   return Yup.object({})
 }
 
+type HomePath = "/overview" | "/orders"
+
+/**
+ * Where each role starts. Cashiers and kitchen staff work from the counter
+ * or the kitchen display, which is their first tab; Overview is not in
+ * their navigation.
+ */
+function homePathFor(role: Role | undefined): HomePath {
+  return role === "CASHIER" || role === "KITCHEN" ? "/orders" : "/overview"
+}
+
 const roleLabels: Record<Role, string> = {
   CASHIER: "Cashier",
   KITCHEN: "Kitchen",
@@ -221,7 +232,7 @@ export function Login() {
   }, [])
   const formikRef = useRef<FormikProps<typeof loginValues> | null>(null)
   const [signedInUser, setSignedInUser] = useState<AuthUser | null>(null)
-  const [nextPath, setNextPath] = useState<"/overview" | "/onboarding">(
+  const [nextPath, setNextPath] = useState<HomePath | "/onboarding">(
     "/overview"
   )
 
@@ -271,7 +282,7 @@ export function Login() {
         tokens: payload,
       }).catch(() => undefined)
     }
-    let destination: "/overview" | "/onboarding" = "/overview"
+    let destination: HomePath | "/onboarding" = homePathFor(payload.user.role)
     if (payload.user.role === "OWNER") {
       const result = await loadOnboarding()
       if (result.data?.ownerOnboardingRequired) destination = "/onboarding"
@@ -428,8 +439,9 @@ export function Login() {
     const result = await signInOffline(profile.id, pin)
     if (result.ok) {
       setAuthSession(result.tokens)
-      const restaurantId = getAccessTokenProfile()?.restaurantId ?? ""
-      setNextPath("/overview")
+      const tokenProfile = getAccessTokenProfile()
+      const restaurantId = tokenProfile?.restaurantId ?? ""
+      setNextPath(homePathFor(tokenProfile?.role))
       setSignedInUser({
         id: profile.id,
         restaurantId,
@@ -545,7 +557,11 @@ export function Login() {
             <SignedIn
               user={signedInUser}
               continueLabel={
-                nextPath === "/onboarding" ? "Continue setup" : "Go to overview"
+                nextPath === "/onboarding"
+                  ? "Continue setup"
+                  : nextPath === "/orders"
+                    ? "Start working"
+                    : "Go to overview"
               }
               onContinue={() => navigate({ to: nextPath, replace: true })}
               onReset={resetLogin}

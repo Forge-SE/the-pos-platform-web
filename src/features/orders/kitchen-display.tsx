@@ -220,7 +220,9 @@ function elapsedLabel(createdAt: string, now: number) {
   if (minutes < 1) return "Just now"
   if (minutes < 60) return `${minutes}m ago`
   const hours = Math.floor(minutes / 60)
-  return `${hours}h ${minutes % 60}m ago`
+  if (hours < 24) return `${hours}h ${minutes % 60}m ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h ago`
 }
 
 function errorCode(error: unknown) {
@@ -942,7 +944,7 @@ function OrderCard({
               )}
               {item.notes && (
                 <p className="mt-1.5 pl-5 text-xs leading-4 font-medium text-red-600 dark:text-red-400">
-                  No / note: {item.notes}
+                  Note: {item.notes}
                 </p>
               )}
             </div>

@@ -126,7 +126,7 @@ export function QrOrderingSettings({
       />
       <SettingsBody>
         {settingsQuery.loading && !settings ? (
-          <LoadingState label="Loading QR ordering" />
+          <LoadingState label="QR ordering" />
         ) : settingsQuery.error || !settings ? (
           <ErrorState
             title="Could not load QR ordering settings"
@@ -226,7 +226,7 @@ export function QrOrderingSettings({
           </div>
           <AddOrderPoint />
           {pointsQuery.loading && !pointsQuery.data ? (
-            <LoadingState label="Loading QR codes" />
+            <LoadingState label="QR codes" />
           ) : pointsQuery.error ? (
             <ErrorState
               title="Could not load QR codes"

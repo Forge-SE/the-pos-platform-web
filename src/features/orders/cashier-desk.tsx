@@ -441,7 +441,9 @@ export function CashierDesk({
       ]
     })
     setCustomizing(null)
-    setBagOpen(true)
+    // Keep the menu in view so the next item is one tap away; the Bag
+    // button's count updates, and the cashier opens the bag to pay.
+    toast({ title: `${item.name} added`, status: "success" })
   }
 
   function setQuantity(key: string, quantity: number) {
@@ -678,7 +680,9 @@ export function CashierDesk({
                 | undefined
             )?.recordPayment?.receiptDeliveryStatus === "FAILED"
               ? `Payment saved: ${formatMoney(order.total)}. Receipt delivery needs a retry; open the digital receipt to print.`
-              : `Total ${formatMoney(order.total)}. Receipt ready to print.`,
+              : tendered > order.total
+                ? `Total ${formatMoney(order.total)}. Change due ${formatMoney(tendered - order.total)}.`
+                : `Total ${formatMoney(order.total)}. Receipt ready to print.`,
           status: "success",
         })
         setReceiptOrderId(order.id)
@@ -957,15 +961,36 @@ export function CashierDesk({
                         </p>
                         <Button
                           className="h-11 w-full px-5"
-                          onClick={() => setCustomizing(item)}
-                          {...uiAction("menu_item_opened")}
+                          onClick={() =>
+                            // Nothing to choose: add it straight away.
+                            item.modifierGroups.length === 0
+                              ? addLine(item, [], "")
+                              : setCustomizing(item)
+                          }
+                          {...uiAction(
+                            item.modifierGroups.length === 0
+                              ? "item_added_to_order"
+                              : "menu_item_opened"
+                          )}
                         >
                           <PlusIcon
                             aria-hidden="true"
                             data-icon="inline-start"
                           />
-                          Add to order
+                          {item.modifierGroups.length === 0
+                            ? "Add to order"
+                            : "Choose options"}
                         </Button>
+                        {item.modifierGroups.length === 0 && (
+                          <Button
+                            variant="ghost"
+                            className="-mt-1 h-11 w-full text-sm"
+                            onClick={() => setCustomizing(item)}
+                            {...uiAction("menu_item_opened")}
+                          >
+                            Add with a kitchen note
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </li>
@@ -996,6 +1021,7 @@ export function CashierDesk({
           tip={Math.max(tip, 0)}
           subtotal={subtotal}
           due={due}
+          pricingPending={online && lines.length > 0 && !estimate}
           discount={estimate?.discount ?? 0}
           taxAmount={estimate?.taxAmount ?? 0}
           taxLines={estimate?.taxLines ?? []}
@@ -1324,6 +1350,8 @@ function BagDrawer(props: {
   tip: number
   subtotal: number
   due: number
+  /** Taxes and discounts are still being worked out; `due` is only the subtotal. */
+  pricingPending: boolean
   discount: number
   taxAmount: number
   taxLines: Array<{ name: string; amount: number; inclusive: boolean }>
@@ -1373,7 +1401,13 @@ function BagDrawer(props: {
               <Dialog.Description className="text-xs text-muted-foreground">
                 {props.lines.length === 0
                   ? "Nothing here yet."
-                  : `${props.lines.reduce((sum, line) => sum + line.quantity, 0)} items ready`}
+                  : (() => {
+                      const count = props.lines.reduce(
+                        (sum, line) => sum + line.quantity,
+                        0
+                      )
+                      return `${count} ${count === 1 ? "item" : "items"} ready`
+                    })()}
               </Dialog.Description>
             </div>
             <div className="flex items-center gap-2">
@@ -1765,7 +1799,11 @@ function BagDrawer(props: {
               ))}
               <div className="flex justify-between pt-1 text-base font-semibold">
                 <dt>Total due</dt>
-                <dd className="tabular-nums">{formatMoney(props.due)}</dd>
+                <dd className="tabular-nums" aria-live="polite">
+                  {props.pricingPending
+                    ? "Calculating…"
+                    : formatMoney(props.due)}
+                </dd>
               </div>
             </dl>
             {props.error && (

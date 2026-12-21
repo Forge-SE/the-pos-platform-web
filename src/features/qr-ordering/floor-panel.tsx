@@ -151,7 +151,7 @@ export function FloorPanel() {
             )}
           </h2>
           {requests.loading && !requests.data ? (
-            <LoadingState label="Loading requests" />
+            <LoadingState label="requests" />
           ) : requests.error ? (
             <ErrorState
               title="Could not load requests"
@@ -178,7 +178,7 @@ export function FloorPanel() {
             Open tabs
           </h2>
           {sessions.loading && !sessions.data ? (
-            <LoadingState label="Loading open tabs" />
+            <LoadingState label="open tabs" />
           ) : sessions.error ? (
             <ErrorState
               title="Could not load open tabs"
