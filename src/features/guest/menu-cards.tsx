@@ -80,8 +80,9 @@ function QuickAdd({
 }
 
 /**
- * Every available item gets a "+". Items with options open their sheet from
- * it; before, they had no "+" and looked as if they couldn't be added.
+ * Every available item gets a "+" while the guest can order. Items with
+ * options open their sheet from it; before, they had no "+" and looked as if
+ * they couldn't be added.
  */
 function plusLabel(name: string, quickAdd: (() => void) | null) {
   return quickAdd ? name : `${name}, choose options`
@@ -93,6 +94,7 @@ export function FeaturedCard({
   badge,
   currency,
   onOpen,
+  canOrder,
   onQuickAdd,
 }: {
   item: GuestMenuItem
@@ -100,6 +102,7 @@ export function FeaturedCard({
   badge: ItemBadge
   currency: string
   onOpen: () => void
+  canOrder: boolean
   onQuickAdd: (() => void) | null
 }) {
   return (
@@ -138,7 +141,7 @@ export function FeaturedCard({
             </span>
           )}
         </div>
-        {item.available ? (
+        {canOrder && item.available ? (
           <QuickAdd
             label={plusLabel(item.name, onQuickAdd)}
             onClick={onQuickAdd ?? onOpen}
@@ -219,12 +222,14 @@ export function ItemRow({
   currency,
   badge,
   onOpen,
+  canOrder,
   onQuickAdd,
 }: {
   item: GuestMenuItem
   currency: string
   badge: ItemBadge
   onOpen: () => void
+  canOrder: boolean
   onQuickAdd: (() => void) | null
 }) {
   return (
@@ -266,14 +271,14 @@ export function ItemRow({
             loading="lazy"
             className="size-full object-cover"
           />
-          {item.available ? (
+          {canOrder && item.available ? (
             <QuickAdd
               label={plusLabel(item.name, onQuickAdd)}
               onClick={onQuickAdd ?? onOpen}
             />
           ) : null}
         </div>
-      ) : item.available ? (
+      ) : canOrder && item.available ? (
         <QuickAdd
           label={plusLabel(item.name, onQuickAdd)}
           onClick={onQuickAdd ?? onOpen}

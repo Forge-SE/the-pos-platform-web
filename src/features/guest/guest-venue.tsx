@@ -378,6 +378,7 @@ export function GuestVenueScreen({
                   badge={badgeFor(item, reorderNames)}
                   currency={currency}
                   onOpen={() => setOpenItem(item)}
+                  canOrder={canOrder}
                   onQuickAdd={
                     canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
                   }
@@ -448,6 +449,7 @@ export function GuestVenueScreen({
                   currency={currency}
                   badge={badgeFor(item, reorderNames)}
                   onOpen={() => setOpenItem(item)}
+                  canOrder={canOrder}
                   onQuickAdd={
                     canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
                   }
