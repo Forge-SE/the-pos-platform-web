@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { Mock } from "vitest"
 import {
   cleanup,
   fireEvent,
@@ -17,11 +18,13 @@ import { fill } from "./model"
 import type { Plan, Subscription } from "./model"
 import { SubscriptionPanel } from "./subscription-panel"
 
-const state = vi.hoisted(() => ({
-  data: {},
-  mutate: vi.fn(),
-  profile: { role: "OWNER" },
-}))
+const state = vi.hoisted(
+  (): {
+    data: Record<string, unknown>
+    mutate: Mock<(...args: unknown[]) => unknown>
+    profile: unknown
+  } => ({ data: {}, mutate: vi.fn(), profile: null })
+)
 vi.mock("@apollo/client/react", () => {
   const nameOf = (document: {
     definitions: Array<{ name?: { value: string } }>
