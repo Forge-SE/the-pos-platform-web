@@ -32,6 +32,8 @@ export function MobileOverview({
   name,
   metrics,
   orders,
+  ageFilter,
+  stale = false,
   loading,
   metricsBusy = loading,
   error,
@@ -47,6 +49,8 @@ export function MobileOverview({
   name: string
   metrics: MobileMetric[]
   orders: ActiveOrder[]
+  ageFilter?: ReactNode
+  stale?: boolean
   loading: boolean
   metricsBusy?: boolean
   error: boolean
@@ -106,10 +110,11 @@ export function MobileOverview({
           </h2>
           {!loading && !error && (
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs tabular-nums">
-              {orders.length} {t("live")}
+              {orders.length} {t(stale ? "stale" : "live")}
             </span>
           )}
         </div>
+        {!loading && !error && ageFilter}
         <label className="relative mt-3 block">
           <span className="sr-only">{t("Search orders")}</span>
           <MagnifyingGlassIcon

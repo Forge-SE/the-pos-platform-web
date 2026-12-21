@@ -1,4 +1,6 @@
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { OrderAgeFilter, useShowStale } from "./order-age-filter"
+import { splitByAge } from "./order-age"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
@@ -422,11 +424,15 @@ export function KitchenDisplay({
     }
   }, [subscribeToMore])
 
+  const { live, stale } = useMemo(
+    () => splitByAge((data?.activeOrders ?? []).filter(isActiveOrder), now),
+    [data?.activeOrders, now]
+  )
+  const { showStale, setShowStale } = useShowStale(stale.length)
   const orders = useMemo(() => {
     const query = search.trim().toLowerCase()
     return (
-      (data?.activeOrders ?? [])
-        .filter(isActiveOrder)
+      (showStale ? stale : live)
         .filter(
           (order) =>
             !query ||
@@ -445,7 +451,7 @@ export function KitchenDisplay({
               new Date(second.createdAt).getTime()
         )
     )
-  }, [data?.activeOrders, search])
+  }, [live, search, showStale, stale])
 
   const counts = useMemo(
     () =>
@@ -597,6 +603,16 @@ export function KitchenDisplay({
           </ViewButton>
         </div>
       </div>
+
+      {!error && (
+        <OrderAgeFilter
+          className="mt-4"
+          liveCount={live.length}
+          staleCount={stale.length}
+          showStale={showStale}
+          onChange={setShowStale}
+        />
+      )}
 
       {!readOnly && !canAdvance && !loading && !error && (
         <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">

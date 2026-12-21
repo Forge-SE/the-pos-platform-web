@@ -430,6 +430,12 @@ const french: Record<string, string> = {
   Tip: "Pourboire",
   Note: "Note",
   live: "en cours",
+  stale: "anciennes",
+  Live: "En cours",
+  Stale: "Anciennes",
+  "Order age": "Ancienneté des commandes",
+  "Not updated for over 24 hours. Complete or void these orders; a shift can't close while its orders are still active.":
+    "Sans mise à jour depuis plus de 24 heures. Terminez ou annulez ces commandes ; un service ne peut pas être clôturé tant que ses commandes sont actives.",
   "Sales by payment method": "Ventes par moyen de paiement",
   "How today's settled sales were collected.":
     "Répartition des ventes encaissées aujourd’hui.",
