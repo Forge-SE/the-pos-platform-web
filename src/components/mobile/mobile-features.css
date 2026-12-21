@@ -257,6 +257,13 @@
     flex: 0 0 92%;
     scroll-snap-align: start;
   }
+  /* Tablets have room for two stages side by side, so the board doesn't
+     need a full-width swipe per stage. */
+  @media (min-width: 40rem) {
+    .mobile-kitchen-board > section {
+      flex-basis: calc(50% - 0.5rem);
+    }
+  }
   .mobile-chart-scroll {
     overflow-x: auto;
     overscroll-behavior-x: contain;

@@ -111,10 +111,13 @@ export function StaffManagement() {
             )}
           </p>
         </header>
-        <Button onClick={() => setNewStaffParam("1")}>
-          <PlusIcon data-icon="inline-start" />
-          {t("Add new staff")}
-        </Button>
+        {/* The empty state carries the only add button until there is a list. */}
+        {!(!error && !loading && staffList.length === 0) && (
+          <Button onClick={() => setNewStaffParam("1")}>
+            <PlusIcon data-icon="inline-start" />
+            {t("Add new staff")}
+          </Button>
+        )}
       </div>
 
       <section className="content-region mt-8 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">

@@ -724,7 +724,6 @@ function BoardView({
   onAdvance: (order: KitchenOrder) => void
 }) {
   const boardRef = useRef<HTMLElement>(null)
-  const { t } = useLanguage()
   const [mobileStage, setMobileStage] = useState<string>("NEW")
   const moveStage = (status: string) => {
     setMobileStage(status)
@@ -750,7 +749,14 @@ function BoardView({
           onChange={moveStage}
           items={columns.map((column) => ({
             id: column.status,
-            label: `${t(column.status === "NEW" ? "New" : column.status === "PREPARING" ? "Preparing" : "Ready")} (${counts[column.status]})`,
+            // A badge, not "(7)": the brand font draws "(7)" as a tiny glyph.
+            label:
+              column.status === "NEW"
+                ? "New"
+                : column.status === "PREPARING"
+                  ? "Preparing"
+                  : "Ready",
+            count: counts[column.status],
           }))}
         />
       </div>
