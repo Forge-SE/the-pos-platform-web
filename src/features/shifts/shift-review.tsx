@@ -165,6 +165,8 @@ export function ShiftReview() {
   const list = useQuery<{ shifts: ShiftListItem[] }>(SHIFTS_QUERY, {
     variables: { from, to },
   })
+  // Spin only on the first load; a refresh keeps the cached list on screen.
+  const listFirstLoad = list.loading && !list.data
   const report = useQuery<{ shiftReport: ShiftReport }>(SHIFT_REPORT_QUERY, {
     variables: { id: shiftParam ?? "" },
     skip: !shiftParam,
@@ -256,7 +258,8 @@ export function ShiftReview() {
             <DateRangePicker value={range} onChange={handleRangeChange} />
           }
           onRefresh={() => void list.refetch()}
-          isLoading={list.loading}
+          isLoading={listFirstLoad}
+          isFetching={list.loading && Boolean(list.data)}
           pagination={{ ...shiftPaging, totalCount: filteredShifts.length }}
         >
           <thead className="border-b border-border/70 bg-muted/40 text-xs tracking-[0.06em] text-muted-foreground uppercase">
@@ -273,7 +276,7 @@ export function ShiftReview() {
             </tr>
           </thead>
           <tbody>
-            {!list.loading &&
+            {!listFirstLoad &&
               !list.error &&
               visibleShifts.length === 0 &&
               rows.length > 0 && (
@@ -296,7 +299,7 @@ export function ShiftReview() {
                 </td>
               </tr>
             )}
-            {!list.loading && !list.error && rows.length === 0 && (
+            {!listFirstLoad && !list.error && rows.length === 0 && (
               <tr>
                 <td colSpan={5}>
                   <EmptyState

@@ -346,7 +346,7 @@ export function RestaurantBranding({
                 </SettingRow>
                 <SettingRow
                   title="Currency and timezone"
-                  description="Prices are stored in pesewas and dated in the restaurant timezone."
+                  description="Prices are shown in this currency, and sales are dated in this timezone."
                 >
                   <span className="text-sm font-medium">
                     {restaurant
