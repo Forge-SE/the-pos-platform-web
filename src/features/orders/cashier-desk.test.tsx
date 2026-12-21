@@ -38,6 +38,12 @@ vi.mock("@apollo/client/react", () => {
   }
   const queries: Record<string, unknown> = {
     CounterMenu: menu,
+    FloorTables: {
+      floorTables: [
+        { id: "t10", label: "Table 10", area: null, visit: null },
+        { id: "t2", label: "Table 2", area: "Patio", visit: { id: "v" } },
+      ],
+    },
     CounterPricingEstimate: {
       pricingEstimate: {
         subtotal: 2500,
@@ -140,4 +146,35 @@ it("clears the amount received before the next sale", async () => {
 
   await openBagWithGizzard()
   expect(received().value).toBe("")
+})
+
+it("puts a dine-in order on the chosen table, for that sale only", async () => {
+  render(<CashierDesk />)
+  await openBagWithGizzard()
+  expect(screen.queryByRole("combobox", { name: /^Table/ })).toBeNull()
+  fireEvent.click(screen.getByRole("radio", { name: /^dine.in/i }))
+  fireEvent.click(screen.getByRole("combobox", { name: "Table (optional)" }))
+  const choice = await screen.findByRole("option", {
+    name: "Table 2 · Patio (in use)",
+  })
+  fireEvent.pointerDown(choice, { pointerType: "mouse", button: 0 })
+  fireEvent.click(choice, { detail: 1 })
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(
+      calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
+    ).toMatchObject({ diningType: "DINE_IN", tableId: "t2" })
+  )
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Place order/ })).toBeNull()
+  )
+
+  calls.mutations = []
+  await openBagWithGizzard()
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(
+      calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
+    ).not.toHaveProperty("tableId")
+  )
 })
