@@ -210,9 +210,21 @@ export function FloorEditor({
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {t("Drag tables into place. Pull the corner to resize.")}
-        </p>
+        {/* One line for both, so a warning never moves the grid mid-drag. */}
+        {clashing.size > 0 ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t("Some tables overlap. Move them apart to save:")}{" "}
+            {sortTables(draft.filter((table) => clashing.has(table.id)))
+              .map((table) =>
+                table.area ? `${table.label} (${table.area})` : table.label
+              )
+              .join(", ")}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("Drag tables into place. Pull the corner to resize.")}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {leaving ? (
             <>
@@ -242,16 +254,6 @@ export function FloorEditor({
           )}
         </div>
       </div>
-      {clashing.size > 0 && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {t("Some tables overlap. Move them apart to save:")}{" "}
-          {sortTables(draft.filter((table) => clashing.has(table.id)))
-            .map((table) =>
-              table.area ? `${table.label} (${table.area})` : table.label
-            )
-            .join(", ")}
-        </p>
-      )}
       {areas.length > 1 && (
         <div className="mt-3">
           <MobileTabs
@@ -262,6 +264,30 @@ export function FloorEditor({
           />
         </div>
       )}
+      <section
+        aria-label={t("Tables to place")}
+        className="mt-3 flex flex-wrap items-center gap-2 text-sm"
+      >
+        {tray.length === 0 ? (
+          <p className="text-muted-foreground">
+            {t("Every table in this area is on the floor.")}
+          </p>
+        ) : (
+          <>
+            <h2 className="font-semibold">{t("Tables to place")}</h2>
+            {tray.map((table) => (
+              <Button
+                key={table.id}
+                variant="outline"
+                onClick={() => placeOnFloor(table)}
+              >
+                <PlusIcon />
+                {table.label}
+              </Button>
+            ))}
+          </>
+        )}
+      </section>
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="content-region overflow-x-auto rounded-md p-3">
           <div
@@ -341,27 +367,6 @@ export function FloorEditor({
               )}
             </p>
           )}
-          <section aria-label={t("Tables to place")}>
-            <h2 className="text-sm font-semibold">{t("Tables to place")}</h2>
-            {tray.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("Every table in this area is on the floor.")}
-              </p>
-            ) : (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {tray.map((table) => (
-                  <Button
-                    key={table.id}
-                    variant="outline"
-                    onClick={() => placeOnFloor(table)}
-                  >
-                    <PlusIcon />
-                    {table.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </section>
         </div>
       </div>
     </div>

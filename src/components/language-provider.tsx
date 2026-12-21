@@ -610,7 +610,6 @@ const french: Record<string, string> = {
   "to pay": "à payer",
   Waiter: "Serveur",
   Bill: "Addition",
-  "Food ready": "Plat prêt",
   Cooking: "En cuisine",
   Free: "Libre",
   "QR ordering is off": "Commande QR désactivée",

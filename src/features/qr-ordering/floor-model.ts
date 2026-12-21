@@ -3,8 +3,8 @@ import type { FloorPlacement, FloorTable, ServiceRequest } from "./operations"
 /** Each area's floor, in grid squares. The API checks the same limits. */
 export const FLOOR_GRID = { columns: 24, rows: 16, minSize: 2, maxSize: 8 }
 
-/** Smallest a grid square is drawn, so a two-square table is easy to tap. */
-export const MIN_SQUARE = 30
+/** Smallest a grid square is drawn: a two-square table is still 48px to tap. */
+export const MIN_SQUARE = 24
 
 const DEFAULT_SIZE = 3
 

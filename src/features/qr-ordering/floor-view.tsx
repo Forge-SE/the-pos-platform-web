@@ -37,7 +37,7 @@ const STATE: Record<
   BILL: { label: "Bill", icon: ReceiptIcon, tone: REQUEST_TONE },
   CASH: { label: "Cash", icon: HandCoinsIcon, tone: REQUEST_TONE },
   READY: {
-    label: "Food ready",
+    label: "Ready",
     icon: CallBellIcon,
     tone: "border-sky-500/60 bg-sky-500/15 text-sky-800 dark:text-sky-200",
   },
@@ -229,14 +229,17 @@ function TableButton({
         .filter(Boolean)
         .join(", ")}
       style={style}
-      className={`flex flex-col items-center justify-center overflow-hidden border-2 px-1 text-center leading-tight transition-[background-color,border-color,color] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${unanswered ? UNANSWERED : tone} ${className}`}
+      className={`flex flex-col items-center justify-center overflow-hidden border-2 px-0.5 text-center leading-tight transition-[background-color,border-color,color] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${unanswered ? UNANSWERED : tone} ${className}`}
     >
       <span className="max-w-full truncate text-xs font-semibold sm:text-sm">
         {table.label}
       </span>
-      <span className="flex max-w-full items-center gap-1 text-[0.6875rem] font-medium">
+      <span className="flex max-w-full items-center gap-0.5 text-[0.6875rem] font-medium sm:gap-1">
         {StateIcon && (
-          <StateIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          <StateIcon
+            aria-hidden="true"
+            className="size-3 shrink-0 sm:size-3.5"
+          />
         )}
         <span className="truncate">{t(label)}</span>
       </span>
