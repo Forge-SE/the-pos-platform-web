@@ -1,4 +1,5 @@
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { highlightedStage, isStageVisible } from "./kitchen-stages"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
@@ -727,8 +728,15 @@ function BoardView({
 }) {
   const boardRef = useRef<HTMLElement>(null)
   const [mobileStage, setMobileStage] = useState<string>("NEW")
+  // The stage a tap is scrolling to, so columns passed on the way don't take
+  // the highlight. Cleared on arrival, or when the user scrolls instead.
+  const tappedStage = useRef<string | null>(null)
+  const stopFollowingTap = () => {
+    tappedStage.current = null
+  }
   const moveStage = (status: string) => {
     setMobileStage(status)
+    tappedStage.current = status
     const board = boardRef.current
     const index = columns.findIndex((column) => column.status === status)
     const target = board?.children[index] as HTMLElement | undefined
@@ -766,26 +774,28 @@ function BoardView({
         ref={boardRef}
         onScroll={(event) => {
           const board = event.currentTarget
-          const first = board.firstElementChild as HTMLElement | null
-          if (!first) return
-          const nearest = Array.from(board.children).reduce(
-            (best, child, index) =>
-              Math.abs(
-                (child as HTMLElement).offsetLeft -
-                  first.offsetLeft -
-                  board.scrollLeft
-              ) <
-              Math.abs(
-                (board.children[best] as HTMLElement).offsetLeft -
-                  first.offsetLeft -
-                  board.scrollLeft
-              )
-                ? index
-                : best,
-            0
+          const stages = Array.from(board.children) as HTMLElement[]
+          if (!stages.length) return
+          const start = stages[0].offsetLeft
+          const boxes = stages.map((stage) => ({
+            left: stage.offsetLeft - start,
+            width: stage.offsetWidth,
+          }))
+          const view = { left: board.scrollLeft, width: board.clientWidth }
+          const indexOf = (status: string) =>
+            columns.findIndex((column) => column.status === status)
+          if (tappedStage.current) {
+            if (isStageVisible(boxes[indexOf(tappedStage.current)], view))
+              tappedStage.current = null
+            return
+          }
+          setMobileStage(
+            (current) =>
+              columns[highlightedStage(boxes, view, indexOf(current))].status
           )
-          setMobileStage(columns[nearest].status)
         }}
+        onPointerDown={stopFollowingTap}
+        onWheel={stopFollowingTap}
         aria-label="Kitchen order board"
         tabIndex={0}
         className="mobile-kitchen-board mt-6 grid flex-1 gap-4 xl:grid-cols-3"
