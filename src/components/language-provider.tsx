@@ -642,6 +642,12 @@ const french: Record<string, string> = {
   "Take off the floor": "Retirer du plan",
   smaller: "réduire",
   bigger: "agrandir",
+  "Table (optional)": "Table (facultatif)",
+  "No table": "Aucune table",
+  "in use": "occupée",
+  "Choose the table again": "Choisissez à nouveau la table",
+  "Offline: the order keeps the table's name, but the table won't show as in use.":
+    "Hors ligne : la commande garde le nom de la table, mais la table ne s’affichera pas comme occupée.",
 }
 
 function readLanguage(): Language {

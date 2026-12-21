@@ -33,6 +33,8 @@ import { toast } from "@/components/ui/toaster"
 import { CategoryCard } from "@/features/menu/category-card"
 import { diningLabel } from "@/features/orders/labels"
 import type { DiningType } from "@/features/orders/labels"
+import { FLOOR_TABLES } from "@/features/qr-ordering/operations"
+import { TablePicker } from "./table-picker"
 import {
   cedisToPesewas,
   formatMoney,
@@ -284,6 +286,9 @@ export function CashierDesk({
   const [bagOpen, setBagOpen] = useState(false)
   const [lines, setLines] = useState<BagLine[]>([])
   const [diningType, setDiningType] = useState<DiningType>("TAKEAWAY")
+  const [tableId, setTableId] = useState<string | null>(null)
+  // Loaded up front so tables can still be chosen if the till goes offline.
+  useQuery(FLOOR_TABLES)
   const [tipChoice, setTipChoice] = useState("none")
   const [customTip, setCustomTip] = useState("")
   const [customerName, setCustomerName] = useState("")
@@ -468,6 +473,7 @@ export function CashierDesk({
   /** Nothing from one customer's sale may carry over to the next. */
   function startNextSale() {
     setLines([])
+    setTableId(null)
     setCustomerName("")
     setContactPhone("")
     setSmsConsent(false)
@@ -553,6 +559,8 @@ export function CashierDesk({
       return
     }
     const notes = null
+    // Left out rather than null, so an order without a table is sent as before.
+    const table = diningType === "DINE_IN" && tableId ? { tableId } : {}
     if (!online) {
       if (isKillSwitchOn(KILL_SWITCHES.offlineOrders)) {
         track("offline_order_blocked", {
@@ -585,6 +593,7 @@ export function CashierDesk({
           idempotencyKey,
           shiftId,
           diningType,
+          ...table,
           channel: "counter",
           deliveryAddress:
             diningType === "DELIVERY" ? deliveryAddress.trim() : null,
@@ -625,6 +634,7 @@ export function CashierDesk({
       const orderInput = {
         shiftId,
         diningType,
+        ...table,
         channel: "counter",
         deliveryAddress:
           diningType === "DELIVERY" ? deliveryAddress.trim() : null,
@@ -1025,6 +1035,9 @@ export function CashierDesk({
           lines={lines}
           diningType={diningType}
           onDiningType={setDiningType}
+          tableId={tableId}
+          onTable={setTableId}
+          online={online}
           tipChoice={tipChoice}
           onTipChoice={setTipChoice}
           customTip={customTip}
@@ -1354,6 +1367,9 @@ function BagDrawer(props: {
   lines: BagLine[]
   diningType: DiningType
   onDiningType: (value: DiningType) => void
+  tableId: string | null
+  onTable: (tableId: string | null) => void
+  online: boolean
   tipChoice: string
   onTipChoice: (value: string) => void
   customTip: string
@@ -1459,6 +1475,13 @@ function BagDrawer(props: {
                   </button>
                 ))}
               </div>
+              {props.diningType === "DINE_IN" && (
+                <TablePicker
+                  value={props.tableId}
+                  onChange={props.onTable}
+                  online={props.online}
+                />
+              )}
             </section>
             {props.lines.length === 0 ? (
               <EmptyState
