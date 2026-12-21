@@ -236,8 +236,11 @@ const opsRestaurantDetailRoute = createRoute({
   path: "/ops/restaurants/$restaurantId",
   validateSearch: (
     search: Record<string, unknown>
-  ): { tab: "general" | "payments" | "compliance" | "audit" } => ({
+  ): {
+    tab: "general" | "billing" | "payments" | "compliance" | "audit"
+  } => ({
     tab:
+      search.tab === "billing" ||
       search.tab === "payments" ||
       search.tab === "compliance" ||
       search.tab === "audit"
@@ -280,9 +283,11 @@ const opsSubscriptionTierRoute = createRoute({
   path: "/ops/subscriptions/$tierId",
   validateSearch: (
     search: Record<string, unknown>
-  ): { tab: "analytics" | "renewals" | "restaurants" } => ({
+  ): { tab: "analytics" | "renewals" | "restaurants" | "changes" } => ({
     tab:
-      search.tab === "renewals" || search.tab === "restaurants"
+      search.tab === "renewals" ||
+      search.tab === "restaurants" ||
+      search.tab === "changes"
         ? search.tab
         : "analytics",
   }),
