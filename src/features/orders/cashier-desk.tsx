@@ -809,7 +809,11 @@ export function CashierDesk({
               {t("Counter")}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {t("Build the bag, then take cash or send a MoMo prompt.")}
+              {t(
+                has("TILL_MOMO")
+                  ? "Build the bag, then take cash or send a MoMo prompt."
+                  : "Build the bag, then take payment."
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -1624,16 +1628,25 @@ function BagDrawer(props: {
               <h2 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 Customer details
               </h2>
-              <CustomerLookup
-                offline={props.offline || !has("CUSTOMERS")}
-                value={props.customerName}
-                onChange={props.onCustomerName}
-                onSelect={(customer) => {
-                  props.onCustomerName(customer.name)
-                  props.onContactPhone(customer.phone)
-                  props.onSmsConsent(customer.consentStatus === "granted")
-                }}
-              />
+              {has("CUSTOMERS") ? (
+                <CustomerLookup
+                  offline={props.offline}
+                  value={props.customerName}
+                  onChange={props.onCustomerName}
+                  onSelect={(customer) => {
+                    props.onCustomerName(customer.name)
+                    props.onContactPhone(customer.phone)
+                    props.onSmsConsent(customer.consentStatus === "granted")
+                  }}
+                />
+              ) : (
+                <Input
+                  value={props.customerName}
+                  onChange={(event) => props.onCustomerName(event.target.value)}
+                  placeholder="Full name (optional)"
+                  aria-label="Customer name"
+                />
+              )}
               <Input
                 value={props.contactPhone}
                 onChange={(event) => props.onContactPhone(event.target.value)}

@@ -650,6 +650,7 @@ const french: Record<string, string> = {
     "Hors ligne : la commande garde le nom de la table, mais la table ne s’affichera pas comme occupée.",
   "Your Ovaal plan, how you pay for it, and past payments.":
     "Votre forfait Ovaal, votre mode de paiement et vos paiements passés.",
+  "Build the bag, then take payment.": "Composez la commande, puis encaissez.",
   "Free trial": "Essai gratuit",
   "Payment needed": "Paiement requis",
   Monthly: "Mensuel",
