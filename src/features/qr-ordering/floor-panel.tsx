@@ -6,6 +6,7 @@ import {
 } from "@apollo/client/react"
 
 import { EmptyState, ErrorState } from "@/components/content-state"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useLanguage } from "@/components/language-provider"
 import { LoadingState } from "@/components/loading-state"
 import { SectionPage } from "@/components/layout/section-page"
@@ -46,10 +47,15 @@ export function FloorPanel() {
   const now = useNow()
   const [view, setView] = useUrlState("view")
   const [editing, setEditing] = useState(false)
-  const listView = view === "list"
+  const { has } = usePlanAccess()
+  const floorPlan = has("FLOOR_PLAN")
+  const listView = view === "list" || !floorPlan
   const canEdit = hasPermission(getAccessTokenProfile(), "SETTINGS_MANAGE")
   const [, setSettings] = useUrlState("settings")
-  const floor = useQuery(FLOOR_TABLES, { pollInterval: POLL_INTERVAL.WATCHED })
+  const floor = useQuery(FLOOR_TABLES, {
+    pollInterval: POLL_INTERVAL.WATCHED,
+    skip: !floorPlan,
+  })
   const requests = useQuery(SERVICE_REQUESTS, {
     pollInterval: POLL_INTERVAL.FALLBACK,
   })
@@ -69,12 +75,12 @@ export function FloorPanel() {
     if (!tableChange) return
     const timer = setTimeout(() => {
       // What is on screen stays if this fails; the poll catches up.
-      refetchFloor().catch(() => undefined)
+      if (floorPlan) refetchFloor().catch(() => undefined)
       if (listView) refetchSessions().catch(() => undefined)
       setChanges((count) => count + 1)
     }, RELOAD_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [tableChange, listView, refetchFloor, refetchSessions])
+  }, [tableChange, listView, floorPlan, refetchFloor, refetchSessions])
 
   useEffect(() => {
     const request = pushed?.serviceRequestChanged
@@ -119,7 +125,7 @@ export function FloorPanel() {
       title="Tables"
       description="See every table, who needs help and what is left to pay."
     >
-      {!editing && (
+      {!editing && floorPlan && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div
             role="group"

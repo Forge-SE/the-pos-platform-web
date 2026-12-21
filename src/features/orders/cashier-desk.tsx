@@ -1,4 +1,5 @@
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { usePlanAccess } from "@/lib/plan-access"
 import { CustomerLookup } from "@/features/orders/customer-lookup"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
@@ -288,7 +289,8 @@ export function CashierDesk({
   const [diningType, setDiningType] = useState<DiningType>("TAKEAWAY")
   const [tableId, setTableId] = useState<string | null>(null)
   // Loaded up front so tables can still be chosen if the till goes offline.
-  useQuery(FLOOR_TABLES)
+  const { has } = usePlanAccess()
+  useQuery(FLOOR_TABLES, { skip: !has("FLOOR_PLAN", "QR_TABLE_ORDERING") })
   const [tipChoice, setTipChoice] = useState("none")
   const [customTip, setCustomTip] = useState("")
   const [customerName, setCustomerName] = useState("")
@@ -562,6 +564,12 @@ export function CashierDesk({
     // Left out rather than null, so an order without a table is sent as before.
     const table = diningType === "DINE_IN" && tableId ? { tableId } : {}
     if (!online) {
+      if (!has("OFFLINE_SELLING")) {
+        setFormError(
+          "Selling offline isn't in your plan. Take this order once the till is back online."
+        )
+        return
+      }
       if (isKillSwitchOn(KILL_SWITCHES.offlineOrders)) {
         track("offline_order_blocked", {
           item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
@@ -1412,6 +1420,7 @@ function BagDrawer(props: {
   error: string | null
 }) {
   const [transferConfirmed, setTransferConfirmed] = useState(false)
+  const { has } = usePlanAccess()
   useEffect(() => {
     setTransferConfirmed(false)
   }, [props.open, props.payMethod, props.due])
@@ -1475,13 +1484,14 @@ function BagDrawer(props: {
                   </button>
                 ))}
               </div>
-              {props.diningType === "DINE_IN" && (
-                <TablePicker
-                  value={props.tableId}
-                  onChange={props.onTable}
-                  online={props.online}
-                />
-              )}
+              {props.diningType === "DINE_IN" &&
+                has("FLOOR_PLAN", "QR_TABLE_ORDERING") && (
+                  <TablePicker
+                    value={props.tableId}
+                    onChange={props.onTable}
+                    online={props.online}
+                  />
+                )}
             </section>
             {props.lines.length === 0 ? (
               <EmptyState
@@ -1615,7 +1625,7 @@ function BagDrawer(props: {
                 Customer details
               </h2>
               <CustomerLookup
-                offline={props.offline}
+                offline={props.offline || !has("CUSTOMERS")}
                 value={props.customerName}
                 onChange={props.onCustomerName}
                 onSelect={(customer) => {
@@ -1666,31 +1676,35 @@ function BagDrawer(props: {
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Payment</h2>
-              <div className="flex gap-2">
-                <Input
-                  value={props.discountCode}
-                  onChange={(event) => props.onDiscountCode(event.target.value)}
-                  placeholder="Discount code"
-                  aria-label="Discount code"
-                  className="uppercase"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={props.onApplyDiscount}
-                  {...uiAction("discount_code_applied")}
-                  disabled={!props.discountCode.trim()}
-                >
-                  Apply
-                </Button>
-              </div>
+              {has("DISCOUNTS") && (
+                <div className="flex gap-2">
+                  <Input
+                    value={props.discountCode}
+                    onChange={(event) =>
+                      props.onDiscountCode(event.target.value)
+                    }
+                    placeholder="Discount code"
+                    aria-label="Discount code"
+                    className="uppercase"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={props.onApplyDiscount}
+                    {...uiAction("discount_code_applied")}
+                    disabled={!props.discountCode.trim()}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
               {props.appliedDiscountCode && props.discount > 0 && (
                 <p className="text-xs text-secondary">
                   {props.appliedDiscountCode} applied successfully.
                 </p>
               )}
               <div
-                className="grid grid-cols-3 gap-2"
+                className="grid auto-cols-fr grid-flow-col gap-2"
                 role="group"
                 aria-label="Payment method"
               >
@@ -1700,22 +1714,24 @@ function BagDrawer(props: {
                     { id: "TRANSFER", icon: BankIcon },
                     { id: "MOMO", icon: WalletIcon },
                   ] as const
-                ).map(({ id, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={props.payMethod === id}
-                    disabled={props.offline && id !== "CASH"}
-                    onClick={() => props.onPayMethod(id)}
-                    {...uiAction("payment_method_selected", {
-                      payment_method: id,
-                    })}
-                    className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                    {payMethodLabels[id]}
-                  </button>
-                ))}
+                )
+                  .filter(({ id }) => id !== "MOMO" || has("TILL_MOMO"))
+                  .map(({ id, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={props.payMethod === id}
+                      disabled={props.offline && id !== "CASH"}
+                      onClick={() => props.onPayMethod(id)}
+                      {...uiAction("payment_method_selected", {
+                        payment_method: id,
+                      })}
+                      className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                    >
+                      <Icon aria-hidden="true" className="size-5" />
+                      {payMethodLabels[id]}
+                    </button>
+                  ))}
               </div>
               {props.payMethod === "TRANSFER" && (
                 <label className="flex items-start gap-2 text-sm">

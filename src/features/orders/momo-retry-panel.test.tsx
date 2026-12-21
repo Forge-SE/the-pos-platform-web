@@ -37,6 +37,10 @@ vi.mock("@apollo/client/react", () => ({
     ]
   },
 }))
+vi.mock("@/lib/plan-access", async (original) => ({
+  ...(await original()),
+  usePlanAccess: () => ({ has: () => true, restricted: false }),
+}))
 vi.mock("@/components/ui/toaster", () => ({ toast: actions.toast }))
 vi.mock("@/features/orders/momo-phone-input", () => ({
   MomoPhoneInput: ({
