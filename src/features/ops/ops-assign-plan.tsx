@@ -194,7 +194,7 @@ export function OpsAssignPlan({
         if (!open) onClose()
       }}
       title={restaurant ? `Put ${restaurant.name} on a plan` : "Assign a plan"}
-      description="The owner gets an email with the plan, the price and when the first payment is due."
+      description="We tell the owner the plan, the price and when the first payment is due, using the billing email or phone below."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>

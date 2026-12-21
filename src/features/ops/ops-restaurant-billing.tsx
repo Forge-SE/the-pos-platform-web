@@ -276,6 +276,7 @@ export function OpsRestaurantBilling({
         <FeatureExceptions
           restaurantId={restaurant.id}
           rows={data?.platformRestaurantFeatures ?? []}
+          onPlan={managed}
           canEdit={admin}
           onSaved={() => refetch()}
         />
@@ -295,7 +296,7 @@ export function OpsRestaurantBilling({
           onClose={() => setDialog(null)}
           onSaved={async () => {
             setDialog(null)
-            setNotice({ text: "Saved. The owner has been told." })
+            setNotice({ text: "Saved." })
             await refetch()
           }}
         />
@@ -434,11 +435,14 @@ function PlanFacts({ subscription }: { subscription: OpsSubscription }) {
 function FeatureExceptions({
   restaurantId,
   rows,
+  onPlan,
   canEdit,
   onSaved,
 }: {
   restaurantId: string
   rows: RestaurantFeature[]
+  /** Without a plan everything is on, so there is no plan to compare with. */
+  onPlan: boolean
   canEdit: boolean
   onSaved: () => Promise<unknown>
 }) {
@@ -507,6 +511,8 @@ function FeatureExceptions({
                       </>
                     )}
                   </>
+                ) : !onPlan ? (
+                  "On, as they have no plan"
                 ) : row.onPlan === row.enabled ? (
                   row.onPlan ? (
                     "On their plan"
