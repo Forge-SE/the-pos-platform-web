@@ -21,6 +21,7 @@ const order: ActiveOrder = {
   total: 12550,
   tip: 500,
   createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
   payment: { method: "MOMO" },
   items: [
     {

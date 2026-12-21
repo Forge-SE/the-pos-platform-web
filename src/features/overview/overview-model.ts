@@ -7,6 +7,7 @@ export interface ActiveOrder {
   tip: number
   total: number
   createdAt: string
+  updatedAt: string
   payment: { method: "CASH" | "MOMO" | "TRANSFER" } | null
   items: Array<{
     id: string
