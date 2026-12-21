@@ -1,5 +1,6 @@
 import { MobileOverview } from "./mobile/mobile-overview"
 import { useMediaQuery } from "@/lib/use-media-query"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useUrlState } from "@/lib/url-state"
 import { useRetryKey } from "@/lib/retry-key"
 import {
@@ -168,6 +169,7 @@ interface OpenShiftVariables {
 
 export function Overview() {
   const { t, locale, language } = useLanguage()
+  const { has } = usePlanAccess()
   const compact = useMediaQuery("(max-width: 1023px)")
   const [searchParam, setSearchParam] = useUrlState("overviewSearch")
   const search = searchParam ?? ""
@@ -458,7 +460,9 @@ export function Overview() {
             />
           ) : undefined
         }
-        digest={canSeeSales ? <SalesDigestAction /> : undefined}
+        digest={
+          canSeeSales && has("DAILY_EMAIL") ? <SalesDigestAction /> : undefined
+        }
       />
     )
   }
@@ -516,7 +520,7 @@ export function Overview() {
           )}
         </div>
       </header>
-      <SalesDigestCard />
+      {has("DAILY_EMAIL") && <SalesDigestCard />}
 
       {shiftActionError && (
         <p className="mt-3 text-right text-xs text-destructive" role="alert">

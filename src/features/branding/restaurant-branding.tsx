@@ -1,4 +1,5 @@
 import { useTheme } from "@/components/theme-provider"
+import { usePlanAccess } from "@/lib/plan-access"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { useEffect, useRef, useState } from "react"
 import { gql } from "@apollo/client"
@@ -26,6 +27,7 @@ import {
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
+import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
@@ -123,6 +125,7 @@ export function RestaurantBranding({
   const { t } = useLanguage()
   const { theme, setTheme } = useTheme()
   const profile = getAccessTokenProfile()
+  const { has } = usePlanAccess()
   const canManage = hasPermission(profile, "SETTINGS_MANAGE")
   const canOpenRestaurantSettings =
     profile?.role === "OWNER" || profile?.role === "MANAGER"
@@ -354,7 +357,7 @@ export function RestaurantBranding({
                       : "—"}
                   </span>
                 </SettingRow>
-                {profile?.role === "OWNER" && (
+                {profile?.role === "OWNER" && has("DAILY_EMAIL") && (
                   <SettingRow
                     title="Sales digest email"
                     description="Yesterday's rollup is emailed here each morning after 05:15."
@@ -403,19 +406,34 @@ export function RestaurantBranding({
           </SettingsBody>
         </>
       )}
-      {section === "voice" && <VoiceSettings />}
-      {section === "qr" && (
-        <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"} />
-      )}
-      {section === "inventory" && <InventoryModelSettings />}
+      {section === "voice" &&
+        (has("PHONE_ORDERING") ? (
+          <VoiceSettings />
+        ) : (
+          <FeatureLocked feature="PHONE_ORDERING" />
+        ))}
+      {section === "qr" &&
+        (has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING", "FLOOR_PLAN") ? (
+          <QrOrderingSettings
+            restaurantName={restaurant?.name ?? "Restaurant"}
+          />
+        ) : (
+          <FeatureLocked feature="QR_TABLE_ORDERING" />
+        ))}
+      {section === "inventory" &&
+        (has("INVENTORY") ? (
+          <InventoryModelSettings />
+        ) : (
+          <FeatureLocked feature="INVENTORY" />
+        ))}
       {section === "subscription" && (
         <>
           <SettingsHeader
             title="Subscription"
-            description="Ovaal is billed through Paystack. This is the plan on the restaurant, the last payment, and the next due date."
+            description="Your Ovaal plan, how you pay for it, and past payments."
           />
           <SettingsBody>
-            <SubscriptionPanel canManage={canManage} embedded />
+            <SubscriptionPanel canManage={canManage} />
           </SettingsBody>
         </>
       )}

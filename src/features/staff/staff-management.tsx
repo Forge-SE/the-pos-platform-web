@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
+import { usePlanAccess } from "@/lib/plan-access"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { DataTable } from "@/components/ui/data-table"
 import { EmptyState, ErrorState } from "@/components/content-state"
@@ -39,6 +40,7 @@ type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE"
 
 export function StaffManagement() {
   const { t } = useLanguage()
+  const { has } = usePlanAccess()
   const profile = getAccessTokenProfile()
   const canManage = hasPermission(profile, "STAFF_MANAGE")
   const editor = profile
@@ -316,15 +318,17 @@ export function StaffManagement() {
                               >
                                 <EyeIcon />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Permissions for ${member.name}`}
-                                title={`Permissions for ${member.name}`}
-                                onClick={() => setPermissionsParam(member.id)}
-                              >
-                                <ShieldCheckIcon />
-                              </Button>
+                              {has("STAFF_PERMISSIONS") && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`Permissions for ${member.name}`}
+                                  title={`Permissions for ${member.name}`}
+                                  onClick={() => setPermissionsParam(member.id)}
+                                >
+                                  <ShieldCheckIcon />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
@@ -361,15 +365,19 @@ export function StaffManagement() {
         onOpenChange={(open) => {
           if (!open) setViewStaffParam(null)
         }}
-        onEditPermissions={(member) => {
-          setViewStaffParam(null)
-          setPermissionsParam(member.id)
-        }}
+        onEditPermissions={
+          has("STAFF_PERMISSIONS")
+            ? (member) => {
+                setViewStaffParam(null)
+                setPermissionsParam(member.id)
+              }
+            : undefined
+        }
       />
       <StaffPermissionsDialog
         member={permissionsMember}
         editor={editor}
-        open={permissionsMember !== null}
+        open={permissionsMember !== null && has("STAFF_PERMISSIONS")}
         onOpenChange={(open) => {
           if (!open) setPermissionsParam(null)
         }}

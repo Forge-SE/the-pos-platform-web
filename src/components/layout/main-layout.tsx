@@ -21,6 +21,10 @@ import { OfflineSync } from "@/features/offline/offline-sync"
 import { Sidebar } from "@/components/layout/sidebar"
 import { RestaurantBranding } from "@/features/branding/restaurant-branding"
 import { ErrorState } from "@/components/content-state"
+import { BillingBanner } from "@/features/subscriptions/billing-banner"
+import { FeatureLocked } from "@/features/subscriptions/feature-locked"
+import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
+import { POLL_INTERVAL } from "@/lib/polling"
 import { clearAuthSession, getAccessTokenProfile } from "@/lib/auth-token"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
@@ -45,8 +49,12 @@ export function MainLayout() {
   const [, pushSettingsParam] = useUrlState("settings", "push")
   const [settingsDismissed, setSettingsDismissed] = useState(false)
   const profile = getAccessTokenProfile()
+  // The only poller of the plan: other screens read it from the cache.
+  const { has } = usePlanAccess({ pollInterval: POLL_INTERVAL.STATUS })
   const [fullscreenParam] = useUrlState("fullscreen")
   const pathname = useLocation({ select: (location) => location.pathname })
+  const needed = pageFeatures(pathname)
+  const locked = needed && !has(...needed) ? needed[0] : null
   const [desk] = useUrlState("desk")
   const cashierCounter =
     profile?.role === "CASHIER" &&
@@ -228,6 +236,7 @@ export function MainLayout() {
             : "mobile-workspace-notices sticky top-0 z-40 lg:contents"
         }
       >
+        <BillingBanner />
         <ShiftBanner />
         <OfflineSync />
       </div>
@@ -287,7 +296,7 @@ export function MainLayout() {
             className={compact && settingsOpen ? "hidden" : "contents"}
             inert={compact && settingsOpen ? true : undefined}
           >
-            <Outlet />
+            {locked ? <FeatureLocked feature={locked} /> : <Outlet />}
           </div>
           {compact && settingsOpen && (
             <RestaurantBranding

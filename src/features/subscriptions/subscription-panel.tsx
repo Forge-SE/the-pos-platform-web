@@ -1,366 +1,302 @@
 import { useEffect, useRef, useState } from "react"
 import { gql } from "@apollo/client"
+import type { TypedDocumentNode } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
-import * as Yup from "yup"
 
-import { Button } from "@/components/ui/button"
-import { useLanguage } from "@/components/language-provider"
-import { StatusBadge } from "@/components/ui/status-badge"
 import { EmptyState, ErrorState } from "@/components/content-state"
+import { useLanguage } from "@/components/language-provider"
 import { LoadingState } from "@/components/loading-state"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import Form, { fieldError } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { formatMoney, mutationMessage } from "@/features/menu/model"
+import { mutationMessage } from "@/features/menu/model"
+import { PLAN_ACCESS } from "@/lib/plan-access"
+import {
+  BillingContact,
+  CancelPlan,
+  CurrentPlan,
+  InvoiceHistory,
+  PaymentMethod,
+} from "./billing-sections"
+import type { Notice } from "./billing-sections"
+import { ChoosePlan } from "./choose-plan"
+import { INVOICE_FIELDS, MY_SUBSCRIPTION, SUBSCRIPTION_FIELDS } from "./model"
+import type { Invoice, Plan, Subscription } from "./model"
 
-const SUBSCRIPTION_QUERY = gql`
-  query RestaurantSubscription {
+const PLANS: TypedDocumentNode<{ subscriptionPlans: Plan[] }> = gql`
+  query SubscriptionPlans {
     subscriptionPlans {
       id
       name
       description
-      amount
-      currency
-      interval
+      disabledFeatures
+      prices {
+        interval
+        amount
+      }
     }
+  }
+`
+
+const INVOICES: TypedDocumentNode<{
+  mySubscription: { id: string; invoices: Invoice[] } | null
+}> = gql`
+  query SubscriptionInvoices {
     mySubscription {
       id
-      status
-      billingEmail
-      lastPaidAt
-      nextPaymentAt
-      plan {
-        id
-        name
-        amount
-        currency
-        interval
-      }
+      invoices(limit: 24) { ${INVOICE_FIELDS} }
     }
   }
 `
 
-const START_CHECKOUT = gql`
-  mutation StartSubscriptionCheckout($planId: ID!, $email: String!) {
-    startSubscriptionCheckout(planId: $planId, email: $email) {
+type Checkout = { authorizationUrl: string } | null
+
+const CHOOSE_PLAN: TypedDocumentNode<
+  { chooseSubscriptionPlan: Checkout },
+  { planId: string; interval: string; email: string | null }
+> = gql`
+  mutation ChooseSubscriptionPlan(
+    $planId: ID!
+    $interval: String!
+    $email: String
+  ) {
+    chooseSubscriptionPlan(
+      planId: $planId
+      interval: $interval
+      email: $email
+    ) {
       authorizationUrl
-      reference
     }
   }
 `
 
-const CONFIRM_PAYMENT = gql`
+const PAY: TypedDocumentNode<{ paySubscription: Checkout }> = gql`
+  mutation PaySubscription {
+    paySubscription {
+      authorizationUrl
+    }
+  }
+`
+
+const SAVE_CARD: TypedDocumentNode<
+  { saveSubscriptionCard: { authorizationUrl: string } },
+  { email: string | null }
+> = gql`
+  mutation SaveSubscriptionCard($email: String) {
+    saveSubscriptionCard(email: $email) {
+      authorizationUrl
+    }
+  }
+`
+
+const CONFIRM: TypedDocumentNode<
+  { confirmSubscriptionPayment: Subscription },
+  { reference: string }
+> = gql`
   mutation ConfirmSubscriptionPayment($reference: String!) {
-    confirmSubscriptionPayment(reference: $reference) {
-      id
-      status
-      lastPaidAt
-      nextPaymentAt
-    }
+    confirmSubscriptionPayment(reference: $reference) { ${SUBSCRIPTION_FIELDS} }
   }
 `
 
-interface Plan {
-  id: string
-  name: string
-  description: string | null
-  amount: number
-  currency: string
-  interval: string
+const CANCEL: TypedDocumentNode<{ cancelSubscription: Subscription }> = gql`
+  mutation CancelSubscription {
+    cancelSubscription { ${SUBSCRIPTION_FIELDS} }
+  }
+`
+
+const RESUME: TypedDocumentNode<{ resumeSubscription: Subscription }> = gql`
+  mutation ResumeSubscription {
+    resumeSubscription { ${SUBSCRIPTION_FIELDS} }
+  }
+`
+
+const WAITING =
+  "Paystack hasn't confirmed this yet. It updates here as soon as they do."
+
+/** Paystack adds these to the address when it sends someone back. */
+function takeReference() {
+  const url = new URL(window.location.href)
+  const reference = url.searchParams.get("reference")
+  if (!reference) return null
+  url.searchParams.delete("reference")
+  url.searchParams.delete("trxref")
+  window.history.replaceState(window.history.state, "", url)
+  return reference
 }
 
-interface SubscriptionData {
-  subscriptionPlans: Plan[]
-  mySubscription: {
-    id: string
-    status: string
-    billingEmail: string | null
-    lastPaidAt: string | null
-    nextPaymentAt: string | null
-    plan: Plan
-  } | null
+function confirmedText({ status, card }: Subscription) {
+  if (status === "ACTIVE") return "Payment received. Your plan is active."
+  if (status === "TRIAL" && card)
+    return "Your card is saved. We'll charge it when your trial ends."
+  return WAITING
 }
 
-const checkoutSchema = Yup.object({
-  planId: Yup.string().required("Choose a plan."),
-  email: Yup.string()
-    .trim()
-    .email("Enter a billing email.")
-    .required("Enter a billing email."),
-})
-
-const statusLabel: Record<string, string> = {
-  PENDING: "Pending",
-  ACTIVE: "Active",
-  PAST_DUE: "Past due",
-  CANCELLED: "Cancelled",
-}
-
-function statusTone(status: string | undefined) {
-  if (status === "ACTIVE") return "success" as const
-  if (status === "PAST_DUE") return "warning" as const
-  if (status === "PENDING") return "info" as const
-  return "neutral" as const
-}
-
-function intervalLabel(interval: string) {
-  if (interval === "quarterly") return "quarter"
-  if (interval === "annually") return "year"
-  return "month"
-}
-
-function formatWhen(value: string | null, locale = "en-GH") {
-  if (!value) return "—"
-  return new Date(value).toLocaleDateString(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+export function SubscriptionPanel({ canManage }: { canManage: boolean }) {
+  const { t } = useLanguage()
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const { data, loading, error, refetch } = useQuery(MY_SUBSCRIPTION, {
+    skip: !canManage,
+    fetchPolicy: "cache-and-network",
   })
-}
-
-export function SubscriptionPanel({
-  canManage,
-  embedded = false,
-}: {
-  canManage: boolean
-  /** When true, omit the settings-card chrome so the settings shell supplies it. */
-  embedded?: boolean
-}) {
-  const { t, locale } = useLanguage()
-  const confirmed = useRef(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const { data, loading, error, refetch } =
-    useQuery<SubscriptionData>(SUBSCRIPTION_QUERY)
-  const [startCheckout, { loading: starting }] = useMutation<
-    { startSubscriptionCheckout: { authorizationUrl: string } },
-    { planId: string; email: string }
-  >(START_CHECKOUT)
-  const [confirmPayment] = useMutation(CONFIRM_PAYMENT)
-  const subscription = data?.mySubscription
-  const plans = data?.subscriptionPlans ?? []
+  const plans = useQuery(PLANS, { skip: !canManage })
+  const invoices = useQuery(INVOICES, {
+    skip: !canManage,
+    fetchPolicy: "cache-and-network",
+  })
+  const after = { refetchQueries: [MY_SUBSCRIPTION, INVOICES, PLAN_ACCESS] }
+  const [choose, choosing] = useMutation(CHOOSE_PLAN, after)
+  const [pay, paying] = useMutation(PAY, after)
+  const [saveCard, savingCard] = useMutation(SAVE_CARD)
+  const [confirm] = useMutation(CONFIRM, after)
+  const [cancel, cancelling] = useMutation(CANCEL, after)
+  const [resume, resuming] = useMutation(RESUME, after)
+  const checked = useRef(false)
 
   useEffect(() => {
-    const reference = new URLSearchParams(window.location.search).get(
-      "reference"
+    if (!canManage || checked.current) return
+    checked.current = true
+    const reference = takeReference()
+    if (!reference) return
+    setNotice({ text: "Checking your payment with Paystack…" })
+    confirm({ variables: { reference } })
+      .then((result) => {
+        const subscription = result.data?.confirmSubscriptionPayment
+        setNotice({
+          text: subscription ? confirmedText(subscription) : WAITING,
+        })
+      })
+      .catch((failure: unknown) =>
+        setNotice({ error: true, text: mutationMessage(failure, WAITING) })
+      )
+  }, [canManage, confirm])
+
+  /** Runs an action, going to Paystack when it answers with a page to pay on. */
+  async function run(
+    action: () => Promise<Checkout | undefined>,
+    done: string,
+    failed: string
+  ) {
+    setNotice(null)
+    try {
+      const checkout = await action()
+      if (checkout) window.location.assign(checkout.authorizationUrl)
+      else setNotice({ text: done })
+    } catch (failure) {
+      setNotice({ error: true, text: mutationMessage(failure, failed) })
+    }
+  }
+
+  if (!canManage)
+    return (
+      <EmptyState
+        title="Only people who manage settings can see billing."
+        description="Ask the owner if you need to change the plan."
+        action={null}
+      />
     )
-    if (!reference || confirmed.current || !canManage) return
-    confirmed.current = true
-    void confirmPayment({ variables: { reference } })
-      .then(async () => {
-        setNotice("Payment received. Your subscription is active.")
-        window.history.replaceState({}, "", "/settings")
-        await refetch()
-      })
-      .catch((paymentError) => {
-        setNotice(
-          mutationMessage(
-            paymentError,
-            "Paystack has not confirmed this payment yet."
-          )
-        )
-      })
-  }, [canManage, confirmPayment, refetch])
+  if (loading && !data) return <LoadingState label="subscription" />
+  if (error && !data)
+    return (
+      <ErrorState
+        title="Couldn’t load the subscription."
+        onRetry={() => refetch()}
+      />
+    )
+
+  const subscription = data?.mySubscription ?? null
+  const live =
+    subscription?.billedByOvaal && subscription.status !== "CANCELLED"
+      ? subscription
+      : null
+  const busy = [choosing, paying, savingCard, cancelling, resuming].some(
+    (state) => state.loading
+  )
+  const onSale = plans.data?.subscriptionPlans ?? []
 
   return (
-    <section
-      className={
-        embedded
-          ? "min-w-0"
-          : "mt-6 rounded-xl border border-border/70 bg-card p-5 sm:p-6"
-      }
-    >
-      {!embedded && (
-        <>
-          <h2 className="text-lg font-semibold tracking-[-0.025em]">
-            {t("Subscription")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(
-              "Ovaal is billed through Paystack. This is the plan on the restaurant, the last payment, and the next due date."
-            )}
-          </p>
-        </>
-      )}
-      {loading && <LoadingState className="mt-5" label="subscription" />}
-      {error && (
-        <ErrorState
-          className="mt-5"
-          title="Couldn’t load the subscription."
-          onRetry={refetch}
-        />
-      )}
+    <div className="min-w-0">
       {notice && (
-        <p className="mt-4 text-sm text-secondary" role="status">
-          {t(notice)}
+        <p
+          role={notice.error ? "alert" : "status"}
+          className={`mt-5 rounded-md p-3 text-sm ${notice.error ? "bg-destructive/10 text-destructive" : "bg-info text-info-foreground"}`}
+        >
+          {t(notice.text)}
         </p>
       )}
-      {!loading && !error && (
-        <div className="border-b border-dashed border-border/70 py-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("Current plan")}
-              </p>
-              <p className="mt-1 text-lg font-semibold tracking-[-0.025em]">
-                {subscription?.plan.name ?? t("Not subscribed")}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {subscription
-                  ? `${formatMoney(subscription.plan.amount)} / ${t(intervalLabel(subscription.plan.interval))}`
-                  : t("Choose a plan below to start billing.")}
-              </p>
-            </div>
-            <StatusBadge tone={statusTone(subscription?.status)}>
-              {subscription
-                ? (statusLabel[subscription.status] ?? subscription.status)
-                : "None"}
-            </StatusBadge>
-          </div>
-          <dl className="mt-5 grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
-                {t("Last paid")}
-              </dt>
-              <dd className="mt-1 text-sm font-medium tabular-nums">
-                {formatWhen(subscription?.lastPaidAt ?? null, locale)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground">
-                {t("Next payment")}
-              </dt>
-              <dd className="mt-1 text-sm font-medium tabular-nums">
-                {formatWhen(subscription?.nextPaymentAt ?? null, locale)}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      )}
-      {canManage && !error && plans.length > 0 && (
-        <Form
-          className="py-6"
-          initialValues={{
-            planId: subscription?.plan.id ?? plans[0].id,
-            email: subscription?.billingEmail ?? "",
-          }}
-          validationSchema={checkoutSchema}
-          onSubmit={async (values, helpers) => {
-            try {
-              const result = await startCheckout({ variables: values })
-              const url =
-                result.data?.startSubscriptionCheckout.authorizationUrl
-              if (!url)
-                throw new Error("Paystack did not return a checkout link.")
-              window.location.assign(url)
-            } catch (checkoutError) {
-              helpers.setStatus(
-                mutationMessage(
-                  checkoutError,
-                  "Could not start Paystack checkout."
-                )
-              )
-            }
-          }}
-        >
-          {(formik) => (
-            <>
-              <fieldset>
-                <legend className="text-sm font-medium">
-                  {t("Choose a plan")}
-                </legend>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t(
-                    "Paystack charges this amount on the billing email below."
-                  )}
-                </p>
-                <div className="mt-3 grid gap-2">
-                  {plans.map((plan) => {
-                    const selected = formik.values.planId === plan.id
-                    return (
-                      <label
-                        key={plan.id}
-                        className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors ${selected ? "border-secondary bg-secondary/5" : "border-border/70 hover:bg-muted/40"}`}
-                      >
-                        <input
-                          type="radio"
-                          name="planId"
-                          value={plan.id}
-                          checked={selected}
-                          onChange={formik.handleChange}
-                          onBlur={formik.handleBlur}
-                          className="mt-1 size-4 accent-primary"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium">
-                            {plan.name}
-                          </span>
-                          {plan.description && (
-                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                              {plan.description}
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-right text-sm font-medium tabular-nums">
-                          {formatMoney(plan.amount)}
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            / {t(intervalLabel(plan.interval))}
-                          </span>
-                        </span>
-                      </label>
-                    )
-                  })}
-                </div>
-                <FieldError>{fieldError(formik, "planId")}</FieldError>
-              </fieldset>
-              <Field
-                className="mt-5"
-                data-invalid={Boolean(fieldError(formik, "email"))}
-              >
-                <FieldLabel htmlFor="billing-email">
-                  {t("Billing email")}
-                </FieldLabel>
-                <Input
-                  id="billing-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={formik.values.email}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  placeholder="owner@restaurant.com"
-                />
-                <FieldError>{fieldError(formik, "email")}</FieldError>
-              </Field>
-              <div className="mt-5 flex justify-end">
-                <Button type="submit" disabled={starting}>
-                  {t(starting ? "Opening Paystack…" : "Pay with Paystack")}
-                </Button>
-              </div>
-              {typeof formik.status === "string" && (
-                <p className="mt-3 text-sm text-destructive" role="alert">
-                  {formik.status}
-                </p>
-              )}
-            </>
-          )}
-        </Form>
-      )}
-      {canManage && !loading && !error && plans.length === 0 && (
-        <EmptyState
-          className="mt-5"
-          title="No subscription tiers are available yet."
-          description="Contact your platform administrator to configure a subscription tier."
-          action={
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => void refetch().catch(() => {})}
-            >
-              Check again
-            </Button>
+      <CurrentPlan
+        subscription={subscription}
+        busy={busy}
+        onPay={() =>
+          void run(
+            async () => (await pay()).data?.paySubscription,
+            "Your credit covered this payment.",
+            "Could not open Paystack."
+          )
+        }
+        onResume={() =>
+          void run(
+            async () => {
+              await resume()
+              return undefined
+            },
+            "Done. Your plan stays as it is.",
+            "Could not undo this change."
+          )
+        }
+      />
+      {live && (
+        <PaymentMethod
+          card={live.card}
+          busy={busy}
+          onSaveCard={() =>
+            void run(
+              async () =>
+                (await saveCard({ variables: { email: null } })).data
+                  ?.saveSubscriptionCard,
+              "Your card is saved.",
+              "Could not open Paystack."
+            )
           }
         />
       )}
-    </section>
+      {subscription && <BillingContact subscription={subscription} />}
+      {onSale.length > 0 && (
+        <ChoosePlan
+          key={subscription?.id ?? "new"}
+          plans={onSale}
+          subscription={subscription}
+          busy={busy}
+          onChoose={(variables) =>
+            void run(
+              async () =>
+                (await choose({ variables })).data?.chooseSubscriptionPlan,
+              "Your plan is updated.",
+              "Could not change your plan."
+            )
+          }
+        />
+      )}
+      {plans.data && onSale.length === 0 && (
+        <EmptyState
+          title="No plans are on sale yet."
+          description="Contact Ovaal to set up your plan."
+          action={null}
+        />
+      )}
+      <InvoiceHistory rows={invoices.data?.mySubscription?.invoices ?? []} />
+      {live && !live.cancelAtPeriodEnd && (
+        <CancelPlan
+          subscription={live}
+          busy={busy}
+          onCancel={() =>
+            void run(
+              async () => {
+                await cancel()
+                return undefined
+              },
+              "Your plan is cancelled.",
+              "Could not cancel your plan."
+            )
+          }
+        />
+      )}
+    </div>
   )
 }

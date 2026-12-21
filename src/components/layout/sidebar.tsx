@@ -1,6 +1,7 @@
 import {
   primaryNavigationFor,
   managementNavigation,
+  planShows,
   seesManagementItem,
 } from "./navigation-model"
 import { gql } from "@apollo/client"
@@ -10,6 +11,7 @@ import { SidebarIcon } from "@phosphor-icons/react"
 import { Link, useRouterState } from "@tanstack/react-router"
 
 import { ProfileMenu } from "@/components/layout/profile-menu"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useLanguage } from "@/components/language-provider"
 import { OvaalMark } from "@/components/ovaal-mark"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -136,6 +138,11 @@ export function Sidebar({
   onOpenPreferences?: () => void
 }) {
   const { t } = useLanguage()
+  const { has } = usePlanAccess()
+  const management = managementNavigation.filter(
+    (item) =>
+      seesManagementItem(profile, item) && planShows(profile, item.to, has)
+  )
   const me = useQuery<{ me: { avatarUrl: string | null } }>(
     SIDEBAR_PROFILE_QUERY
   )
@@ -183,17 +190,15 @@ export function Sidebar({
       <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden">
         <NavigationSection
           label="General"
-          items={primaryNavigationFor(profile.role)}
+          items={primaryNavigationFor(profile.role).filter((item) =>
+            planShows(profile, item.to, has)
+          )}
           collapsed={collapsed}
         />
-        {managementNavigation.some((item) =>
-          seesManagementItem(profile, item)
-        ) && (
+        {management.length > 0 && (
           <NavigationSection
             label="Manage"
-            items={managementNavigation.filter((item) =>
-              seesManagementItem(profile, item)
-            )}
+            items={management}
             collapsed={collapsed}
             onOpenSettings={onOpenSettings}
           />
