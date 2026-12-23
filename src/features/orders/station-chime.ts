@@ -28,3 +28,31 @@ export function playStationChime() {
   void current.play().catch(() => undefined)
   stopTimer = setTimeout(stopStationChime, ALARM_DURATION_MS)
 }
+
+let tones: AudioContext | null = null
+
+/** Browsers allow sound only after a tap, so prepare it with the alarm. */
+export function unlockPaymentChime() {
+  if (typeof AudioContext === "undefined") return null
+  tones ??= new AudioContext()
+  if (tones.state === "suspended") void tones.resume().catch(() => undefined)
+  return tones
+}
+
+/** Two short rising notes: money arrived. Nothing like the order alarm. */
+export function playPaymentChime() {
+  const context = unlockPaymentChime()
+  if (!context) return
+  for (const [index, frequency] of [880, 1318.5].entries()) {
+    const start = context.currentTime + index * 0.16
+    const note = context.createOscillator()
+    const volume = context.createGain()
+    note.frequency.value = frequency
+    volume.gain.setValueAtTime(0.0001, start)
+    volume.gain.exponentialRampToValueAtTime(0.4, start + 0.02)
+    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.35)
+    note.connect(volume).connect(context.destination)
+    note.start(start)
+    note.stop(start + 0.36)
+  }
+}

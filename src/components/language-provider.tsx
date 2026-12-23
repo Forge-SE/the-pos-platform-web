@@ -33,6 +33,15 @@ const french: Record<string, string> = {
   Kitchen: "Cuisine",
   "Order & Kitchen": "Commandes et cuisine",
   "Take orders": "Prendre les commandes",
+  "Small team mode": "Mode petite équipe",
+  "Everyone on the team takes orders, takes payment and runs the kitchen from one screen. Switch it off and each person goes back to their own roles.":
+    "Toute l’équipe prend les commandes, encaisse et gère la cuisine depuis un seul écran. Désactivez-le et chacun retrouve ses propres rôles.",
+  "Small team mode is on": "Le mode petite équipe est activé",
+  "Small team mode is off": "Le mode petite équipe est désactivé",
+  "Everyone now sells and cooks from one screen.":
+    "Toute l’équipe vend et cuisine depuis un seul écran.",
+  "Everyone is back to their own roles.":
+    "Chacun a retrouvé ses propres rôles.",
   "Take payment": "Encaisser",
   "Complete without payment": "Terminer sans paiement",
   Till: "Caisse",

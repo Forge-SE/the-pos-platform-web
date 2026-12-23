@@ -4,13 +4,21 @@ import { useQuery, useSubscription } from "@apollo/client/react"
 import { BellRingingIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toaster"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { POLL_INTERVAL } from "@/lib/polling"
 import {
+  playPaymentChime,
   playStationChime,
   stopStationChime,
+  unlockPaymentChime,
   unlockStationChime,
 } from "@/features/orders/station-chime"
+import {
+  paymentConfirmed,
+  rings,
+  stationFor,
+} from "@/features/orders/station-rules"
 
 const STORAGE_KEY = "pos.station-alarm"
 
@@ -21,6 +29,9 @@ const ACTIVE_ORDERS = gql`
       version
       ticketNumber
       status
+      createdBy {
+        id
+      }
     }
   }
 `
@@ -32,6 +43,9 @@ const ORDER_CREATED = gql`
       version
       ticketNumber
       status
+      createdBy {
+        id
+      }
     }
   }
 `
@@ -43,14 +57,37 @@ const ORDER_CHANGED = gql`
       version
       ticketNumber
       status
+      createdBy {
+        id
+      }
     }
   }
 `
 
-type Ticket = { id: string; status: string }
+const PAYMENT_CHANGED = gql`
+  subscription StationAlarmPayment {
+    orderPaymentChanged {
+      id
+      ticketNumber
+      paymentStatus
+      payment {
+        id
+        method
+      }
+    }
+  }
+`
 
-function alertsFor(role: "KITCHEN" | "CASHIER", status: string) {
-  return role === "KITCHEN" ? status === "NEW" : status === "READY"
+type Ticket = {
+  id: string
+  status: string
+  createdBy?: { id: string } | null
+}
+type PaidTicket = {
+  id: string
+  ticketNumber: string
+  paymentStatus: string
+  payment: { method: string } | null
 }
 
 export function StationAlarm({
@@ -60,8 +97,10 @@ export function StationAlarm({
   fullscreen?: boolean
   inline?: boolean
 }) {
-  const role = getAccessTokenProfile()?.role
-  const station = role === "KITCHEN" || role === "CASHIER" ? role : null
+  const profile = getAccessTokenProfile()
+  const station = stationFor(profile)
+  const me = profile?.sub
+  const rang = useRef(new Set<string>())
   const [armed, setArmed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === "on"
   )
@@ -83,11 +122,11 @@ export function StationAlarm({
     }
     const previous = known.current.get(order.id)
     known.current.set(order.id, order.status)
-    const hit = alertsFor(station, order.status) && previous !== order.status
+    const hit = rings(station, order, me) && previous !== order.status
     setPending((current) => {
       if (hit)
         return current.includes(order.id) ? current : [...current, order.id]
-      if (!alertsFor(station, order.status)) {
+      if (!rings(station, order, me)) {
         return current.filter((id) => id !== order.id)
       }
       return current
@@ -102,7 +141,7 @@ export function StationAlarm({
       )
       const missed = queued.current.splice(0)
       for (const order of missed) {
-        if (alertsFor(station, order.status)) {
+        if (rings(station, order, me)) {
           setPending((current) =>
             current.includes(order.id) ? current : [...current, order.id]
           )
@@ -120,8 +159,8 @@ export function StationAlarm({
     }
     setPending((current) => {
       const next = current.filter((id) => {
-        const status = known.current?.get(id)
-        return seen.has(id) && status != null && alertsFor(station, status)
+        const order = data.activeOrders.find((entry) => entry.id === id)
+        return order != null && rings(station, order, me)
       })
       if (
         next.length === current.length &&
@@ -131,7 +170,7 @@ export function StationAlarm({
       }
       return next
     })
-  }, [data, station])
+  }, [data, station, me])
 
   useSubscription<{ orderCreated: Ticket }>(ORDER_CREATED, {
     skip: !station,
@@ -145,6 +184,22 @@ export function StationAlarm({
     onData({ data: payload }) {
       const order = payload.data?.orderStatusChanged
       if (order) absorb(order)
+    },
+  })
+
+  useSubscription<{ orderPaymentChanged: PaidTicket }>(PAYMENT_CHANGED, {
+    skip: station !== "BOTH",
+    onData({ data: payload }) {
+      const order = payload.data?.orderPaymentChanged
+      if (!order || !paymentConfirmed(order) || rang.current.has(order.id))
+        return
+      rang.current.add(order.id)
+      if (armed) playPaymentChime()
+      toast({
+        title: `Order ${order.ticketNumber} is paid`,
+        description: "The payment was confirmed.",
+        status: "success",
+      })
     },
   })
 
@@ -164,9 +219,9 @@ export function StationAlarm({
   const label = !armed
     ? "Alarm"
     : ringing
-      ? station === "KITCHEN"
-        ? "New ticket"
-        : "Order ready"
+      ? station === "CASHIER"
+        ? "Order ready"
+        : "New order"
       : "Alarm on"
 
   return (
@@ -186,9 +241,11 @@ export function StationAlarm({
         aria-pressed={armed}
         aria-label={
           !armed
-            ? station === "KITCHEN"
-              ? "Turn on the new-ticket alarm"
-              : "Turn on the order-ready alarm"
+            ? station === "CASHIER"
+              ? "Turn on the order-ready alarm"
+              : station === "BOTH"
+                ? "Turn on sounds for new orders and payments"
+                : "Turn on the new-ticket alarm"
             : ringing
               ? "Silence the alarm"
               : "Turn the alarm off"
@@ -198,6 +255,7 @@ export function StationAlarm({
         onClick={() => {
           if (!armed) {
             unlockStationChime()
+            unlockPaymentChime()
             playStationChime()
             localStorage.setItem(STORAGE_KEY, "on")
             setArmed(true)
