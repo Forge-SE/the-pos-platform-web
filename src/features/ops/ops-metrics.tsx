@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { ShareBars, ShareDonut, TrendChart } from "@/features/ops/ops-charts"
+import { OpsGrowth } from "@/features/ops/ops-growth"
 import { OpsHeader } from "@/features/ops/ops-shell"
 import { useOpsAuthError } from "@/features/ops/use-ops-auth-error"
 import { formatMoney } from "@/features/menu/model"
@@ -158,9 +159,21 @@ export function OpsMetrics() {
     <>
       <OpsHeader
         title="Metrics"
-        description="Orders, order revenue, and Paystack subscription payments. Date and region apply to both. Category, status, and order type apply to orders."
+        description="Progress to the MRR and restaurant goals, then orders and payments."
       />
       <section className="content-region mx-4 mb-8 space-y-4 lg:mx-8">
+        <OpsGrowth />
+
+        <div className="pt-4">
+          <h2 className="text-lg font-semibold tracking-tight">
+            Orders and payments
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Date and region apply to orders and subscription payments. Category,
+            status, and order type apply to orders. None of them change the
+            goals above.
+          </p>
+        </div>
         <MobileFeatureFilters label="Metrics">
           <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border/70 bg-card p-4 xl:flex-nowrap">
             <div className="min-w-0 shrink-0 space-y-1.5">
