@@ -14,7 +14,7 @@ import {
   seesManagementItem,
 } from "../navigation-model"
 import type { AccessTokenProfile } from "@/lib/auth-token"
-import { cooks, manages, sells } from "@/lib/roles"
+import { cooks, manages, sells, sellsAndCooks } from "@/lib/roles"
 import type { RoleHolder } from "@/lib/roles"
 import type { HasFeature } from "@/lib/plan-access"
 
@@ -49,6 +49,24 @@ const shift: MobileDestination = {
 export function mobileNavigationFor(
   profile: AccessTokenProfile
 ): MobileDestination[] {
+  if (sellsAndCooks(profile))
+    return [
+      {
+        id: "orders",
+        label: "Orders",
+        to: "/orders",
+        icon: CookingPotIcon,
+        view: "kitchen",
+      },
+      {
+        id: "history",
+        label: "History",
+        to: "/orders",
+        icon: ClockCounterClockwiseIcon,
+        desk: "history",
+      },
+      manages(profile) ? performance : shift,
+    ]
   if (sells(profile))
     return [
       {
@@ -144,8 +162,8 @@ export function mobileScreenTitle(
   if (pathname === "/orders") {
     if (sells(person)) {
       if (desk === "history") return "Orders"
-      if (desk !== "status") return "Counter"
-      return cooks(person) ? "Kitchen" : "Order status"
+      if (cooks(person)) return "Order & Kitchen"
+      return desk === "status" ? "Order status" : "Counter"
     }
     if (!cooks(person)) return "Orders"
     return desk === "history" && manages(person) ? "Orders" : "Kitchen"

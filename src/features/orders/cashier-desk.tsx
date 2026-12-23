@@ -245,7 +245,13 @@ function groupMode(group: ModifierGroup): "radio" | "cards" | "chips" {
 export function CashierDesk({
   switcher,
   active = true,
-}: { switcher?: ReactNode; active?: boolean } = {}) {
+  paired = false,
+}: {
+  switcher?: ReactNode
+  active?: boolean
+  /** Shares the screen with the live queue, so it fills only its own side. */
+  paired?: boolean
+} = {}) {
   const { t } = useLanguage()
   const [fullscreenParam, setFullscreenParam] = useUrlState("fullscreen")
   const fullscreen = fullscreenParam === "1"
@@ -788,20 +794,22 @@ export function CashierDesk({
   return (
     <div
       className={
-        fullscreen
-          ? "grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
-          : "content-page cashier-counter-page"
+        paired
+          ? "flex h-full min-h-0 flex-col"
+          : fullscreen
+            ? "grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
+            : "content-page cashier-counter-page"
       }
     >
-      {fullscreen && (
+      {fullscreen && !paired && (
         <div className="hidden min-h-0 lg:contents">
           <CashierLiveOrders />
         </div>
       )}
       <div
         className={
-          fullscreen
-            ? "flex min-h-0 min-w-0 flex-col"
+          fullscreen || paired
+            ? "flex min-h-0 min-w-0 flex-1 flex-col"
             : "content-region flex max-h-[calc(100dvh-var(--mobile-header-height)-var(--mobile-nav-clearance)-var(--mobile-notice-offset,0px))] flex-col lg:max-h-[calc(100svh-1rem)]"
         }
       >
@@ -948,7 +956,9 @@ export function CashierDesk({
               }
             />
           ) : (
-            <ul className="mobile-counter-menu mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              className={`mobile-counter-menu mt-4 grid gap-4 ${paired ? "xl:grid-cols-2 2xl:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}
+            >
               {items.map((item) => {
                 const category = categories.find(
                   (entry) => entry.id === item.categoryId
@@ -1045,6 +1055,7 @@ export function CashierDesk({
         )}
 
         <BagDrawer
+          side={paired ? "left" : "right"}
           open={bagOpen && active}
           onOpenChange={setBagOpen}
           lines={lines}
@@ -1377,6 +1388,8 @@ function GroupOptions({
 }
 
 function BagDrawer(props: {
+  /** Opens away from the live queue when both are on screen. */
+  side: "left" | "right"
   open: boolean
   onOpenChange: (open: boolean) => void
   lines: BagLine[]
@@ -1436,8 +1449,8 @@ function BagDrawer(props: {
       <Dialog.Portal>
         <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
         <AdaptiveDialogPopup
-          side="right"
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg"
+          side={props.side}
+          className={`fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-border/70 bg-card shadow-lg ${props.side === "left" ? "left-0 border-r" : "right-0 border-l"}`}
         >
           <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-4">
             <div>

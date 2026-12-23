@@ -1,0 +1,298 @@
+import { useRef, useState } from "react"
+import { gql } from "@apollo/client"
+import { useMutation } from "@apollo/client/react"
+
+import { useLanguage } from "@/components/language-provider"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { toast } from "@/components/ui/toaster"
+import {
+  cedisToPesewas,
+  formatMoney,
+  mutationMessage,
+} from "@/features/menu/model"
+import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
+import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
+import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
+import { uiAction } from "@/lib/analytics/ui-actions"
+import { usePlanAccess } from "@/lib/plan-access"
+import { useRetryKey } from "@/lib/retry-key"
+
+const RECORD_PAYMENT = gql`
+  mutation RecordQueuePayment($input: RecordPaymentInput!) {
+    recordPayment(input: $input) {
+      id
+      receiptDeliveryStatus
+    }
+  }
+`
+
+const INITIATE_MOMO = gql`
+  mutation InitiateQueueMomo($input: InitiateMomoPaymentInput!) {
+    initiateMomoPayment(input: $input) {
+      id
+      reference
+      status
+      providerStatus
+      displayText
+      failureReason
+    }
+  }
+`
+
+type Method = "CASH" | "TRANSFER" | "MOMO"
+type Network = "MTN" | "VODAFONE" | "AIRTELTIGO"
+
+const methods: { id: Method; label: string }[] = [
+  { id: "CASH", label: "Cash" },
+  { id: "TRANSFER", label: "Transfer" },
+  { id: "MOMO", label: "MoMo" },
+]
+const networks: { id: Network; label: string }[] = [
+  { id: "MTN", label: "MTN" },
+  { id: "VODAFONE", label: "Telecel" },
+  { id: "AIRTELTIGO", label: "AT" },
+]
+
+interface MomoResult {
+  reference: string
+  status: string
+  providerStatus: string | null
+  displayText: string | null
+  failureReason: string | null
+}
+
+/** Takes payment for an order that is already in the queue. */
+export function TakePaymentDialog({
+  order,
+  onClose,
+  onPaid,
+}: {
+  order: { id: string; ticketNumber: string; total: number }
+  onClose: () => void
+  onPaid: () => void
+}) {
+  const { t } = useLanguage()
+  const { has } = usePlanAccess()
+  const [method, setMethod] = useState<Method>("CASH")
+  const [tender, setTender] = useState("")
+  const [confirmed, setConfirmed] = useState(false)
+  const [network, setNetwork] = useState<Network>("MTN")
+  const [phone, setPhone] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [otpReference, setOtpReference] = useState<string | null>(null)
+  const submitting = useRef(false)
+  const key = useRetryKey()
+  const [record, { loading: recording }] = useMutation<{
+    recordPayment: { receiptDeliveryStatus: string }
+  }>(RECORD_PAYMENT)
+  const [charge, { loading: charging }] = useMutation<{
+    initiateMomoPayment: MomoResult
+  }>(INITIATE_MOMO)
+  const loading = recording || charging
+
+  const received = tender.trim() ? cedisToPesewas(tender) : order.total
+  const change = received === null ? 0 : received - order.total
+
+  async function payByMomo() {
+    if (!phone) {
+      setError("Enter the customer’s MoMo number.")
+      return
+    }
+    const input = {
+      orderId: order.id,
+      phone,
+      provider: network,
+      amount: order.total,
+      receiptChannel: "SMS",
+    }
+    const result = await charge({
+      variables: { input: { ...input, idempotencyKey: key.keyFor(input) } },
+    })
+    const attempt = result.data?.initiateMomoPayment
+    if (!attempt) throw new Error("No payment status was returned.")
+    if (needsMomoOtp(attempt)) {
+      setOtpReference(attempt.reference)
+      return
+    }
+    const failed = attempt.status === "FAILED"
+    toast({
+      title: failed ? "MoMo payment failed" : "MoMo prompt sent",
+      description:
+        (failed && attempt.failureReason) ||
+        attempt.displayText ||
+        "Ask the customer to approve the prompt on their phone.",
+      status: failed ? "error" : "information",
+    })
+    onPaid()
+    onClose()
+  }
+
+  async function payNow() {
+    if (received === null || received < order.total) {
+      setError(`Enter at least ${formatMoney(order.total)}.`)
+      return
+    }
+    const input = {
+      orderId: order.id,
+      method,
+      amount: method === "CASH" ? received : order.total,
+      receiptChannel: "PRINT",
+    }
+    await record({
+      variables: { input: { ...input, idempotencyKey: key.keyFor(input) } },
+    })
+    toast({
+      title: `Order ${order.ticketNumber} is paid`,
+      description:
+        method === "CASH" && change > 0
+          ? `Change due ${formatMoney(change)}.`
+          : `Total ${formatMoney(order.total)}.`,
+      status: "success",
+    })
+    onPaid()
+    onClose()
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
+    setError(null)
+    try {
+      await (method === "MOMO" ? payByMomo() : payNow())
+    } catch (caught) {
+      setError(mutationMessage(caught, "The payment could not be saved."))
+    } finally {
+      submitting.current = false
+    }
+  }
+
+  if (otpReference)
+    return (
+      <MomoOtpDialog
+        key={otpReference}
+        reference={otpReference}
+        title={`Order ${order.ticketNumber}: enter the one-time code`}
+        onClose={() => {
+          onPaid()
+          onClose()
+        }}
+      />
+    )
+
+  return (
+    <PricingDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !loading) onClose()
+      }}
+      title={`${t("Take payment")} · ${order.ticketNumber}`}
+      description={`Total ${formatMoney(order.total)}`}
+    >
+      <form onSubmit={(event) => void submit(event)} className="space-y-5">
+        <div
+          role="group"
+          aria-label={t("Payment method")}
+          className="grid auto-cols-fr grid-flow-col gap-2"
+        >
+          {methods
+            .filter(({ id }) => id !== "MOMO" || has("TILL_MOMO"))
+            .map(({ id, label }) => (
+              <Button
+                key={id}
+                type="button"
+                className="h-11"
+                variant={method === id ? "default" : "outline"}
+                aria-pressed={method === id}
+                disabled={loading}
+                onClick={() => {
+                  setMethod(id)
+                  setConfirmed(false)
+                  setError(null)
+                }}
+                {...uiAction("payment_method_selected", { payment_method: id })}
+              >
+                {t(label)}
+              </Button>
+            ))}
+        </div>
+        {method === "CASH" && (
+          <div className="space-y-2">
+            <Label htmlFor="queue-cash-received">Cash received (GHS)</Label>
+            <Input
+              id="queue-cash-received"
+              inputMode="decimal"
+              className="h-11"
+              value={tender}
+              placeholder={(order.total / 100).toFixed(2)}
+              disabled={loading}
+              onChange={(event) => setTender(event.target.value)}
+            />
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {change > 0
+                ? `Change due ${formatMoney(change)}`
+                : "Leave empty if they paid the exact amount."}
+            </p>
+          </div>
+        )}
+        {method === "TRANSFER" && (
+          <Label
+            htmlFor="queue-transfer-received"
+            className="flex min-h-11 items-center gap-3 leading-6"
+          >
+            <Checkbox
+              id="queue-transfer-received"
+              checked={confirmed}
+              disabled={loading}
+              onCheckedChange={setConfirmed}
+            />
+            {formatMoney(order.total)} has arrived in the account.
+          </Label>
+        )}
+        {method === "MOMO" && (
+          <div className="space-y-3">
+            <div
+              role="group"
+              aria-label={t("Network")}
+              className="grid grid-cols-3 gap-2"
+            >
+              {networks.map((entry) => (
+                <Button
+                  key={entry.id}
+                  type="button"
+                  className="h-11"
+                  variant={network === entry.id ? "default" : "outline"}
+                  aria-pressed={network === entry.id}
+                  disabled={loading}
+                  onClick={() => setNetwork(entry.id)}
+                >
+                  {entry.label}
+                </Button>
+              ))}
+            </div>
+            <MomoPhoneInput value={phone} onChange={setPhone} />
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          className="h-11 w-full"
+          disabled={loading || (method === "TRANSFER" && !confirmed)}
+        >
+          {loading
+            ? "Saving…"
+            : method === "MOMO"
+              ? "Send MoMo prompt"
+              : `${t("Take payment")} · ${formatMoney(order.total)}`}
+        </Button>
+      </form>
+    </PricingDialog>
+  )
+}

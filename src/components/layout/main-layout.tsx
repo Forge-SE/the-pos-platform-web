@@ -62,7 +62,7 @@ export function MainLayout() {
   const cashierCounter =
     sells(profile) &&
     pathname === "/orders" &&
-    desk !== "status" &&
+    (desk !== "status" || cooks(profile)) &&
     desk !== "history"
   const canOpenSettings = manages(profile)
   const settingsSection =
