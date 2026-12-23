@@ -10,8 +10,18 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 import { PaymentAlertSettings } from "./payment-alert-settings"
 
-const off = { enabled: false, minimumAmount: 0, recipients: [] }
-const runtime = vi.hoisted(() => ({
+interface Settings {
+  enabled: boolean
+  minimumAmount: number
+  recipients: Array<{ name: string; phone: string }>
+}
+const off: Settings = { enabled: false, minimumAmount: 0, recipients: [] }
+interface Runtime {
+  save: ReturnType<typeof vi.fn>
+  toast: ReturnType<typeof vi.fn>
+  settings: Settings | null
+}
+const runtime = vi.hoisted((): Runtime => ({
   save: vi.fn(),
   toast: vi.fn(),
   settings: null,
