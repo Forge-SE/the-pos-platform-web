@@ -78,7 +78,7 @@ export function OpsAccountMenu({
             sideOffset={8}
             className="z-50 outline-none"
           >
-            <Menu.Popup className="min-w-60 rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.1),0_12px_32px_oklch(0_0_0/0.15)] outline-none">
+            <Menu.Popup className="motion-popup min-w-60 rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.1),0_12px_32px_oklch(0_0_0/0.15)] outline-none">
               <div className="border-b border-border px-3 py-2">
                 <p className="truncate text-sm font-semibold">{name}</p>
                 <p className="truncate text-xs text-muted-foreground">

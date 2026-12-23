@@ -1,7 +1,9 @@
+import { MotionValue } from "@/components/motion/motion-value"
+import { useListMotion } from "@/components/motion/use-list-motion"
 import { gql } from "@apollo/client"
 import { useQuery, useSubscription } from "@apollo/client/react"
 import { ArrowClockwiseIcon } from "@phosphor-icons/react"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { LoadingState } from "@/components/loading-state"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -198,7 +200,9 @@ export function CashierLiveOrders() {
     window.addEventListener("online", onOnline)
     return () => window.removeEventListener("online", onOnline)
   }, [])
-  // Most recently updated slides to the top with a view transition.
+  const listRef = useRef<HTMLDivElement>(null)
+  useListMotion(listRef)
+  // Most recently updated slides to the top.
   const orders = (data?.activeOrders ?? [])
     .filter((order) => ["NEW", "PREPARING", "READY"].includes(order.status))
     .sort(
@@ -217,7 +221,7 @@ export function CashierLiveOrders() {
           <h2 className="text-lg font-semibold">
             Orders{" "}
             <span className="ml-1 text-sm font-normal text-muted-foreground tabular-nums">
-              {orders.length}
+              <MotionValue value={orders.length} />
             </span>
           </h2>
         </div>
@@ -232,7 +236,10 @@ export function CashierLiveOrders() {
           <ArrowClockwiseIcon aria-hidden="true" />
         </Button>
       </header>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3"
+      >
         {error && (
           <div
             role="alert"
@@ -253,7 +260,7 @@ export function CashierLiveOrders() {
           </div>
         )}
         {loading && !data ? (
-          <LoadingState className="min-h-56" label="orders" />
+          <LoadingState className="min-h-56" label="orders" shape="cards" />
         ) : !error && orders.length === 0 ? (
           <p className="p-3 text-sm text-muted-foreground">
             No active orders. New tickets will appear here.
@@ -262,8 +269,8 @@ export function CashierLiveOrders() {
         {orders.map((order) => (
           <article
             key={order.id}
-            style={{ viewTransitionName: `live-order-${order.id}` }}
-            className="ticket-enter rounded-lg border border-border/70 bg-card p-3"
+            data-motion-id={order.id}
+            className="rounded-lg border border-border/70 bg-card p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold tabular-nums">

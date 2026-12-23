@@ -73,7 +73,9 @@ function ComboboxInput({
             variant="ghost"
             render={<ComboboxTrigger />}
             data-slot="input-group-button"
-            className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
+            // Not `group-has-…`: that makes the browser re-check every element
+            // on the page whenever anything changes.
+            className="data-pressed:bg-transparent [&:has(+[data-slot=combobox-clear])]:hidden"
             disabled={disabled}
           />
         )}

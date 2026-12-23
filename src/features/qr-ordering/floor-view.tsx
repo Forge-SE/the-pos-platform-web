@@ -1,3 +1,4 @@
+import { useChangeCount } from "@/components/motion/motion-value"
 import { useState } from "react"
 import type { CSSProperties } from "react"
 import {
@@ -212,6 +213,7 @@ function TableButton({
   const owed =
     visit && visit.remaining > 0 ? formatPesewas(visit.remaining) : null
   const time = visit ? seatedFor(visit.openedAt, now) : null
+  const changes = useChangeCount(state)
   // A two-square table only has room for its name and state.
   const compact = table.placement !== null && table.placement.height < 3
   return (
@@ -229,16 +231,25 @@ function TableButton({
         .filter(Boolean)
         .join(", ")}
       style={style}
-      className={`flex flex-col items-center justify-center overflow-hidden border-2 px-0.5 text-center leading-tight transition-[background-color,border-color,color] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${unanswered ? UNANSWERED : tone} ${className}`}
+      className={`relative flex flex-col items-center justify-center overflow-hidden border-2 px-0.5 text-center leading-tight transition-[background-color,border-color,color] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${unanswered ? UNANSWERED : tone} ${className}`}
     >
+      {unanswered && (
+        <span
+          aria-hidden="true"
+          className="motion-attention absolute inset-0.5 rounded-[inherit] border-2 border-current"
+        />
+      )}
       <span className="max-w-full truncate text-xs font-semibold sm:text-sm">
         {table.label}
       </span>
-      <span className="flex max-w-full items-center gap-0.5 text-[0.6875rem] font-medium sm:gap-1">
+      <span
+        key={changes}
+        className="flex max-w-full items-center gap-0.5 text-[0.6875rem] font-medium sm:gap-1"
+      >
         {StateIcon && (
           <StateIcon
             aria-hidden="true"
-            className="size-3 shrink-0 sm:size-3.5"
+            className={`size-3 shrink-0 sm:size-3.5 ${changes > 0 ? "motion-bump" : ""}`}
           />
         )}
         <span className="truncate">{t(label)}</span>

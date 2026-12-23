@@ -1,6 +1,16 @@
+import { MotionValue, useChangeCount } from "@/components/motion/motion-value"
+import { useListMotion } from "@/components/motion/use-list-motion"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { highlightedStage, isStageVisible } from "./kitchen-stages"
-import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
 import {
@@ -249,19 +259,6 @@ function mergeActiveOrder(orders: KitchenOrder[], changed: KitchenOrder) {
     : [...orders, changed]
 }
 
-// Wrap a cache/state update in the View Transitions API when available so
-// the touched ticket glides to its new position instead of jumping.
-function transitionUpdate(update: () => void) {
-  const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => void
-  }
-  if (typeof doc.startViewTransition === "function") {
-    doc.startViewTransition(update)
-  } else {
-    update()
-  }
-}
-
 function MealImage({
   name,
   imageUrl,
@@ -315,7 +312,7 @@ export function KitchenDisplay({
   const highlightTimer = useRef<number | null>(null)
 
   function touchOrder(id: string) {
-    transitionUpdate(() => setHighlightId(id))
+    setHighlightId(id)
     if (highlightTimer.current) window.clearTimeout(highlightTimer.current)
     highlightTimer.current = window.setTimeout(() => setHighlightId(null), 2400)
   }
@@ -475,22 +472,20 @@ export function KitchenDisplay({
       touchOrder(order.id)
       // Optimistic UI: move the ticket immediately; the subscription or
       // refetch reconciles afterwards. No success refetch needed.
-      transitionUpdate(() => {
-        client.cache.updateQuery<ActiveOrdersData>(
-          { query: ACTIVE_ORDERS_QUERY },
-          (prev) => {
-            if (!prev) return prev
-            return {
-              activeOrders: mergeActiveOrder(prev.activeOrders, {
-                ...order,
-                status: next,
-                version: order.version + 1,
-                updatedAt: new Date().toISOString(),
-              }),
-            }
+      client.cache.updateQuery<ActiveOrdersData>(
+        { query: ACTIVE_ORDERS_QUERY },
+        (prev) => {
+          if (!prev) return prev
+          return {
+            activeOrders: mergeActiveOrder(prev.activeOrders, {
+              ...order,
+              status: next,
+              version: order.version + 1,
+              updatedAt: new Date().toISOString(),
+            }),
           }
-        )
-      })
+        }
+      )
       await updateStatus({
         variables: { orderId: order.id, status: next },
         optimisticResponse: {
@@ -523,6 +518,15 @@ export function KitchenDisplay({
       setPendingOrderId(null)
     }
   }
+  // Never changes, so a tap redraws the tickets it touched, not all of them.
+  const latestAdvance = useRef(advance)
+  useLayoutEffect(() => {
+    latestAdvance.current = advance
+  })
+  const onAdvance = useCallback(
+    (order: KitchenOrder) => void latestAdvance.current(order),
+    []
+  )
 
   return (
     <div
@@ -668,7 +672,7 @@ export function KitchenDisplay({
           readOnly={readOnly}
           pendingOrderId={pendingOrderId}
           highlightId={highlightId}
-          onAdvance={advance}
+          onAdvance={onAdvance}
         />
       ) : (
         <TableView
@@ -682,7 +686,7 @@ export function KitchenDisplay({
           readOnly={readOnly}
           pendingOrderId={pendingOrderId}
           highlightId={highlightId}
-          onAdvance={advance}
+          onAdvance={onAdvance}
         />
       )}
     </div>
@@ -743,6 +747,7 @@ function BoardView({
   onAdvance: (order: KitchenOrder) => void
 }) {
   const boardRef = useRef<HTMLElement>(null)
+  useListMotion(boardRef)
   const [mobileStage, setMobileStage] = useState<string>("NEW")
   // The stage a tap is scrolling to, so columns passed on the way don't take
   // the highlight. Cleared on arrival, or when the user scrolls instead.
@@ -843,7 +848,7 @@ function BoardView({
                   </h2>
                 </div>
                 <span className="flex min-w-7 items-center justify-center rounded-full border border-border/70 bg-background px-2 py-0.5 text-xs font-semibold tabular-nums">
-                  {counts[column.status]}
+                  <MotionValue value={counts[column.status]} />
                 </span>
               </header>
               <div className="content-region min-h-64 space-y-3 p-3">
@@ -887,7 +892,7 @@ function BoardView({
   )
 }
 
-function OrderCard({
+const OrderCard = memo(function OrderCard({
   order,
   now,
   canAdvance,
@@ -910,8 +915,8 @@ function OrderCard({
 
   return (
     <article
-      style={{ viewTransitionName: `ticket-${order.id}` }}
-      className={`ticket-enter overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_oklch(0.25_0.03_155/0.06)] transition-[border-color,box-shadow] duration-500 motion-reduce:animate-none ${
+      data-motion-id={order.id}
+      className={`overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_oklch(0.25_0.03_155/0.06)] transition-[border-color,box-shadow] duration-(--motion-slow) ${
         highlighted
           ? "border-secondary shadow-[0_0_0_2px_var(--secondary)]"
           : "border-border/75"
@@ -1030,7 +1035,7 @@ function OrderCard({
       )}
     </article>
   )
-}
+})
 
 function TableView({
   orders,
@@ -1057,6 +1062,8 @@ function TableView({
   highlightId: string | null
   onAdvance: (order: KitchenOrder) => void
 }) {
+  const tableRef = useRef<HTMLDivElement>(null)
+  useListMotion(tableRef)
   const paging = useTablePagination("kitchen")
   const visible = orders.slice(
     paging.windowStart(),
@@ -1068,7 +1075,10 @@ function TableView({
     )
   }
   return (
-    <div className="mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+    <div
+      ref={tableRef}
+      className="mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+    >
       <DataTable
         mobileFeedMode="window"
         ariaLabel="Kitchen orders"
@@ -1118,8 +1128,8 @@ function TableView({
             return (
               <tr
                 key={order.id}
-                style={{ viewTransitionName: `ticket-row-${order.id}` }}
-                className={`ticket-enter align-middle hover:bg-muted/20 ${
+                data-motion-id={order.id}
+                className={`align-middle hover:bg-muted/20 ${
                   highlighted ? "bg-secondary/15" : ""
                 }`}
               >
@@ -1225,6 +1235,7 @@ function TableView({
 }
 
 function StatusPill({ status }: { status: ActiveStatus }) {
+  const changes = useChangeCount(status)
   // Labels match the DB enum exactly: NEW / PREPARING / READY
   const label: Record<ActiveStatus, string> = {
     NEW: "NEW",
@@ -1238,7 +1249,8 @@ function StatusPill({ status }: { status: ActiveStatus }) {
   }
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${style[status]}`}
+      key={changes}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${style[status]} ${changes > 0 ? "motion-bump" : ""}`}
     >
       {label[status]}
     </span>

@@ -216,7 +216,10 @@ export function OpsShell({ children }: { children: ReactNode }) {
           />
         </div>
         <OpsMobileNavigation pathname={pathname} />
-        <div className="mobile-workspace content-page flex w-full min-w-0 flex-1 flex-col">
+        <div
+          data-motion-page=""
+          className="mobile-workspace content-page flex w-full min-w-0 flex-1 flex-col"
+        >
           {children}
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { MotionList } from "@/components/motion/motion-list"
+import { MotionValue } from "@/components/motion/motion-value"
 import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
@@ -248,10 +250,11 @@ export function TabSheet({
         </div>
 
         {live.length > 0 ? (
-          <ul className="space-y-2">
+          <MotionList className="space-y-2">
             {live.map((request) => (
               <li
                 key={request.id}
+                data-motion-id={request.id}
                 className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm"
               >
                 <span className="relative flex size-2.5">
@@ -283,7 +286,7 @@ export function TabSheet({
                 </button>
               </li>
             ))}
-          </ul>
+          </MotionList>
         ) : null}
 
         {!tab && bill.loading ? (
@@ -319,9 +322,13 @@ export function TabSheet({
                             : "bg-violet-100 text-violet-800"
                       )}
                     >
-                      {left === 0 && order.status !== "CANCELLED"
-                        ? "Paid"
-                        : ORDER_STATUS_LABEL[order.status]}
+                      <MotionValue
+                        value={
+                          left === 0 && order.status !== "CANCELLED"
+                            ? "Paid"
+                            : ORDER_STATUS_LABEL[order.status]
+                        }
+                      />
                     </span>
                   </div>
                   <ul className="space-y-1 text-sm text-neutral-600">

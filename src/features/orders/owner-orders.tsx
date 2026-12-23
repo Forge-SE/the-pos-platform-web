@@ -1,5 +1,6 @@
+import { useListMotion } from "@/components/motion/use-list-motion"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
 import { useQuery } from "@apollo/client/react"
@@ -212,6 +213,8 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
   const visible = orders.slice(0, paging.pageSize)
   const profile = getAccessTokenProfile()
   const role = profile?.role
+  const listRef = useRef<HTMLElement>(null)
+  useListMotion(listRef)
   const canAdjust = role === "OWNER" || role === "MANAGER"
   const canRecordPayments = hasPermission(profile, "PAYMENTS_RECORD")
   // The sheet holds a snapshot; read payment state from the latest fetch.
@@ -267,7 +270,10 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
         </p>
       </header>
 
-      <section className="content-region mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+      <section
+        ref={listRef}
+        className="content-region mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+      >
         <DataTable
           ariaLabel={t("Orders")}
           mobileFeedKey={JSON.stringify([
@@ -444,6 +450,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
               visible.map((order) => (
                 <tr
                   key={order.id}
+                  data-motion-id={order.id}
                   className="cursor-pointer border-t border-border/70 hover:bg-muted/40"
                   onClick={() => setSelected(order)}
                 >
@@ -488,7 +495,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
         onOpenChange={(open) => !open && setSelected(null)}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+          <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
           <AdaptiveDialogPopup
             mobileClassName="px-5"
             className="fixed top-1/2 left-1/2 z-50 max-h-[min(90svh,720px)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/70 bg-card p-5 shadow-lg"

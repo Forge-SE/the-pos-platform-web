@@ -222,8 +222,11 @@ export function Customers() {
         onOpenChange={(open) => !open && setSelected(null)}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40" />
-          <AdaptiveDialogPopup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl outline-none">
+          <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
+          <AdaptiveDialogPopup
+            side="right"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-card text-card-foreground shadow-xl outline-none"
+          >
             <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-5">
               <div className="ph-mask">
                 <Dialog.Title className="text-xl font-semibold">

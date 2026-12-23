@@ -1,3 +1,4 @@
+import { MotionValue } from "@/components/motion/motion-value"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
@@ -465,10 +466,10 @@ export function GuestVenueScreen({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-neutral-900 px-5 text-white shadow-xl transition active:scale-[0.98]"
+            className="motion-enter pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-neutral-900 px-5 text-white shadow-xl transition active:scale-[0.98]"
           >
             <span className="grid size-7 place-items-center rounded-full bg-white text-sm font-bold text-neutral-900">
-              {cart.count}
+              <MotionValue value={cart.count} />
             </span>
             <span className="flex-1 text-left font-semibold">View order</span>
             <span className="font-semibold">

@@ -1,3 +1,4 @@
+import { MotionList } from "@/components/motion/motion-list"
 import { useEffect, useRef, useState } from "react"
 import { useQuery } from "@apollo/client/react"
 
@@ -70,11 +71,11 @@ export function TableDetails({
       }
     >
       {requests.length > 0 && (
-        <ul className="mb-6 grid gap-2">
+        <MotionList className="mb-6 grid gap-2">
           {requests.map((request) => (
             <RequestCard key={request.id} request={request} now={now} />
           ))}
-        </ul>
+        </MotionList>
       )}
       {visit ? (
         <Tab key={visit.id} visit={visit} changes={changes} />
