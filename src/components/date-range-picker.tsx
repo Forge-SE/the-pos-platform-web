@@ -176,7 +176,7 @@ export function DateRangePicker({
             sideOffset={8}
             className="z-[90] outline-none"
           >
-            <Popover.Popup className="mobile-date-popup w-[min(560px,calc(100vw-2rem))] origin-[var(--transform-origin)] rounded-xl border border-border/70 bg-card text-card-foreground shadow-lg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
+            <Popover.Popup className="motion-popup mobile-date-popup w-[min(560px,calc(100vw-2rem))] rounded-xl border border-border/70 bg-card text-card-foreground shadow-lg outline-none">
               <div className="flex flex-col sm:flex-row">
                 <div className="border-b border-border/60 px-3 py-4 sm:w-44 sm:shrink-0 sm:border-r sm:border-b-0">
                   <div className="flex flex-row gap-1 overflow-x-auto sm:flex-col sm:overflow-visible">

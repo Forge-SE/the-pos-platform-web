@@ -1,5 +1,6 @@
 import { MobileOverview } from "./mobile/mobile-overview"
 import { useMediaQuery } from "@/lib/use-media-query"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useUrlState } from "@/lib/url-state"
 import { useRetryKey } from "@/lib/retry-key"
 import {
@@ -44,6 +45,11 @@ import { SalesDigestCard } from "@/features/insights/sales-digest"
 import { SalesDigestAction } from "@/features/insights/mobile/sales-digest-action"
 import { useLanguage } from "@/components/language-provider"
 import { hasPermission } from "@/lib/permissions"
+import {
+  OrderAgeFilter,
+  useShowStale,
+} from "@/features/orders/order-age-filter"
+import { splitByAge } from "@/features/orders/order-age"
 
 const ACTIVE_ORDER_FIELDS = gql`
   fragment OverviewActiveOrder on Order {
@@ -56,6 +62,7 @@ const ACTIVE_ORDER_FIELDS = gql`
     tip
     total
     createdAt
+    updatedAt
     payment {
       method
     }
@@ -162,6 +169,7 @@ interface OpenShiftVariables {
 
 export function Overview() {
   const { t, locale, language } = useLanguage()
+  const { has } = usePlanAccess()
   const compact = useMediaQuery("(max-width: 1023px)")
   const [searchParam, setSearchParam] = useUrlState("overviewSearch")
   const search = searchParam ?? ""
@@ -274,11 +282,17 @@ export function Overview() {
     },
   })
 
-  const orders = data?.activeOrders ?? []
+  // Counts and the default list are live orders; stale ones sit behind a filter.
+  const { live: orders, stale } = useMemo(
+    () => splitByAge(data?.activeOrders ?? []),
+    [data?.activeOrders]
+  )
+  const { showStale, setShowStale } = useShowStale(stale.length)
+  const listed = showStale ? stale : orders
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase()
-    if (!query) return orders
-    return orders.filter(
+    if (!query) return listed
+    return listed.filter(
       (order) =>
         order.ticketNumber.toLowerCase().includes(query) ||
         order.id.toLowerCase().includes(query) ||
@@ -292,7 +306,16 @@ export function Overview() {
             )
         )
     )
-  }, [orders, search])
+  }, [listed, search])
+  const ageFilter = (
+    <OrderAgeFilter
+      className="mt-3"
+      liveCount={orders.length}
+      staleCount={stale.length}
+      showStale={showStale}
+      onChange={setShowStale}
+    />
+  )
   const shift = data?.currentShift
   const orderCounts = useMemo(
     () => ({
@@ -386,6 +409,8 @@ export function Overview() {
         name={profile.name.split(" ")[0]}
         metrics={metrics}
         orders={visibleOrders}
+        ageFilter={ageFilter}
+        stale={showStale}
         loading={loading}
         metricsBusy={loading || (canSeeSales && salesLoading)}
         error={Boolean(error)}
@@ -435,7 +460,9 @@ export function Overview() {
             />
           ) : undefined
         }
-        digest={canSeeSales ? <SalesDigestAction /> : undefined}
+        digest={
+          canSeeSales && has("DAILY_EMAIL") ? <SalesDigestAction /> : undefined
+        }
       />
     )
   }
@@ -493,7 +520,7 @@ export function Overview() {
           )}
         </div>
       </header>
-      <SalesDigestCard />
+      {has("DAILY_EMAIL") && <SalesDigestCard />}
 
       {shiftActionError && (
         <p className="mt-3 text-right text-xs text-destructive" role="alert">
@@ -607,6 +634,8 @@ export function Overview() {
           >
             <ActiveOrders
               orders={visibleOrders}
+              ageFilter={ageFilter}
+              stale={showStale}
               loading={loading}
               searching={Boolean(search.trim())}
               onClearSearch={() => setSearch("")}
@@ -628,11 +657,15 @@ export function Overview() {
 
 function ActiveOrders({
   orders,
+  ageFilter,
+  stale,
   loading,
   searching,
   onClearSearch,
 }: {
   orders: ActiveOrder[]
+  ageFilter: ReactNode
+  stale: boolean
   loading: boolean
   searching: boolean
   onClearSearch: () => void
@@ -650,11 +683,12 @@ function ActiveOrders({
           </p>
         </div>
         <Badge variant="outline" className="tabular-nums">
-          {orders.length} {t("live")}
+          {orders.length} {t(stale ? "stale" : "live")}
         </Badge>
       </div>
+      {!loading && ageFilter}
       {loading ? (
-        <LoadingState className="mt-5" label="active orders" />
+        <LoadingState className="mt-5" label="active orders" shape="cards" />
       ) : orders.length === 0 ? (
         <StatePanel
           className="mt-5"

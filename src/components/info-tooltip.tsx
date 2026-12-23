@@ -23,7 +23,7 @@ export function InfoTooltip({
           sideOffset={8}
           className="z-[90] outline-none"
         >
-          <Popover.Popup className="max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border/70 bg-popover px-3 py-2 text-xs leading-5 text-popover-foreground shadow-lg">
+          <Popover.Popup className="motion-popup max-w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border/70 bg-popover px-3 py-2 text-xs leading-5 text-popover-foreground shadow-lg">
             {children}
           </Popover.Popup>
         </Popover.Positioner>

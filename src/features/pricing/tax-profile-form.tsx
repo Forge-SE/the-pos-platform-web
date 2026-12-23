@@ -124,7 +124,7 @@ export function TaxProfileForm({
                 value={entry.profileCode}
                 checked={profile === entry.profileCode}
                 onChange={() => setProfile(entry.profileCode as TaxProfileCode)}
-                className="mt-1 accent-secondary"
+                className="mt-1 accent-primary"
               />
               <span>
                 <span className="block text-sm font-semibold">

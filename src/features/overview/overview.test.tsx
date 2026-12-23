@@ -13,6 +13,7 @@ import { Overview } from "./overview"
 const runtime = vi.hoisted(() => ({
   compact: true,
   role: "OWNER",
+  staleTickets: [] as string[],
   queries: vi.fn(),
   subscribeToMore: vi.fn(() => vi.fn()),
   refetch: vi.fn(async () => {}),
@@ -57,28 +58,34 @@ vi.mock("@apollo/client/react", () => ({
             }
           : {
               currentShift: null,
-              activeOrders: [
-                {
-                  id: "order",
-                  ticketNumber: "B0001",
-                  status: "NEW",
-                  diningType: "TAKEAWAY",
-                  notes: null,
-                  tip: 0,
-                  total: 12550,
-                  createdAt: new Date().toISOString(),
-                  payment: null,
-                  items: [
-                    {
-                      id: "item",
-                      name: "Jollof rice",
-                      quantity: 1,
-                      notes: null,
-                      modifiers: [],
-                    },
-                  ],
-                },
-              ],
+              activeOrders: ["B0001", ...runtime.staleTickets].map(
+                (ticketNumber) => {
+                  const at = runtime.staleTickets.includes(ticketNumber)
+                    ? "2026-01-01T12:00:00Z"
+                    : new Date().toISOString()
+                  return {
+                    id: ticketNumber,
+                    ticketNumber,
+                    status: "NEW",
+                    diningType: "TAKEAWAY",
+                    notes: null,
+                    tip: 0,
+                    total: 12550,
+                    createdAt: at,
+                    updatedAt: at,
+                    payment: null,
+                    items: [
+                      {
+                        id: "item",
+                        name: "Jollof rice",
+                        quantity: 1,
+                        notes: null,
+                        modifiers: [],
+                      },
+                    ],
+                  }
+                }
+              ),
             },
     }
   },
@@ -97,6 +104,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   runtime.compact = true
   runtime.role = "OWNER"
+  runtime.staleTickets = []
   window.history.replaceState(null, "", "/overview")
   vi.stubGlobal(
     "matchMedia",
@@ -149,5 +157,31 @@ describe("overview responsive presentation", () => {
     expect(screen.getByText("In preparation")).toBeTruthy()
     expect(screen.getByText("Ready to serve")).toBeTruthy()
     expect(runtime.mutate).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])(
+    "keeps stale orders out of the live list and behind the filter (compact: %s)",
+    (compact) => {
+      runtime.compact = compact
+      runtime.staleTickets = ["B0099"]
+      render(<Overview />)
+      expect(screen.getByText("#B0001")).toBeTruthy()
+      expect(screen.queryByText("#B0099")).toBeNull()
+
+      fireEvent.click(screen.getByRole("button", { name: /^Stale/ }))
+      expect(screen.getByText("#B0099")).toBeTruthy()
+      expect(screen.queryByText("#B0001")).toBeNull()
+      expect(screen.getByText(/a shift can't close/)).toBeTruthy()
+
+      fireEvent.click(screen.getByRole("button", { name: /^Live/ }))
+      expect(screen.getByText("#B0001")).toBeTruthy()
+    }
+  )
+
+  it("shows live orders and no filter when nothing is stale", () => {
+    window.history.replaceState(null, "", "/overview?orderAge=stale")
+    render(<Overview />)
+    expect(screen.getByText("#B0001")).toBeTruthy()
+    expect(screen.queryByRole("group", { name: "Order age" })).toBeNull()
   })
 })

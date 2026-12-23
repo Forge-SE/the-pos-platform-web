@@ -3,6 +3,7 @@ import type { ComponentProps } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { motion, useReducedMotion } from "framer-motion"
 import type { HTMLMotionProps } from "framer-motion"
+import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/lib/use-media-query"
 import {
   mobileInstant,
@@ -13,9 +14,15 @@ import {
 export function AdaptiveDialogPopup({
   className,
   mobileClassName = "",
+  side,
   children,
   ...props
-}: ComponentProps<typeof Dialog.Popup> & { mobileClassName?: string }) {
+}: Omit<ComponentProps<typeof Dialog.Popup>, "className"> & {
+  className?: string
+  mobileClassName?: string
+  /** Set for a drawer, so it slides in from its edge instead of growing. */
+  side?: "right"
+}) {
   const compact = useMediaQuery("(max-width: 1023px)")
   const reduced = useReducedMotion()
   const [viewportHeight, setViewportHeight] = useState<number>()
@@ -34,7 +41,10 @@ export function AdaptiveDialogPopup({
   }, [compact])
   if (!compact)
     return (
-      <Dialog.Popup {...props} className={className}>
+      <Dialog.Popup
+        {...props}
+        className={cn(side ? "motion-drawer" : "motion-dialog", className)}
+      >
         {children}
       </Dialog.Popup>
     )

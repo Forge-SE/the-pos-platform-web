@@ -9,6 +9,7 @@ import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 import { track } from "@/lib/analytics"
+import { usePlanAccess } from "@/lib/plan-access"
 
 /** Must match MOMO_RETRY_WAIT_MS in the core payments service. */
 export const MOMO_RETRY_WAIT_MS = 120_000
@@ -150,6 +151,7 @@ export function MomoRetryPanel({
   const [otpReference, setOtpReference] = useState<string | null>(null)
   const [retrying, setRetrying] = useState(false)
   const busy = useRef(false)
+  const { has } = usePlanAccess()
   const [verify, { loading: checking }] = useMutation<{
     verifyMomoPayment: AttemptResult
   }>(VERIFY_MOMO)
@@ -193,7 +195,18 @@ export function MomoRetryPanel({
       className={compact ? "space-y-2" : "space-y-3"}
       onClick={(event) => event.stopPropagation()}
     >
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p
+        key={step}
+        className={`flex items-center gap-2 text-xs text-muted-foreground ${step === "retry" ? "motion-shake" : "motion-fade"}`}
+      >
+        {step !== "retry" && (
+          <span
+            aria-hidden="true"
+            className="motion-attention size-2 shrink-0 rounded-full bg-amber-500"
+          />
+        )}
+        {label}
+      </p>
       <div className="flex flex-wrap gap-2">
         {step === "otp" && (
           <Button
@@ -213,16 +226,17 @@ export function MomoRetryPanel({
             {checking ? "Checking…" : "Check payment"}
           </Button>
         )}
-        {(step === "retry" || step === "otp" || canResend) && (
-          <Button
-            size={size}
-            variant={step === "retry" ? "default" : "outline"}
-            disabled={checking}
-            onClick={() => setRetrying(true)}
-          >
-            {step === "retry" ? "Try MoMo again" : "Resend prompt"}
-          </Button>
-        )}
+        {has("TILL_MOMO") &&
+          (step === "retry" || step === "otp" || canResend) && (
+            <Button
+              size={size}
+              variant={step === "retry" ? "default" : "outline"}
+              disabled={checking}
+              onClick={() => setRetrying(true)}
+            >
+              {step === "retry" ? "Try MoMo again" : "Resend prompt"}
+            </Button>
+          )}
       </div>
       {otpReference && (
         <MomoOtpDialog

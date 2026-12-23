@@ -44,6 +44,13 @@ vi.mock("./ops-overlays", () => ({
   OpsModal: ({ open, children }: { open: boolean; children?: ReactNode }) =>
     open ? <div role="dialog">{children}</div> : null,
 }))
+vi.mock("./ops-restaurant-billing", () => ({
+  OpsRestaurantBilling: ({
+    restaurant: { id },
+  }: {
+    restaurant: { id: string }
+  }) => <div>Billing for {id}</div>,
+}))
 vi.mock("./ops-audit", () => ({
   OpsAudit: ({ restaurantId }: { restaurantId: string }) => (
     <div>Audit for {restaurantId}</div>
@@ -147,7 +154,7 @@ describe("restaurant detail page", () => {
     })
     expect(screen.queryByRole("dialog")).toBeNull()
   })
-  it("keeps all four URL-backed horizontal sections and existing general details", () => {
+  it("keeps all URL-backed horizontal sections and existing general details", () => {
     render(<RestaurantDetail restaurantId="restaurant-1" tab="general" />)
     expect(
       screen.getByRole("navigation", { name: "Restaurant sections" })
@@ -172,6 +179,8 @@ describe("restaurant detail page", () => {
     )
     expect(screen.getByText("Settlement for restaurant-1")).toBeTruthy()
     expect(screen.queryByText("Ama")).toBeNull()
+    rerender(<RestaurantDetail restaurantId="restaurant-1" tab="billing" />)
+    expect(screen.getByText("Billing for restaurant-1")).toBeTruthy()
     rerender(<RestaurantDetail restaurantId="restaurant-1" tab="compliance" />)
     expect(screen.getByText("REG-123")).toBeTruthy()
     expect(screen.queryByText("Settlement for restaurant-1")).toBeNull()

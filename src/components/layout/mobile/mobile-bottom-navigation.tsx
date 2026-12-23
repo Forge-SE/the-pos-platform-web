@@ -10,7 +10,9 @@ import {
 } from "@phosphor-icons/react"
 import { useLanguage } from "@/components/language-provider"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useUrlState } from "@/lib/url-state"
+import { planShows } from "../navigation-model"
 import { MobileSheet } from "./mobile-sheet"
 import { useMobilePanel } from "./use-mobile-panel"
 import {
@@ -45,8 +47,11 @@ export function MobileBottomNavigation({
   const [settings] = useUrlState("settings")
   const panel = useMobilePanel("more")
   const keyboardOpen = useMobileKeyboard()
-  const items = mobileNavigationFor(profile)
-  const moreItems = mobileMoreNavigationFor(profile)
+  const { has } = usePlanAccess()
+  const items = mobileNavigationFor(profile).filter((item) =>
+    planShows(profile, item.to, has)
+  )
+  const moreItems = mobileMoreNavigationFor(profile, has)
   const moreActive =
     Boolean(settings) ||
     !items.some((item) => isMobileDestinationActive(item, pathname, desk))

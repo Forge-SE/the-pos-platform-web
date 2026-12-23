@@ -165,6 +165,8 @@ export function ShiftReview() {
   const list = useQuery<{ shifts: ShiftListItem[] }>(SHIFTS_QUERY, {
     variables: { from, to },
   })
+  // Spin only on the first load; a refresh keeps the cached list on screen.
+  const listFirstLoad = list.loading && !list.data
   const report = useQuery<{ shiftReport: ShiftReport }>(SHIFT_REPORT_QUERY, {
     variables: { id: shiftParam ?? "" },
     skip: !shiftParam,
@@ -256,7 +258,8 @@ export function ShiftReview() {
             <DateRangePicker value={range} onChange={handleRangeChange} />
           }
           onRefresh={() => void list.refetch()}
-          isLoading={list.loading}
+          isLoading={listFirstLoad}
+          isFetching={list.loading && Boolean(list.data)}
           pagination={{ ...shiftPaging, totalCount: filteredShifts.length }}
         >
           <thead className="border-b border-border/70 bg-muted/40 text-xs tracking-[0.06em] text-muted-foreground uppercase">
@@ -273,7 +276,7 @@ export function ShiftReview() {
             </tr>
           </thead>
           <tbody>
-            {!list.loading &&
+            {!listFirstLoad &&
               !list.error &&
               visibleShifts.length === 0 &&
               rows.length > 0 && (
@@ -296,7 +299,7 @@ export function ShiftReview() {
                 </td>
               </tr>
             )}
-            {!list.loading && !list.error && rows.length === 0 && (
+            {!listFirstLoad && !list.error && rows.length === 0 && (
               <tr>
                 <td colSpan={5}>
                   <EmptyState
@@ -363,7 +366,7 @@ export function ShiftReview() {
         }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+          <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/50" />
           <AdaptiveDialogPopup className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-lg">
             <div className="flex shrink-0 items-start justify-between gap-4 border-b border-foreground/10 px-4 pt-4 pb-3 sm:px-5">
               <div>

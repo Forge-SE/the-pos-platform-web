@@ -1,5 +1,16 @@
+import { MotionValue, useChangeCount } from "@/components/motion/motion-value"
+import { useListMotion } from "@/components/motion/use-list-motion"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { highlightedStage, isStageVisible } from "./kitchen-stages"
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
 import {
@@ -36,6 +47,8 @@ import { hasPermission } from "@/lib/permissions"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 import { uiAction } from "@/lib/analytics/ui-actions"
+import { OrderAgeFilter, useShowStale } from "./order-age-filter"
+import { splitByAge } from "./order-age"
 
 type ActiveStatus = "NEW" | "PREPARING" | "READY"
 type OrderStatus = ActiveStatus | "COMPLETED" | "CANCELLED"
@@ -220,7 +233,9 @@ function elapsedLabel(createdAt: string, now: number) {
   if (minutes < 1) return "Just now"
   if (minutes < 60) return `${minutes}m ago`
   const hours = Math.floor(minutes / 60)
-  return `${hours}h ${minutes % 60}m ago`
+  if (hours < 24) return `${hours}h ${minutes % 60}m ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h ago`
 }
 
 function errorCode(error: unknown) {
@@ -242,19 +257,6 @@ function mergeActiveOrder(orders: KitchenOrder[], changed: KitchenOrder) {
   return exists
     ? orders.map((order) => (order.id === changed.id ? changed : order))
     : [...orders, changed]
-}
-
-// Wrap a cache/state update in the View Transitions API when available so
-// the touched ticket glides to its new position instead of jumping.
-function transitionUpdate(update: () => void) {
-  const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => void
-  }
-  if (typeof doc.startViewTransition === "function") {
-    doc.startViewTransition(update)
-  } else {
-    update()
-  }
 }
 
 function MealImage({
@@ -310,7 +312,7 @@ export function KitchenDisplay({
   const highlightTimer = useRef<number | null>(null)
 
   function touchOrder(id: string) {
-    transitionUpdate(() => setHighlightId(id))
+    setHighlightId(id)
     if (highlightTimer.current) window.clearTimeout(highlightTimer.current)
     highlightTimer.current = window.setTimeout(() => setHighlightId(null), 2400)
   }
@@ -420,11 +422,15 @@ export function KitchenDisplay({
     }
   }, [subscribeToMore])
 
+  const { live, stale } = useMemo(
+    () => splitByAge((data?.activeOrders ?? []).filter(isActiveOrder), now),
+    [data?.activeOrders, now]
+  )
+  const { showStale, setShowStale } = useShowStale(stale.length)
   const orders = useMemo(() => {
     const query = search.trim().toLowerCase()
     return (
-      (data?.activeOrders ?? [])
-        .filter(isActiveOrder)
+      (showStale ? stale : live)
         .filter(
           (order) =>
             !query ||
@@ -443,7 +449,7 @@ export function KitchenDisplay({
               new Date(second.createdAt).getTime()
         )
     )
-  }, [data?.activeOrders, search])
+  }, [live, search, showStale, stale])
 
   const counts = useMemo(
     () =>
@@ -466,22 +472,20 @@ export function KitchenDisplay({
       touchOrder(order.id)
       // Optimistic UI: move the ticket immediately; the subscription or
       // refetch reconciles afterwards. No success refetch needed.
-      transitionUpdate(() => {
-        client.cache.updateQuery<ActiveOrdersData>(
-          { query: ACTIVE_ORDERS_QUERY },
-          (prev) => {
-            if (!prev) return prev
-            return {
-              activeOrders: mergeActiveOrder(prev.activeOrders, {
-                ...order,
-                status: next,
-                version: order.version + 1,
-                updatedAt: new Date().toISOString(),
-              }),
-            }
+      client.cache.updateQuery<ActiveOrdersData>(
+        { query: ACTIVE_ORDERS_QUERY },
+        (prev) => {
+          if (!prev) return prev
+          return {
+            activeOrders: mergeActiveOrder(prev.activeOrders, {
+              ...order,
+              status: next,
+              version: order.version + 1,
+              updatedAt: new Date().toISOString(),
+            }),
           }
-        )
-      })
+        }
+      )
       await updateStatus({
         variables: { orderId: order.id, status: next },
         optimisticResponse: {
@@ -514,6 +518,15 @@ export function KitchenDisplay({
       setPendingOrderId(null)
     }
   }
+  // Never changes, so a tap redraws the tickets it touched, not all of them.
+  const latestAdvance = useRef(advance)
+  useLayoutEffect(() => {
+    latestAdvance.current = advance
+  })
+  const onAdvance = useCallback(
+    (order: KitchenOrder) => void latestAdvance.current(order),
+    []
+  )
 
   return (
     <div
@@ -596,6 +609,16 @@ export function KitchenDisplay({
         </div>
       </div>
 
+      {!error && (
+        <OrderAgeFilter
+          className="mt-4"
+          liveCount={live.length}
+          staleCount={stale.length}
+          showStale={showStale}
+          onChange={setShowStale}
+        />
+      )}
+
       {!readOnly && !canAdvance && !loading && !error && (
         <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">
           <WarningCircleIcon
@@ -649,7 +672,7 @@ export function KitchenDisplay({
           readOnly={readOnly}
           pendingOrderId={pendingOrderId}
           highlightId={highlightId}
-          onAdvance={advance}
+          onAdvance={onAdvance}
         />
       ) : (
         <TableView
@@ -663,7 +686,7 @@ export function KitchenDisplay({
           readOnly={readOnly}
           pendingOrderId={pendingOrderId}
           highlightId={highlightId}
-          onAdvance={advance}
+          onAdvance={onAdvance}
         />
       )}
     </div>
@@ -724,10 +747,17 @@ function BoardView({
   onAdvance: (order: KitchenOrder) => void
 }) {
   const boardRef = useRef<HTMLElement>(null)
-  const { t } = useLanguage()
+  useListMotion(boardRef)
   const [mobileStage, setMobileStage] = useState<string>("NEW")
+  // The stage a tap is scrolling to, so columns passed on the way don't take
+  // the highlight. Cleared on arrival, or when the user scrolls instead.
+  const tappedStage = useRef<string | null>(null)
+  const stopFollowingTap = () => {
+    tappedStage.current = null
+  }
   const moveStage = (status: string) => {
     setMobileStage(status)
+    tappedStage.current = status
     const board = boardRef.current
     const index = columns.findIndex((column) => column.status === status)
     const target = board?.children[index] as HTMLElement | undefined
@@ -750,7 +780,14 @@ function BoardView({
           onChange={moveStage}
           items={columns.map((column) => ({
             id: column.status,
-            label: `${t(column.status === "NEW" ? "New" : column.status === "PREPARING" ? "Preparing" : "Ready")} (${counts[column.status]})`,
+            // A badge, not "(7)": the brand font draws "(7)" as a tiny glyph.
+            label:
+              column.status === "NEW"
+                ? "New"
+                : column.status === "PREPARING"
+                  ? "Preparing"
+                  : "Ready",
+            count: counts[column.status],
           }))}
         />
       </div>
@@ -758,26 +795,28 @@ function BoardView({
         ref={boardRef}
         onScroll={(event) => {
           const board = event.currentTarget
-          const first = board.firstElementChild as HTMLElement | null
-          if (!first) return
-          const nearest = Array.from(board.children).reduce(
-            (best, child, index) =>
-              Math.abs(
-                (child as HTMLElement).offsetLeft -
-                  first.offsetLeft -
-                  board.scrollLeft
-              ) <
-              Math.abs(
-                (board.children[best] as HTMLElement).offsetLeft -
-                  first.offsetLeft -
-                  board.scrollLeft
-              )
-                ? index
-                : best,
-            0
+          const stages = Array.from(board.children) as HTMLElement[]
+          if (!stages.length) return
+          const start = stages[0].offsetLeft
+          const boxes = stages.map((stage) => ({
+            left: stage.offsetLeft - start,
+            width: stage.offsetWidth,
+          }))
+          const view = { left: board.scrollLeft, width: board.clientWidth }
+          const indexOf = (status: string) =>
+            columns.findIndex((column) => column.status === status)
+          if (tappedStage.current) {
+            if (isStageVisible(boxes[indexOf(tappedStage.current)], view))
+              tappedStage.current = null
+            return
+          }
+          setMobileStage(
+            (current) =>
+              columns[highlightedStage(boxes, view, indexOf(current))].status
           )
-          setMobileStage(columns[nearest].status)
         }}
+        onPointerDown={stopFollowingTap}
+        onWheel={stopFollowingTap}
         aria-label="Kitchen order board"
         tabIndex={0}
         className="mobile-kitchen-board mt-6 grid flex-1 gap-4 xl:grid-cols-3"
@@ -809,7 +848,7 @@ function BoardView({
                   </h2>
                 </div>
                 <span className="flex min-w-7 items-center justify-center rounded-full border border-border/70 bg-background px-2 py-0.5 text-xs font-semibold tabular-nums">
-                  {counts[column.status]}
+                  <MotionValue value={counts[column.status]} />
                 </span>
               </header>
               <div className="content-region min-h-64 space-y-3 p-3">
@@ -853,7 +892,7 @@ function BoardView({
   )
 }
 
-function OrderCard({
+const OrderCard = memo(function OrderCard({
   order,
   now,
   canAdvance,
@@ -876,8 +915,8 @@ function OrderCard({
 
   return (
     <article
-      style={{ viewTransitionName: `ticket-${order.id}` }}
-      className={`ticket-enter overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_oklch(0.25_0.03_155/0.06)] transition-[border-color,box-shadow] duration-500 motion-reduce:animate-none ${
+      data-motion-id={order.id}
+      className={`overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_oklch(0.25_0.03_155/0.06)] transition-[border-color,box-shadow] duration-(--motion-slow) ${
         highlighted
           ? "border-secondary shadow-[0_0_0_2px_var(--secondary)]"
           : "border-border/75"
@@ -936,7 +975,7 @@ function OrderCard({
               )}
               {item.notes && (
                 <p className="mt-1.5 pl-5 text-xs leading-4 font-medium text-red-600 dark:text-red-400">
-                  No / note: {item.notes}
+                  Note: {item.notes}
                 </p>
               )}
             </div>
@@ -996,7 +1035,7 @@ function OrderCard({
       )}
     </article>
   )
-}
+})
 
 function TableView({
   orders,
@@ -1023,6 +1062,8 @@ function TableView({
   highlightId: string | null
   onAdvance: (order: KitchenOrder) => void
 }) {
+  const tableRef = useRef<HTMLDivElement>(null)
+  useListMotion(tableRef)
   const paging = useTablePagination("kitchen")
   const visible = orders.slice(
     paging.windowStart(),
@@ -1034,7 +1075,10 @@ function TableView({
     )
   }
   return (
-    <div className="mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+    <div
+      ref={tableRef}
+      className="mt-6 overflow-hidden rounded-md bg-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+    >
       <DataTable
         mobileFeedMode="window"
         ariaLabel="Kitchen orders"
@@ -1084,8 +1128,8 @@ function TableView({
             return (
               <tr
                 key={order.id}
-                style={{ viewTransitionName: `ticket-row-${order.id}` }}
-                className={`ticket-enter align-middle hover:bg-muted/20 ${
+                data-motion-id={order.id}
+                className={`align-middle hover:bg-muted/20 ${
                   highlighted ? "bg-secondary/15" : ""
                 }`}
               >
@@ -1191,6 +1235,7 @@ function TableView({
 }
 
 function StatusPill({ status }: { status: ActiveStatus }) {
+  const changes = useChangeCount(status)
   // Labels match the DB enum exactly: NEW / PREPARING / READY
   const label: Record<ActiveStatus, string> = {
     NEW: "NEW",
@@ -1204,7 +1249,8 @@ function StatusPill({ status }: { status: ActiveStatus }) {
   }
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${style[status]}`}
+      key={changes}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${style[status]} ${changes > 0 ? "motion-bump" : ""}`}
     >
       {label[status]}
     </span>

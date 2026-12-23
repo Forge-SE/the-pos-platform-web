@@ -195,7 +195,7 @@ export function InventoryManagement() {
               ) : (
                 <section
                   aria-label="Stock levels"
-                  className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  className="mobile-stacked-list grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
                 >
                   {items.map((item) => (
                     <StockCard
@@ -835,7 +835,7 @@ function RecipeEditor({
         <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-4 py-3.5">
           <label className="flex items-center gap-3 text-sm font-medium">
             <input
-              className="size-4 accent-secondary"
+              className="size-4 accent-primary"
               type="checkbox"
               disabled={!canManage || loading}
               checked={enabled}

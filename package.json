@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
-    "start": "srvx --prod --static dist --entry server.mjs",
+    "start": "srvx --prod --entry server.mjs",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "lint": "eslint",

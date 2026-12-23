@@ -19,6 +19,11 @@ import { MobileBottomNavigation } from "./mobile-bottom-navigation"
 import { useRouterUrlState } from "@/lib/use-router-url-state"
 import { useUrlState } from "@/lib/url-state"
 
+vi.mock("@/lib/plan-access", async (original) => ({
+  ...(await original()),
+  usePlanAccess: () => ({ has: () => true, restricted: false }),
+}))
+
 const histories: ReturnType<typeof createBrowserHistory>[] = []
 afterEach(() => {
   cleanup()

@@ -1,4 +1,5 @@
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { usePlanAccess } from "@/lib/plan-access"
 import { useQuery } from "@apollo/client/react"
 
 import { format, isSameDay } from "date-fns"
@@ -50,6 +51,7 @@ function isTab(value: string | null): value is PerfTab {
 
 export function Performance() {
   const { t } = useLanguage()
+  const { has } = usePlanAccess()
   const profile = getAccessTokenProfile()
   const canSeeSales = hasPermission(profile, "REPORTS_VIEW")
   const tabs = TABS.filter(
@@ -165,7 +167,7 @@ export function Performance() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker value={range} onChange={handleRangeChange} />
-          {canSeeSales && range.from && (
+          {canSeeSales && has("ACCOUNTANT_EXPORT") && range.from && (
             <AccountantExport
               from={format(range.from, "yyyy-MM-dd")}
               to={format(range.to ?? range.from, "yyyy-MM-dd")}

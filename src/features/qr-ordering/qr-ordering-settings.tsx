@@ -13,6 +13,8 @@ import {
 } from "@phosphor-icons/react"
 
 import { ErrorState } from "@/components/content-state"
+import { usePlanAccess } from "@/lib/plan-access"
+import type { PlanFeature } from "@/lib/plan-access"
 import { LoadingState } from "@/components/loading-state"
 import {
   SettingRow,
@@ -41,6 +43,13 @@ import { downloadQr, printQrCodes, qrDataUrl, qrFileName } from "./qr-image"
 
 type SettingKey =
   "tableOrderingEnabled" | "walkInOrderingEnabled" | "tableCashEnabled"
+
+/** A mode the plan leaves out can be seen here but not switched on. */
+const TOGGLE_FEATURE: Record<SettingKey, PlanFeature> = {
+  tableOrderingEnabled: "QR_TABLE_ORDERING",
+  walkInOrderingEnabled: "QR_WALK_IN_ORDERING",
+  tableCashEnabled: "QR_TABLE_ORDERING",
+}
 
 const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
   [
@@ -86,6 +95,7 @@ export function QrOrderingSettings({
 }: {
   restaurantName: string
 }) {
+  const { has } = usePlanAccess()
   const settingsQuery = useQuery(GUEST_ORDERING_SETTINGS)
   const pointsQuery = useQuery(ORDER_POINTS)
   const [updateSettings] = useMutation(UPDATE_GUEST_ORDERING_SETTINGS)
@@ -126,7 +136,7 @@ export function QrOrderingSettings({
       />
       <SettingsBody>
         {settingsQuery.loading && !settings ? (
-          <LoadingState label="Loading QR ordering" />
+          <LoadingState label="QR ordering" />
         ) : settingsQuery.error || !settings ? (
           <ErrorState
             title="Could not load QR ordering settings"
@@ -148,12 +158,18 @@ export function QrOrderingSettings({
               <SettingRow
                 key={item.key}
                 title={item.title}
-                description={item.description}
+                description={
+                  has(TOGGLE_FEATURE[item.key])
+                    ? item.description
+                    : "This isn't in your plan."
+                }
               >
                 <Switch
                   aria-label={item.title}
-                  checked={settings[item.key]}
-                  disabled={saving === item.key}
+                  checked={has(TOGGLE_FEATURE[item.key]) && settings[item.key]}
+                  disabled={
+                    saving === item.key || !has(TOGGLE_FEATURE[item.key])
+                  }
                   onCheckedChange={(value) => void toggle(item.key, value)}
                 />
               </SettingRow>
@@ -226,7 +242,7 @@ export function QrOrderingSettings({
           </div>
           <AddOrderPoint />
           {pointsQuery.loading && !pointsQuery.data ? (
-            <LoadingState label="Loading QR codes" />
+            <LoadingState label="QR codes" />
           ) : pointsQuery.error ? (
             <ErrorState
               title="Could not load QR codes"

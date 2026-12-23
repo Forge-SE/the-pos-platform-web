@@ -111,7 +111,7 @@ export function AnalyticsCards({
   tab: "all" | "revenue" | "orders" | "staff"
 }) {
   if (loading && (!operations || !sales))
-    return <LoadingState label="analytics" />
+    return <LoadingState label="analytics" shape="cards" />
   if (!operations || !sales) return null
   const revenue = tab === "all" || tab === "revenue"
   const orders = tab === "all" || tab === "orders"

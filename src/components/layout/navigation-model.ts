@@ -16,6 +16,21 @@ import {
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
 import type { Permission } from "@/lib/permissions"
+import { canManagePlan, pageFeatures } from "@/lib/plan-access"
+import type { HasFeature } from "@/lib/plan-access"
+
+/**
+ * Staff don't see what the plan leaves out. Whoever manages the restaurant
+ * still does, so they can find out what it is and upgrade.
+ */
+export function planShows(
+  profile: AccessTokenProfile,
+  to: string,
+  has: HasFeature
+) {
+  const features = pageFeatures(to)
+  return !features || has(...features) || canManagePlan(profile)
+}
 
 export function primaryNavigationFor(role: AccessTokenProfile["role"]) {
   const kitchen = role === "KITCHEN" || role === "MANAGER"

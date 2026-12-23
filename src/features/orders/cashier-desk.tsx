@@ -1,4 +1,7 @@
+import { MotionList } from "@/components/motion/motion-list"
+import { MotionValue } from "@/components/motion/motion-value"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { usePlanAccess } from "@/lib/plan-access"
 import { CustomerLookup } from "@/features/orders/customer-lookup"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
@@ -33,6 +36,8 @@ import { toast } from "@/components/ui/toaster"
 import { CategoryCard } from "@/features/menu/category-card"
 import { diningLabel } from "@/features/orders/labels"
 import type { DiningType } from "@/features/orders/labels"
+import { FLOOR_TABLES } from "@/features/qr-ordering/operations"
+import { TablePicker } from "./table-picker"
 import {
   cedisToPesewas,
   formatMoney,
@@ -194,6 +199,17 @@ const tipPresets = [
   { id: "10", label: "GHS 10", amount: 1000 },
 ] as const
 
+type PayMethod = "CASH" | "MOMO" | "TRANSFER"
+
+/** Every sale starts on Cash; the cashier switches when a guest pays by MoMo. */
+const DEFAULT_PAY_METHOD: PayMethod = "CASH"
+
+const payMethodLabels: Record<PayMethod, string> = {
+  CASH: "Cash",
+  TRANSFER: "Transfer",
+  MOMO: "Mobile money",
+}
+
 const networks = [
   { id: "MTN" as const, label: "MTN" },
   { id: "VODAFONE" as const, label: "Telecel" },
@@ -273,6 +289,10 @@ export function CashierDesk({
   const [bagOpen, setBagOpen] = useState(false)
   const [lines, setLines] = useState<BagLine[]>([])
   const [diningType, setDiningType] = useState<DiningType>("TAKEAWAY")
+  const [tableId, setTableId] = useState<string | null>(null)
+  // Loaded up front so tables can still be chosen if the till goes offline.
+  const { has } = usePlanAccess()
+  useQuery(FLOOR_TABLES, { skip: !has("FLOOR_PLAN", "QR_TABLE_ORDERING") })
   const [tipChoice, setTipChoice] = useState("none")
   const [customTip, setCustomTip] = useState("")
   const [customerName, setCustomerName] = useState("")
@@ -283,9 +303,7 @@ export function CashierDesk({
   const [tender, setTender] = useState("")
   const [discountCode, setDiscountCode] = useState("")
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("")
-  const [payMethod, setPayMethod] = useState<"CASH" | "MOMO" | "TRANSFER">(
-    "MOMO"
-  )
+  const [payMethod, setPayMethod] = useState<PayMethod>(DEFAULT_PAY_METHOD)
   const [network, setNetwork] = useState<(typeof networks)[number]["id"]>("MTN")
   const [walletPhone, setWalletPhone] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
@@ -441,7 +459,9 @@ export function CashierDesk({
       ]
     })
     setCustomizing(null)
-    setBagOpen(true)
+    // Keep the menu in view so the next item is one tap away; the Bag
+    // button's count updates, and the cashier opens the bag to pay.
+    toast({ title: `${item.name} added`, status: "success" })
   }
 
   function setQuantity(key: string, quantity: number) {
@@ -452,6 +472,25 @@ export function CashierDesk({
             line.key === key ? { ...line, quantity } : line
           )
     )
+  }
+
+  /** Nothing from one customer's sale may carry over to the next. */
+  function startNextSale() {
+    setLines([])
+    setTableId(null)
+    setCustomerName("")
+    setContactPhone("")
+    setSmsConsent(false)
+    setDeliveryAddress("")
+    setDeliveryFee("")
+    setDiscountCode("")
+    setAppliedDiscountCode("")
+    setWalletPhone("")
+    setTipChoice("none")
+    setCustomTip("")
+    setTender("")
+    setPayMethod(DEFAULT_PAY_METHOD)
+    setBagOpen(false)
   }
 
   async function placeOrder() {
@@ -524,7 +563,15 @@ export function CashierDesk({
       return
     }
     const notes = null
+    // Left out rather than null, so an order without a table is sent as before.
+    const table = diningType === "DINE_IN" && tableId ? { tableId } : {}
     if (!online) {
+      if (!has("OFFLINE_SELLING")) {
+        setFormError(
+          "Selling offline isn't in your plan. Take this order once the till is back online."
+        )
+        return
+      }
       if (isKillSwitchOn(KILL_SWITCHES.offlineOrders)) {
         track("offline_order_blocked", {
           item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
@@ -556,6 +603,7 @@ export function CashierDesk({
           idempotencyKey,
           shiftId,
           diningType,
+          ...table,
           channel: "counter",
           deliveryAddress:
             diningType === "DELIVERY" ? deliveryAddress.trim() : null,
@@ -589,20 +637,14 @@ export function CashierDesk({
           "It stays on this device until the connection returns, then syncs once.",
         status: "success",
       })
-      setLines([])
-      setCustomerName("")
-      setContactPhone("")
-      setSmsConsent(false)
-      setDeliveryAddress("")
-      setDeliveryFee("")
-      setTender("")
-      setBagOpen(false)
+      startNextSale()
       return
     }
     try {
       const orderInput = {
         shiftId,
         diningType,
+        ...table,
         channel: "counter",
         deliveryAddress:
           diningType === "DELIVERY" ? deliveryAddress.trim() : null,
@@ -678,7 +720,9 @@ export function CashierDesk({
                 | undefined
             )?.recordPayment?.receiptDeliveryStatus === "FAILED"
               ? `Payment saved: ${formatMoney(order.total)}. Receipt delivery needs a retry; open the digital receipt to print.`
-              : `Total ${formatMoney(order.total)}. Receipt ready to print.`,
+              : tendered > order.total
+                ? `Total ${formatMoney(order.total)}. Change due ${formatMoney(tendered - order.total)}.`
+                : `Total ${formatMoney(order.total)}. Receipt ready to print.`,
           status: "success",
         })
         setReceiptOrderId(order.id)
@@ -735,16 +779,7 @@ export function CashierDesk({
       }
       orderKey.reset()
       paymentKey.reset()
-      setLines([])
-      setCustomerName("")
-      setContactPhone("")
-      setDeliveryAddress("")
-      setDiscountCode("")
-      setAppliedDiscountCode("")
-      setWalletPhone("")
-      setTipChoice("none")
-      setCustomTip("")
-      setBagOpen(false)
+      startNextSale()
     } catch (caught) {
       setFormError(mutationMessage(caught, "The order could not be placed."))
     }
@@ -776,7 +811,11 @@ export function CashierDesk({
               {t("Counter")}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {t("Build the bag, then take cash or send a MoMo prompt.")}
+              {t(
+                has("TILL_MOMO")
+                  ? "Build the bag, then take cash or send a MoMo prompt."
+                  : "Build the bag, then take payment."
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -796,9 +835,10 @@ export function CashierDesk({
             >
               <ShoppingBagIcon aria-hidden="true" data-icon="inline-start" />
               {t("Bag")}
-              <span className="tabular-nums">
-                {lines.reduce((sum, line) => sum + line.quantity, 0)}
-              </span>
+              <MotionValue
+                value={lines.reduce((sum, line) => sum + line.quantity, 0)}
+                className="tabular-nums"
+              />
             </Button>
             <Button
               variant="outline"
@@ -957,15 +997,36 @@ export function CashierDesk({
                         </p>
                         <Button
                           className="h-11 w-full px-5"
-                          onClick={() => setCustomizing(item)}
-                          {...uiAction("menu_item_opened")}
+                          onClick={() =>
+                            // Nothing to choose: add it straight away.
+                            item.modifierGroups.length === 0
+                              ? addLine(item, [], "")
+                              : setCustomizing(item)
+                          }
+                          {...uiAction(
+                            item.modifierGroups.length === 0
+                              ? "item_added_to_order"
+                              : "menu_item_opened"
+                          )}
                         >
                           <PlusIcon
                             aria-hidden="true"
                             data-icon="inline-start"
                           />
-                          Add to order
+                          {item.modifierGroups.length === 0
+                            ? "Add to order"
+                            : "Choose options"}
                         </Button>
+                        {item.modifierGroups.length === 0 && (
+                          <Button
+                            variant="ghost"
+                            className="-mt-1 h-11 w-full text-sm"
+                            onClick={() => setCustomizing(item)}
+                            {...uiAction("menu_item_opened")}
+                          >
+                            Add with a kitchen note
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </li>
@@ -989,6 +1050,9 @@ export function CashierDesk({
           lines={lines}
           diningType={diningType}
           onDiningType={setDiningType}
+          tableId={tableId}
+          onTable={setTableId}
+          online={online}
           tipChoice={tipChoice}
           onTipChoice={setTipChoice}
           customTip={customTip}
@@ -996,6 +1060,7 @@ export function CashierDesk({
           tip={Math.max(tip, 0)}
           subtotal={subtotal}
           due={due}
+          pricingPending={online && lines.length > 0 && !estimate}
           discount={estimate?.discount ?? 0}
           taxAmount={estimate?.taxAmount ?? 0}
           taxLines={estimate?.taxLines ?? []}
@@ -1108,7 +1173,7 @@ function CustomizeDialog({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
         <AdaptiveDialogPopup className="fixed top-1/2 left-1/2 z-50 flex max-h-[min(92svh,760px)] w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-lg">
           <div className="relative h-36 shrink-0 bg-muted">
             {item.imageUrl && (
@@ -1317,6 +1382,9 @@ function BagDrawer(props: {
   lines: BagLine[]
   diningType: DiningType
   onDiningType: (value: DiningType) => void
+  tableId: string | null
+  onTable: (tableId: string | null) => void
+  online: boolean
   tipChoice: string
   onTipChoice: (value: string) => void
   customTip: string
@@ -1324,6 +1392,8 @@ function BagDrawer(props: {
   tip: number
   subtotal: number
   due: number
+  /** Taxes and discounts are still being worked out; `due` is only the subtotal. */
+  pricingPending: boolean
   discount: number
   taxAmount: number
   taxLines: Array<{ name: string; amount: number; inclusive: boolean }>
@@ -1343,9 +1413,9 @@ function BagDrawer(props: {
   onDiscountCode: (value: string) => void
   appliedDiscountCode: string
   onApplyDiscount: () => void
-  payMethod: "CASH" | "MOMO" | "TRANSFER"
+  payMethod: PayMethod
   offline: boolean
-  onPayMethod: (value: "CASH" | "MOMO" | "TRANSFER") => void
+  onPayMethod: (value: PayMethod) => void
   network: (typeof networks)[number]["id"]
   onNetwork: (value: (typeof networks)[number]["id"]) => void
   walletPhone: string
@@ -1357,14 +1427,18 @@ function BagDrawer(props: {
   error: string | null
 }) {
   const [transferConfirmed, setTransferConfirmed] = useState(false)
+  const { has } = usePlanAccess()
   useEffect(() => {
     setTransferConfirmed(false)
   }, [props.open, props.payMethod, props.due])
   return (
     <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <AdaptiveDialogPopup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg">
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
+        <AdaptiveDialogPopup
+          side="right"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-4">
             <div>
               <Dialog.Title className="text-lg font-semibold tracking-[-0.03em]">
@@ -1373,7 +1447,13 @@ function BagDrawer(props: {
               <Dialog.Description className="text-xs text-muted-foreground">
                 {props.lines.length === 0
                   ? "Nothing here yet."
-                  : `${props.lines.reduce((sum, line) => sum + line.quantity, 0)} items ready`}
+                  : (() => {
+                      const count = props.lines.reduce(
+                        (sum, line) => sum + line.quantity,
+                        0
+                      )
+                      return `${count} ${count === 1 ? "item" : "items"} ready`
+                    })()}
               </Dialog.Description>
             </div>
             <div className="flex items-center gap-2">
@@ -1414,6 +1494,14 @@ function BagDrawer(props: {
                   </button>
                 ))}
               </div>
+              {props.diningType === "DINE_IN" &&
+                has("FLOOR_PLAN", "QR_TABLE_ORDERING") && (
+                  <TablePicker
+                    value={props.tableId}
+                    onChange={props.onTable}
+                    online={props.online}
+                  />
+                )}
             </section>
             {props.lines.length === 0 ? (
               <EmptyState
@@ -1430,10 +1518,11 @@ function BagDrawer(props: {
                 }
               />
             ) : (
-              <ul className="space-y-3 py-5">
+              <MotionList className="space-y-3 py-5">
                 {props.lines.map((line) => (
                   <li
                     key={line.key}
+                    data-motion-id={line.key}
                     className="rounded-xl border border-border/70 p-3"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1484,9 +1573,10 @@ function BagDrawer(props: {
                           <MinusIcon className="size-3.5" />
                         )}
                       </button>
-                      <span className="w-6 text-center text-sm tabular-nums">
-                        {line.quantity}
-                      </span>
+                      <MotionValue
+                        value={line.quantity}
+                        className="w-6 text-center text-sm tabular-nums"
+                      />
                       <button
                         type="button"
                         aria-label="Increase quantity"
@@ -1500,7 +1590,7 @@ function BagDrawer(props: {
                     </div>
                   </li>
                 ))}
-              </ul>
+              </MotionList>
             )}
 
             <section>
@@ -1546,16 +1636,25 @@ function BagDrawer(props: {
               <h2 className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                 Customer details
               </h2>
-              <CustomerLookup
-                offline={props.offline}
-                value={props.customerName}
-                onChange={props.onCustomerName}
-                onSelect={(customer) => {
-                  props.onCustomerName(customer.name)
-                  props.onContactPhone(customer.phone)
-                  props.onSmsConsent(customer.consentStatus === "granted")
-                }}
-              />
+              {has("CUSTOMERS") ? (
+                <CustomerLookup
+                  offline={props.offline}
+                  value={props.customerName}
+                  onChange={props.onCustomerName}
+                  onSelect={(customer) => {
+                    props.onCustomerName(customer.name)
+                    props.onContactPhone(customer.phone)
+                    props.onSmsConsent(customer.consentStatus === "granted")
+                  }}
+                />
+              ) : (
+                <Input
+                  value={props.customerName}
+                  onChange={(event) => props.onCustomerName(event.target.value)}
+                  placeholder="Full name (optional)"
+                  aria-label="Customer name"
+                />
+              )}
               <Input
                 value={props.contactPhone}
                 onChange={(event) => props.onContactPhone(event.target.value)}
@@ -1598,56 +1697,62 @@ function BagDrawer(props: {
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Payment</h2>
-              <div className="flex gap-2">
-                <Input
-                  value={props.discountCode}
-                  onChange={(event) => props.onDiscountCode(event.target.value)}
-                  placeholder="Discount code"
-                  aria-label="Discount code"
-                  className="uppercase"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={props.onApplyDiscount}
-                  {...uiAction("discount_code_applied")}
-                  disabled={!props.discountCode.trim()}
-                >
-                  Apply
-                </Button>
-              </div>
+              {has("DISCOUNTS") && (
+                <div className="flex gap-2">
+                  <Input
+                    value={props.discountCode}
+                    onChange={(event) =>
+                      props.onDiscountCode(event.target.value)
+                    }
+                    placeholder="Discount code"
+                    aria-label="Discount code"
+                    className="uppercase"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={props.onApplyDiscount}
+                    {...uiAction("discount_code_applied")}
+                    disabled={!props.discountCode.trim()}
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
               {props.appliedDiscountCode && props.discount > 0 && (
                 <p className="text-xs text-secondary">
                   {props.appliedDiscountCode} applied successfully.
                 </p>
               )}
               <div
-                className="grid grid-cols-3 gap-2"
+                className="grid auto-cols-fr grid-flow-col gap-2"
                 role="group"
                 aria-label="Payment method"
               >
                 {(
                   [
-                    { id: "CASH", label: "Cash", icon: MoneyIcon },
-                    { id: "TRANSFER", label: "Transfer", icon: BankIcon },
-                    { id: "MOMO", label: "Mobile money", icon: WalletIcon },
+                    { id: "CASH", icon: MoneyIcon },
+                    { id: "TRANSFER", icon: BankIcon },
+                    { id: "MOMO", icon: WalletIcon },
                   ] as const
-                ).map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={props.payMethod === id}
-                    disabled={props.offline && id !== "CASH"}
-                    onClick={() => props.onPayMethod(id)}
-                    {...uiAction("payment_method_selected", {
-                      payment_method: id,
-                    })}
-                    className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                    {label}
-                  </button>
-                ))}
+                )
+                  .filter(({ id }) => id !== "MOMO" || has("TILL_MOMO"))
+                  .map(({ id, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={props.payMethod === id}
+                      disabled={props.offline && id !== "CASH"}
+                      onClick={() => props.onPayMethod(id)}
+                      {...uiAction("payment_method_selected", {
+                        payment_method: id,
+                      })}
+                      className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                    >
+                      <Icon aria-hidden="true" className="size-5" />
+                      {payMethodLabels[id]}
+                    </button>
+                  ))}
               </div>
               {props.payMethod === "TRANSFER" && (
                 <label className="flex items-start gap-2 text-sm">
@@ -1765,11 +1870,19 @@ function BagDrawer(props: {
               ))}
               <div className="flex justify-between pt-1 text-base font-semibold">
                 <dt>Total due</dt>
-                <dd className="tabular-nums">{formatMoney(props.due)}</dd>
+                <dd className="tabular-nums" aria-live="polite">
+                  {props.pricingPending
+                    ? "Calculating…"
+                    : formatMoney(props.due)}
+                </dd>
               </div>
             </dl>
             {props.error && (
-              <p className="text-sm text-destructive" role="alert">
+              <p
+                key={props.error}
+                className="motion-enter text-sm text-destructive"
+                role="alert"
+              >
                 {props.error}
               </p>
             )}
@@ -1783,7 +1896,10 @@ function BagDrawer(props: {
               onClick={props.onPlace}
               {...uiAction("order_placed", { payment_method: props.payMethod })}
             >
-              {props.busy ? "Placing order…" : "Place order"}
+              {/* The method can be scrolled out of view, so name it here. */}
+              {props.busy
+                ? "Placing order…"
+                : `Place order · ${payMethodLabels[props.payMethod]}`}
             </Button>
           </div>
         </AdaptiveDialogPopup>

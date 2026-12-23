@@ -103,8 +103,7 @@ export function SlideToPay({
         style={{ x }}
         onDragEnd={() => {
           if (reachedEnd(x.get(), travel)) confirm()
-          else
-            void animate(x, 0, { type: "spring", stiffness: 500, damping: 35 })
+          else void animate(x, 0, { duration: reduced ? 0 : 0.25 })
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {

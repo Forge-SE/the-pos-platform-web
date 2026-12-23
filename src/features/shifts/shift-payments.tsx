@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 import { WalletIcon } from "@phosphor-icons/react"
-import { OvaalMark } from "@/components/ovaal-mark"
+import { LoadingState } from "@/components/loading-state"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -263,15 +263,7 @@ export function ShiftPayments({
             onRetry={onRefresh}
           />
         ) : !check ? (
-          <div
-            role="status"
-            aria-label="Checking shift payments"
-            className="flex min-h-80 flex-1 items-center justify-center"
-          >
-            <span className="motion-safe:animate-pulse">
-              <OvaalMark elevated={false} />
-            </span>
-          </div>
+          <LoadingState label="shift payments" />
         ) : (
           <>
             <p className="mb-3 text-sm text-muted-foreground" role="status">

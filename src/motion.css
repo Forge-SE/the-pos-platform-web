@@ -1,0 +1,163 @@
+/*
+ * Shared motion settings. Every animation in the app takes its timing from
+ * here (lib/motion.ts mirrors the values for JavaScript). Only opacity and
+ * transforms move, so cheap phones can run them without repainting, and
+ * nothing here ever covers the page or blocks a tap.
+ *
+ * Avoid `group-has-…` classes and `:has()` on every element (`.page :has(…)`):
+ * together they made browsers re-check the whole page on each change, a second
+ * per tap on a slow phone.
+ */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--motion-ease);
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes motion-dialog {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes motion-drawer {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes motion-bump {
+  40% {
+    scale: 1.18;
+  }
+}
+@keyframes motion-success {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  70% {
+    scale: 1.08;
+  }
+}
+@keyframes motion-shake {
+  25% {
+    translate: -4px 0;
+  }
+  50% {
+    translate: 4px 0;
+  }
+  75% {
+    translate: -2px 0;
+  }
+}
+@keyframes motion-attention {
+  50% {
+    opacity: 0;
+  }
+}
+
+/*
+ * Pages fade in when they open. Opacity only: a moving page would drag its
+ * fixed buttons along with it.
+ */
+[data-motion-page] > * {
+  animation: motion-fade var(--motion-fast) var(--motion-ease) backwards;
+}
+
+.motion-fade {
+  animation: motion-fade var(--motion-base) var(--motion-ease) backwards;
+}
+.motion-enter {
+  animation: motion-enter var(--motion-base) var(--motion-ease) backwards;
+}
+/* A number or status that just changed. */
+.motion-bump {
+  display: inline-block;
+  animation: motion-bump var(--motion-base) var(--motion-ease);
+}
+.motion-success {
+  animation: motion-success var(--motion-slow) var(--motion-ease) backwards;
+}
+.motion-shake {
+  animation: motion-shake var(--motion-slow) ease-in-out;
+}
+/* Repeats until someone acts: waiting for approval, an unanswered table. */
+.motion-attention {
+  animation: motion-attention 1.6s ease-in-out infinite;
+}
+
+/*
+ * Dialogs, drawers, menus and their backdrops. They come in with a keyframe,
+ * which also plays when a dialog is mounted already open, and leave with a
+ * transition, which Base UI waits for before removing them.
+ */
+.motion-backdrop,
+.motion-dialog,
+.motion-popup,
+.motion-drawer {
+  transition-property: opacity, scale, translate;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
+}
+.motion-backdrop {
+  animation: motion-fade var(--motion-fast) var(--motion-ease) backwards;
+}
+.motion-dialog,
+.motion-popup {
+  animation: motion-dialog var(--motion-fast) var(--motion-ease) backwards;
+}
+.motion-drawer {
+  transition-duration: var(--motion-base);
+  animation: motion-drawer var(--motion-base) var(--motion-ease) backwards;
+}
+.motion-popup {
+  transform-origin: var(--transform-origin);
+}
+.motion-backdrop[data-ending-style],
+.motion-dialog[data-ending-style],
+.motion-popup[data-ending-style] {
+  opacity: 0;
+  animation: none;
+}
+.motion-dialog[data-ending-style],
+.motion-popup[data-ending-style] {
+  scale: 0.97;
+}
+.motion-drawer[data-ending-style] {
+  translate: 100% 0;
+  animation: none;
+}
+
+/*
+ * People who ask for less motion get none, wherever the animation was
+ * written. Not zero, so code waiting for an animation to finish still hears it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

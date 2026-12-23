@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
+import { usePlanAccess } from "@/lib/plan-access"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { DataTable } from "@/components/ui/data-table"
 import { EmptyState, ErrorState } from "@/components/content-state"
@@ -39,6 +40,7 @@ type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE"
 
 export function StaffManagement() {
   const { t } = useLanguage()
+  const { has } = usePlanAccess()
   const profile = getAccessTokenProfile()
   const canManage = hasPermission(profile, "STAFF_MANAGE")
   const editor = profile
@@ -51,6 +53,8 @@ export function StaffManagement() {
   const { data, loading, error, refetch } = useQuery<StaffData>(STAFF_QUERY, {
     skip: !canManage,
   })
+  // Spin only on the first load; a refresh keeps the cached list on screen.
+  const firstLoad = loading && !data
 
   const [search, setSearch] = useUrlState("staffSearch")
   const [roleParam, setRoleParam] = useUrlState("staffRole")
@@ -111,10 +115,13 @@ export function StaffManagement() {
             )}
           </p>
         </header>
-        <Button onClick={() => setNewStaffParam("1")}>
-          <PlusIcon data-icon="inline-start" />
-          {t("Add new staff")}
-        </Button>
+        {/* The empty state carries the only add button until there is a list. */}
+        {!(!error && !loading && staffList.length === 0) && (
+          <Button onClick={() => setNewStaffParam("1")}>
+            <PlusIcon data-icon="inline-start" />
+            {t("Add new staff")}
+          </Button>
+        )}
       </div>
 
       <section className="content-region mt-8 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
@@ -124,7 +131,7 @@ export function StaffManagement() {
             title="Could not load staff."
             onRetry={refetch}
           />
-        ) : !loading && staffList.length === 0 ? (
+        ) : !firstLoad && staffList.length === 0 ? (
           <EmptyState
             className="mt-6"
             title="No staff accounts yet."
@@ -203,7 +210,8 @@ export function StaffManagement() {
                   </>
                 }
                 onRefresh={() => void refetch()}
-                isLoading={loading}
+                isLoading={firstLoad}
+                isFetching={loading && Boolean(data)}
                 pagination={{ ...paging, totalCount: filtered.length }}
               >
                 <thead>
@@ -226,7 +234,7 @@ export function StaffManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
-                  {!loading && pageItems.length === 0 && (
+                  {!firstLoad && pageItems.length === 0 && (
                     <tr>
                       <td colSpan={4}>
                         <EmptyState
@@ -241,7 +249,7 @@ export function StaffManagement() {
                       </td>
                     </tr>
                   )}
-                  {loading
+                  {firstLoad
                     ? Array.from({ length: 4 }).map((_, index) => (
                         <tr key={index} className="animate-pulse">
                           <td className="px-4 py-4">
@@ -310,15 +318,17 @@ export function StaffManagement() {
                               >
                                 <EyeIcon />
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Permissions for ${member.name}`}
-                                title={`Permissions for ${member.name}`}
-                                onClick={() => setPermissionsParam(member.id)}
-                              >
-                                <ShieldCheckIcon />
-                              </Button>
+                              {has("STAFF_PERMISSIONS") && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={`Permissions for ${member.name}`}
+                                  title={`Permissions for ${member.name}`}
+                                  onClick={() => setPermissionsParam(member.id)}
+                                >
+                                  <ShieldCheckIcon />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
@@ -355,15 +365,19 @@ export function StaffManagement() {
         onOpenChange={(open) => {
           if (!open) setViewStaffParam(null)
         }}
-        onEditPermissions={(member) => {
-          setViewStaffParam(null)
-          setPermissionsParam(member.id)
-        }}
+        onEditPermissions={
+          has("STAFF_PERMISSIONS")
+            ? (member) => {
+                setViewStaffParam(null)
+                setPermissionsParam(member.id)
+              }
+            : undefined
+        }
       />
       <StaffPermissionsDialog
         member={permissionsMember}
         editor={editor}
-        open={permissionsMember !== null}
+        open={permissionsMember !== null && has("STAFF_PERMISSIONS")}
         onOpenChange={(open) => {
           if (!open) setPermissionsParam(null)
         }}

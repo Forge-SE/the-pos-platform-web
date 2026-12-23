@@ -8,8 +8,13 @@ import {
   ClockCounterClockwiseIcon,
   WalletIcon,
 } from "@phosphor-icons/react"
-import { managementNavigation, seesManagementItem } from "../navigation-model"
+import {
+  managementNavigation,
+  planShows,
+  seesManagementItem,
+} from "../navigation-model"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import type { HasFeature } from "@/lib/plan-access"
 
 export interface MobileDestination {
   id: string
@@ -84,7 +89,8 @@ export function mobileNavigationFor(
 }
 
 export function mobileMoreNavigationFor(
-  profile: AccessTokenProfile
+  profile: AccessTokenProfile,
+  has: HasFeature = () => true
 ): MobileDestination[] {
   const primaryPaths = new Set(
     mobileNavigationFor(profile).map((item) => item.to)
@@ -103,7 +109,8 @@ export function mobileMoreNavigationFor(
     if (
       item.to === "/settings" ||
       primaryPaths.has(item.to) ||
-      !seesManagementItem(profile, item)
+      !seesManagementItem(profile, item) ||
+      !planShows(profile, item.to, has)
     )
       continue
     destinations.push({ ...item, id: item.to })

@@ -21,8 +21,11 @@ export function OpsDrawer({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <AdaptiveDialogPopup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-border/70 bg-card shadow-lg transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full">
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
+        <AdaptiveDialogPopup
+          side="right"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-border/70 bg-card shadow-lg"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-border/70 px-5 py-4">
             <div>
               <Dialog.Title className="text-lg font-semibold tracking-[-0.025em]">
@@ -75,10 +78,10 @@ export function OpsModal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-[60] bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-[60] bg-black/40" />
         <AdaptiveDialogPopup
           mobileClassName="px-5"
-          className={`fixed top-1/2 left-1/2 z-[60] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border/70 bg-card p-5 shadow-lg transition-[transform,opacity] duration-150 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 ${wide ? "max-h-[min(90vh,920px)] max-w-4xl overflow-y-auto" : "max-w-md"}`}
+          className={`fixed top-1/2 left-1/2 z-[60] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border/70 bg-card p-5 shadow-lg ${wide ? "max-h-[min(90vh,920px)] max-w-4xl overflow-y-auto" : "max-w-md"}`}
         >
           <Dialog.Title className="text-lg font-semibold tracking-[-0.025em]">
             {title}

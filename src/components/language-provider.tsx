@@ -430,6 +430,12 @@ const french: Record<string, string> = {
   Tip: "Pourboire",
   Note: "Note",
   live: "en cours",
+  stale: "anciennes",
+  Live: "En cours",
+  Stale: "Anciennes",
+  "Order age": "Ancienneté des commandes",
+  "Not updated for over 24 hours. Complete or void these orders; a shift can't close while its orders are still active.":
+    "Sans mise à jour depuis plus de 24 heures. Terminez ou annulez ces commandes ; un service ne peut pas être clôturé tant que ses commandes sont actives.",
   "Sales by payment method": "Ventes par moyen de paiement",
   "How today's settled sales were collected.":
     "Répartition des ventes encaissées aujourd’hui.",
@@ -585,6 +591,203 @@ const french: Record<string, string> = {
     "Le fournisseur doit vérifier cette voix avant qu’elle soit utilisable. Contactez l’assistance, puis utilisez « Vérifier le statut » plus tard.",
   "This voice cannot be used yet. Check its status in the library.":
     "Cette voix n’est pas encore utilisable. Vérifiez son statut dans la bibliothèque.",
+  "See every table, who needs help and what is left to pay.":
+    "Voyez chaque table, qui a besoin d’aide et ce qu’il reste à payer.",
+  "Tables view": "Affichage des tables",
+  Floor: "Salle",
+  List: "Liste",
+  "Edit floor plan": "Modifier le plan de salle",
+  "No tables yet": "Aucune table pour le moment",
+  "Add your tables and their QR codes in Settings, then lay them out here.":
+    "Ajoutez vos tables et leurs codes QR dans les paramètres, puis disposez-les ici.",
+  "Add tables": "Ajouter des tables",
+  "Could not load tables": "Impossible de charger les tables",
+  Areas: "Zones",
+  Area: "Zone",
+  "Main floor": "Salle principale",
+  "Floor plan": "Plan de salle",
+  "Not on the floor plan yet": "Pas encore sur le plan",
+  "to pay": "à payer",
+  Waiter: "Serveur",
+  Bill: "Addition",
+  Cooking: "En cuisine",
+  Free: "Libre",
+  "QR ordering is off": "Commande QR désactivée",
+  "No one is at this table.": "Personne à cette table.",
+  Remaining: "Restant",
+  Served: "Servie",
+  "Could not load orders": "Impossible de charger les commandes",
+  "Nothing ordered yet.": "Rien de commandé pour le moment.",
+  "Floor plan saved": "Plan de salle enregistré",
+  "Drag tables into place. Pull the corner to resize.":
+    "Faites glisser les tables. Tirez le coin pour redimensionner.",
+  "Discard your changes?": "Abandonner vos modifications ?",
+  "Keep editing": "Continuer",
+  Discard: "Abandonner",
+  "Save floor plan": "Enregistrer le plan",
+  "Some tables overlap. Move them apart to save:":
+    "Des tables se chevauchent. Écartez-les pour enregistrer :",
+  "Arrow keys move it, Shift and arrow keys resize it, Delete takes it off the floor.":
+    "Les flèches la déplacent, Maj et les flèches la redimensionnent, Suppr la retire du plan.",
+  "Choose a table to rename, resize or move it to another area.":
+    "Choisissez une table pour la renommer, la redimensionner ou la changer de zone.",
+  "Tables to place": "Tables à placer",
+  "Every table in this area is on the floor.":
+    "Toutes les tables de cette zone sont sur le plan.",
+  Shape: "Forme",
+  Round: "Ronde",
+  Square: "Carrée",
+  Width: "Largeur",
+  Height: "Hauteur",
+  "Take off the floor": "Retirer du plan",
+  smaller: "réduire",
+  bigger: "agrandir",
+  "Table (optional)": "Table (facultatif)",
+  "No table": "Aucune table",
+  "in use": "occupée",
+  "Choose the table again": "Choisissez à nouveau la table",
+  "Offline: the order keeps the table's name, but the table won't show as in use.":
+    "Hors ligne : la commande garde le nom de la table, mais la table ne s’affichera pas comme occupée.",
+  "Your Ovaal plan, how you pay for it, and past payments.":
+    "Votre forfait Ovaal, votre mode de paiement et vos paiements passés.",
+  "Build the bag, then take payment.": "Composez la commande, puis encaissez.",
+  "Free trial": "Essai gratuit",
+  "Payment needed": "Paiement requis",
+  Monthly: "Mensuel",
+  Quarterly: "Trimestriel",
+  Yearly: "Annuel",
+  Credit: "Crédit",
+  "Paid to Ovaal": "Payé à Ovaal",
+  Card: "Carte",
+  "No plan yet": "Aucun forfait",
+  "Choose a plan below to get started.":
+    "Choisissez un forfait ci-dessous pour commencer.",
+  "Your agreed price.": "Votre prix convenu.",
+  "Your agreed price until {date}, then {standard}.":
+    "Votre prix convenu jusqu’au {date}, puis {standard}.",
+  "Your plan renews through Paystack.":
+    "Votre forfait se renouvelle via Paystack.",
+  "Your plan has ended. You can still take orders and cash. Choose a plan to turn the rest back on.":
+    "Votre forfait est terminé. Vous pouvez toujours prendre des commandes et encaisser en espèces. Choisissez un forfait pour réactiver le reste.",
+  "Your plan's features are off until this is paid. You can still take orders and cash.":
+    "Les fonctions de votre forfait sont désactivées jusqu’au paiement. Vous pouvez toujours prendre des commandes et encaisser en espèces.",
+  "Pay by {grace} to keep your plan's features on.":
+    "Payez avant le {grace} pour garder les fonctions de votre forfait.",
+  "Your plan starts when this is paid.":
+    "Votre forfait commence dès le paiement.",
+  "Your plan ends on {next} and won't renew.":
+    "Votre forfait se termine le {next} et ne sera pas renouvelé.",
+  "You move to {pending} on {next}. Until then nothing changes.":
+    "Vous passez à {pending} le {next}. Rien ne change d’ici là.",
+  "Your free trial ends on {next}.":
+    "Votre essai gratuit se termine le {next}.",
+  "Your free trial ends on {next}. We'll charge your card then.":
+    "Votre essai gratuit se termine le {next}. Nous débiterons alors votre carte.",
+  "Your free trial ends on {next}. Save a card to carry on without a break, or we'll send you a payment link.":
+    "Votre essai gratuit se termine le {next}. Enregistrez une carte pour continuer sans interruption, ou nous vous enverrons un lien de paiement.",
+  "Renews on {next}. Nothing to pay.":
+    "Renouvellement le {next}. Rien à payer.",
+  "Renews on {next}. We'll charge your card.":
+    "Renouvellement le {next}. Nous débiterons votre carte.",
+  "Renews on {next}. We'll send you a payment link.":
+    "Renouvellement le {next}. Nous vous enverrons un lien de paiement.",
+  "You have {amount} in credit for your next payment.":
+    "Vous avez {amount} de crédit pour votre prochain paiement.",
+  "Pay {amount}": "Payer {amount}",
+  "Keep my plan": "Garder mon forfait",
+  "Stay on my current plan": "Rester sur mon forfait actuel",
+  "How you pay": "Mode de paiement",
+  "A payment link by email and text": "Un lien de paiement par e-mail et SMS",
+  "Change card": "Changer de carte",
+  "Save a card": "Enregistrer une carte",
+  "Paystack takes GHS 1 to check a new card. It comes off your next payment. Mobile money can't be charged automatically, so we send a link each time.":
+    "Paystack prélève 1 GHS pour vérifier une nouvelle carte. Ce montant est déduit de votre prochain paiement. Le mobile money ne peut pas être débité automatiquement : nous envoyons un lien à chaque fois.",
+  "Where we send bills": "Où envoyer les factures",
+  "Phone for texts (optional)": "Téléphone pour les SMS (facultatif)",
+  "Could not save this.": "Enregistrement impossible.",
+  "Due {date}": "Dû le {date}",
+  "Not paid": "Non payé",
+  "Cancel plan": "Annuler le forfait",
+  "Yes, cancel my plan": "Oui, annuler mon forfait",
+  "Your plan stays on until {date}. After that you can still take orders and cash.":
+    "Votre forfait reste actif jusqu’au {date}. Ensuite, vous pourrez toujours prendre des commandes et encaisser en espèces.",
+  "Your plan ends straight away. You can still take orders and cash.":
+    "Votre forfait se termine immédiatement. Vous pouvez toujours prendre des commandes et encaisser en espèces.",
+  "Change plan": "Changer de forfait",
+  "Your price was agreed with Ovaal. Contact us to change plan.":
+    "Votre prix a été convenu avec Ovaal. Contactez-nous pour changer de forfait.",
+  "How often you pay": "Fréquence de paiement",
+  "Your plan": "Votre forfait",
+  Choose: "Choisir",
+  "Orders, kitchen, cash and shifts": "Commandes, cuisine, espèces et services",
+  "Moving up starts today, less what's left of your current plan. Moving down starts at your next payment.":
+    "Un forfait supérieur commence aujourd’hui, moins le reste de votre forfait actuel. Un forfait inférieur commence à votre prochain paiement.",
+  "Checking your payment with Paystack…":
+    "Vérification de votre paiement auprès de Paystack…",
+  "Payment received. Your plan is active.":
+    "Paiement reçu. Votre forfait est actif.",
+  "Your card is saved. We'll charge it when your trial ends.":
+    "Votre carte est enregistrée. Nous la débiterons à la fin de l’essai.",
+  "Paystack hasn't confirmed this yet. It updates here as soon as they do.":
+    "Paystack n’a pas encore confirmé. Cette page se mettra à jour dès que ce sera fait.",
+  "Your credit covered this payment.": "Votre crédit a couvert ce paiement.",
+  "Could not open Paystack.": "Impossible d’ouvrir Paystack.",
+  "Done. Your plan stays as it is.":
+    "C’est fait. Votre forfait reste inchangé.",
+  "Could not undo this change.": "Impossible d’annuler ce changement.",
+  "Your plan is updated.": "Votre forfait est mis à jour.",
+  "Could not change your plan.": "Impossible de changer votre forfait.",
+  "Your plan is cancelled.": "Votre forfait est annulé.",
+  "Could not cancel your plan.": "Impossible d’annuler votre forfait.",
+  "No plans are on sale yet.": "Aucun forfait n’est encore proposé.",
+  "Contact Ovaal to set up your plan.":
+    "Contactez Ovaal pour configurer votre forfait.",
+  "Only people who manage settings can see billing.":
+    "Seules les personnes qui gèrent les paramètres voient la facturation.",
+  "Ask the owner if you need to change the plan.":
+    "Demandez au propriétaire pour changer de forfait.",
+  "Your plan's features are off until you pay {amount}. You can still take orders and cash.":
+    "Les fonctions de votre forfait sont désactivées jusqu’au paiement de {amount}. Vous pouvez toujours prendre des commandes et encaisser en espèces.",
+  "Your Ovaal payment of {amount} is overdue. Pay by {date} to keep your plan's features on.":
+    "Votre paiement Ovaal de {amount} est en retard. Payez avant le {date} pour garder les fonctions de votre forfait.",
+  "Pay now": "Payer",
+  "Finish paying {amount} to start your plan.":
+    "Terminez le paiement de {amount} pour commencer votre forfait.",
+  "Finish payment": "Terminer le paiement",
+  "Your Ovaal plan has ended. You can still take orders and cash.":
+    "Votre forfait Ovaal est terminé. Vous pouvez toujours prendre des commandes et encaisser en espèces.",
+  "Your free trial ends on {date}. Save a card now to carry on without a break.":
+    "Votre essai gratuit se termine le {date}. Enregistrez une carte pour continuer sans interruption.",
+  "It is off until your Ovaal plan is paid.":
+    "Désactivé jusqu’au paiement de votre forfait Ovaal.",
+  "This isn't in your plan.": "Ce n’est pas inclus dans votre forfait.",
+  "Ask the owner to turn it on.": "Demandez au propriétaire de l’activer.",
+  "See what's due": "Voir ce qui est dû",
+  Upgrade: "Changer de forfait",
+  "Mobile money at the till": "Mobile money à la caisse",
+  "Selling offline": "Vente hors ligne",
+  "QR ordering at tables": "Commande QR à table",
+  "QR ordering for walk-ins": "Commande QR au comptoir",
+  "Order-ready texts": "SMS de commande prête",
+  "Performance reports": "Rapports de performance",
+  "Daily sales email": "E-mail de ventes quotidien",
+  "Accountant export": "Export comptable",
+  "Custom staff permissions": "Permissions personnalisées",
+  "Phone ordering": "Commande par téléphone",
+  "Promotions and discount codes at the till.":
+    "Promotions et codes de réduction à la caisse.",
+  "Stock levels, recipes and shift stock counts.":
+    "Niveaux de stock, recettes et inventaires de service.",
+  "See and arrange your tables on a map of the room.":
+    "Voyez et disposez vos tables sur un plan de la salle.",
+  "Guests scan a code on their table to order and pay.":
+    "Les clients scannent un code sur leur table pour commander et payer.",
+  "Keep customer details and see what they order.":
+    "Conservez les coordonnées des clients et voyez leurs commandes.",
+  "Sales, best sellers, busy times and staff results.":
+    "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
+  "An assistant answers calls and takes orders.":
+    "Un assistant répond aux appels et prend les commandes.",
 }
 
 function readLanguage(): Language {
