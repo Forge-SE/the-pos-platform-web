@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
 
+import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,17 +44,21 @@ export function needsMomoOtp(
 
 export function MomoOtpDialog({
   reference,
+  network,
   title = "Enter the customer’s one-time code",
   description,
   onClose,
   onDone,
 }: {
   reference: string
+  /** AT customers often never get the code, so staff are told what to do. */
+  network?: "MTN" | "VODAFONE" | "AIRTELTIGO"
   title?: string
   description?: string | null
   onClose: () => void
   onDone?: (attempt: MomoOtpAttempt) => void
 }) {
+  const { t } = useLanguage()
   const [otp, setOtp] = useState("")
   const [error, setError] = useState<string | null>(null)
   const submitting = useRef(false)
@@ -152,6 +157,13 @@ export function MomoOtpDialog({
             className="text-center text-lg tracking-[0.3em] tabular-nums"
           />
         </div>
+        {network === "AIRTELTIGO" && (
+          <p className="text-sm">
+            {t(
+              "AT codes don’t always arrive. If this one doesn’t, choose Later, then use MTN, Telecel or cash."
+            )}
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

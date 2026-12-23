@@ -868,6 +868,10 @@ const french: Record<string, string> = {
     "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
   "An assistant answers calls and takes orders.":
     "Un assistant répond aux appels et prend les commandes.",
+  "AT payments are temporarily unavailable, please use MTN, Telecel or cash":
+    "Les paiements AT sont temporairement indisponibles, utilisez MTN, Telecel ou les espèces",
+  "AT codes don’t always arrive. If this one doesn’t, choose Later, then use MTN, Telecel or cash.":
+    "Les codes AT n’arrivent pas toujours. Si celui-ci n’arrive pas, choisissez Later, puis utilisez MTN, Telecel ou les espèces.",
 }
 
 function readLanguage(): Language {

@@ -5,6 +5,11 @@ import { useMutation } from "@apollo/client/react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toaster"
 import { formatMoney, mutationMessage } from "@/features/menu/model"
+import {
+  AT_PAUSED_MESSAGE,
+  AtPausedNote,
+  useAtPaused,
+} from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
@@ -149,6 +154,7 @@ export function MomoRetryPanel({
   const now = useNow(attempt?.status === "PENDING")
   const { step, canResend } = momoNextStep(attempt, now)
   const [otpReference, setOtpReference] = useState<string | null>(null)
+  const [otpNetwork, setOtpNetwork] = useState(attempt?.provider)
   const [retrying, setRetrying] = useState(false)
   const busy = useRef(false)
   const { has } = usePlanAccess()
@@ -211,7 +217,10 @@ export function MomoRetryPanel({
         {step === "otp" && (
           <Button
             size={size}
-            onClick={() => setOtpReference(attempt.reference)}
+            onClick={() => {
+              setOtpNetwork(attempt.provider)
+              setOtpReference(attempt.reference)
+            }}
           >
             Enter code
           </Button>
@@ -242,6 +251,7 @@ export function MomoRetryPanel({
         <MomoOtpDialog
           key={otpReference}
           reference={otpReference}
+          network={otpNetwork}
           title={`Order ${order.ticketNumber}: enter the one-time code`}
           onClose={() => {
             setOtpReference(null)
@@ -256,8 +266,10 @@ export function MomoRetryPanel({
           onClose={() => setRetrying(false)}
           onStarted={(next) => {
             setRetrying(false)
-            if (needsMomoOtp(next)) setOtpReference(next.reference)
-            else announce(next)
+            if (needsMomoOtp(next)) {
+              setOtpNetwork(next.provider)
+              setOtpReference(next.reference)
+            } else announce(next)
             onChanged?.()
           }}
         />
@@ -278,6 +290,7 @@ function RetryMomoDialog({
   onStarted: (attempt: AttemptResult) => void
 }) {
   const [provider, setProvider] = useState<Provider>(attempt.provider)
+  const atPaused = useAtPaused()
   const [useNewNumber, setUseNewNumber] = useState(
     !attempt.canRetryWithSavedNumber
   )
@@ -294,6 +307,10 @@ function RetryMomoDialog({
     if (submitting.current) return
     if (useNewNumber && !phone) {
       setError("Enter the customer’s MoMo number.")
+      return
+    }
+    if (provider === "AIRTELTIGO" && atPaused) {
+      setError(AT_PAUSED_MESSAGE)
       return
     }
     const input = {
@@ -346,12 +363,14 @@ function RetryMomoDialog({
                 size="lg"
                 variant={provider === entry.id ? "default" : "outline"}
                 aria-pressed={provider === entry.id}
+                disabled={entry.id === "AIRTELTIGO" && atPaused}
                 onClick={() => setProvider(entry.id)}
               >
                 {entry.label}
               </Button>
             ))}
           </div>
+          <AtPausedNote />
         </fieldset>
         {useNewNumber ? (
           <div className="space-y-2">

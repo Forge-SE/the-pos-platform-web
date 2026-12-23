@@ -13,6 +13,11 @@ import {
   formatMoney,
   mutationMessage,
 } from "@/features/menu/model"
+import {
+  AT_PAUSED_MESSAGE,
+  AtPausedNote,
+  useAtPaused,
+} from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
 import {
@@ -83,6 +88,7 @@ export function TakePaymentDialog({
 }) {
   const { t } = useLanguage()
   const { has } = usePlanAccess()
+  const atPaused = useAtPaused()
   const [method, setMethod] = useState<Method>("CASH")
   const [tender, setTender] = useState("")
   const [confirmed, setConfirmed] = useState(false)
@@ -112,6 +118,10 @@ export function TakePaymentDialog({
   async function payByMomo() {
     if (!phone) {
       setError("Enter the customer’s MoMo number.")
+      return
+    }
+    if (network === "AIRTELTIGO" && atPaused) {
+      setError(t(AT_PAUSED_MESSAGE))
       return
     }
     const input = {
@@ -208,6 +218,7 @@ export function TakePaymentDialog({
       <MomoOtpDialog
         key={otpReference}
         reference={otpReference}
+        network={network}
         title={`Order ${order.ticketNumber}: enter the one-time code`}
         onClose={() => {
           onPaid()
@@ -302,13 +313,14 @@ export function TakePaymentDialog({
                   className="h-11"
                   variant={network === entry.id ? "default" : "outline"}
                   aria-pressed={network === entry.id}
-                  disabled={loading}
+                  disabled={loading || (entry.id === "AIRTELTIGO" && atPaused)}
                   onClick={() => setNetwork(entry.id)}
                 >
                   {entry.label}
                 </Button>
               ))}
             </div>
+            <AtPausedNote />
             <MomoPhoneInput value={phone} onChange={setPhone} />
           </div>
         )}

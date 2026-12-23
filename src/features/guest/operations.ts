@@ -25,6 +25,7 @@ export interface GuestVenue {
   acceptingOrders: boolean
   cashAllowed: boolean
   onlinePaymentAllowed: boolean
+  atMomoPaused: boolean
 }
 
 export interface GuestModifierOption {
@@ -161,6 +162,7 @@ export const GUEST_VENUE: TypedDocumentNode<
       acceptingOrders
       cashAllowed
       onlinePaymentAllowed
+      atMomoPaused
     }
   }
 `

@@ -9,6 +9,11 @@ import {
   useManualMomo,
 } from "@/features/orders/manual-momo"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
+import {
+  AT_PAUSED_MESSAGE,
+  AtPausedNote,
+  useAtPaused,
+} from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
@@ -319,12 +324,14 @@ export function CashierDesk({
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("")
   const [payMethod, setPayMethod] = useState<PayMethod>(DEFAULT_PAY_METHOD)
   const [network, setNetwork] = useState<(typeof networks)[number]["id"]>("MTN")
+  const atPaused = useAtPaused()
   const [walletPhone, setWalletPhone] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
   const [receiptOpen, setReceiptOpen] = useState(false)
   const [otpRequest, setOtpRequest] = useState<{
     reference: string
+    network: (typeof networks)[number]["id"]
     ticketNumber: string
   } | null>(null)
 
@@ -565,6 +572,16 @@ export function CashierDesk({
       )
       return
     }
+    // Said before the order is created, so it isn't left waiting for payment.
+    if (
+      payMethod === "MOMO" &&
+      network === "AIRTELTIGO" &&
+      atPaused &&
+      due > 0
+    ) {
+      setFormError(t(AT_PAUSED_MESSAGE))
+      return
+    }
     const manualProblem = payMethod === "MOMO_MANUAL" ? manual.problem() : null
     if (manualProblem && due > 0) {
       setFormError(t(manualProblem))
@@ -793,6 +810,7 @@ export function CashierDesk({
         if (attempt?.reference && needsMomoOtp(attempt)) {
           setOtpRequest({
             reference: attempt.reference,
+            network,
             ticketNumber: order.ticketNumber,
           })
         } else
@@ -1151,6 +1169,7 @@ export function CashierDesk({
           <MomoOtpDialog
             key={otpRequest.reference}
             reference={otpRequest.reference}
+            network={otpRequest.network}
             title={`Order ${otpRequest.ticketNumber}: enter the one-time code`}
             onClose={() => setOtpRequest(null)}
           />
@@ -1470,6 +1489,7 @@ function BagDrawer(props: {
   const [transferConfirmed, setTransferConfirmed] = useState(false)
   const { has } = usePlanAccess()
   const { t } = useLanguage()
+  const atPaused = useAtPaused()
   const canManual = canRecordManualMomo(getAccessTokenProfile())
   const { setConfirmed: setManualConfirmed } = props.manual
   useEffect(() => {
@@ -1870,8 +1890,9 @@ function BagDrawer(props: {
                         key={entry.id}
                         type="button"
                         aria-pressed={props.network === entry.id}
+                        disabled={entry.id === "AIRTELTIGO" && atPaused}
                         onClick={() => props.onNetwork(entry.id)}
-                        className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl p-2 text-xs font-medium ${props.network === entry.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
+                        className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl p-2 text-xs font-medium disabled:opacity-50 ${props.network === entry.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
                       >
                         <span className="flex h-8 w-12 items-center justify-center rounded-md bg-white p-1">
                           <img
@@ -1884,6 +1905,7 @@ function BagDrawer(props: {
                       </button>
                     ))}
                   </div>
+                  <AtPausedNote />
                   <MomoPhoneInput
                     value={props.walletPhone}
                     onChange={props.onWalletPhone}
