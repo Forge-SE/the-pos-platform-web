@@ -1,22 +1,6 @@
 import { isActive } from "./kitchen-flow"
 import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
 
-export type PaymentStatus = "UNPAID" | "PENDING" | "FAILED" | "PAID"
-
-export const paymentLabels: Record<PaymentStatus, string> = {
-  PAID: "Paid",
-  PENDING: "Pending",
-  FAILED: "Failed",
-  UNPAID: "Unpaid",
-}
-
-export const paymentTones = {
-  PAID: "success",
-  PENDING: "info",
-  FAILED: "destructive",
-  UNPAID: "warning",
-} as const
-
 /** Where an order came from, in the words staff use. */
 export function sourceLabel(order: { channel: string; diningType: string }) {
   if (order.channel.startsWith("qr_") || order.channel === "self_service")

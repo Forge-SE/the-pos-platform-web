@@ -39,8 +39,17 @@ import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
 import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
+import {
+  CheckPaymentButton,
+  MomoProofDetails,
+  PAYMENT_STATE_FIELDS,
+  PaymentBadge,
+  useLivePayments,
+} from "./payment-state"
+import { paymentFilters } from "./payment-state-model"
+import type { PaymentState } from "./payment-state-model"
 
-interface OwnerOrder {
+interface OwnerOrder extends PaymentState {
   id: string
   ticketNumber: string
   status: string
@@ -83,6 +92,7 @@ const RECENT_ORDERS = gql`
     $createdBy: ID
     $from: DateTime
     $to: DateTime
+    $paymentStatuses: [OrderPaymentStatus!]
   ) {
     recentOrders(
       limit: $limit
@@ -92,6 +102,7 @@ const RECENT_ORDERS = gql`
       createdBy: $createdBy
       from: $from
       to: $to
+      paymentStatuses: $paymentStatuses
     ) {
       id
       ticketNumber
@@ -125,6 +136,7 @@ const RECENT_ORDERS = gql`
         method
         amount
       }
+      ...OrderPaymentStateFields
       momoAttempt {
         ...MomoRetryAttemptFields
       }
@@ -143,6 +155,7 @@ const RECENT_ORDERS = gql`
     }
   }
   ${MOMO_ATTEMPT_FIELDS}
+  ${PAYMENT_STATE_FIELDS}
 `
 
 const ORDER_CREATORS = gql`
@@ -175,6 +188,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
   const [receiptOrderId, setReceiptOrderId] = useUrlState("receipt")
   const [search, setSearch] = useUrlState("orderSearch")
   const [status, setStatus] = useUrlState("orderStatus")
+  const [payment, setPayment] = useUrlState("orderPayment")
   const [creator, setCreator] = useUrlState("orderCreator")
   const [rangeParam, setRangeParam] = useUrlState("orderRange")
   const [fromParam, setFromParam] = useUrlState("orderFrom")
@@ -190,6 +204,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
       : presets.find((preset) => preset.id === rangeParam)?.dateRange
   const bounds = rangeBounds(range)
   const statusFilter = status && status in statusLabels ? status : null
+  const paymentFilter = payment && payment in paymentFilters ? payment : null
   const creators = useQuery<{
     orderCreators: Array<{ id: string; name: string }>
   }>(ORDER_CREATORS)
@@ -205,8 +220,15 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
       createdBy: creatorFilter,
       from: bounds.from,
       to: bounds.to,
+      paymentStatuses: paymentFilter
+        ? paymentFilters[paymentFilter].statuses
+        : null,
     },
     pollInterval: POLL_INTERVAL.STATUS,
+  })
+  // A changed payment can move an order in or out of the filtered list.
+  useLivePayments(() => {
+    if (paymentFilter) void refetch().catch(() => {})
   })
   const [selected, setSelected] = useState<OwnerOrder | null>(null)
   const orders = data?.recentOrders ?? []
@@ -221,7 +243,11 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
   const selectedLive =
     (selected && orders.find((order) => order.id === selected.id)) || selected
   const filtered = Boolean(
-    search?.trim() || statusFilter || creatorFilter || range?.from
+    search?.trim() ||
+    statusFilter ||
+    paymentFilter ||
+    creatorFilter ||
+    range?.from
   )
 
   function handleRangeChange(next: DateRange | undefined) {
@@ -279,6 +305,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
           mobileFeedKey={JSON.stringify([
             search,
             statusFilter,
+            paymentFilter,
             creatorFilter,
             rangeParam,
             fromParam,
@@ -289,6 +316,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
             "identity",
             "meta",
             "status",
+            "detail",
             "amount",
             "meta",
             "detail",
@@ -326,6 +354,34 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                 <SelectContent>
                   <SelectItem value="ALL">{t("All statuses")}</SelectItem>
                   {Object.entries(statusLabels).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {t(label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={paymentFilter ?? "ALL"}
+                onValueChange={(value) => {
+                  setPayment(value === "ALL" ? null : value)
+                  paging.resetPage()
+                }}
+              >
+                <SelectTrigger
+                  className="w-44"
+                  aria-label={t("Filter by payment")}
+                >
+                  <SelectValue>
+                    {(value) =>
+                      typeof value === "string" && value in paymentFilters
+                        ? t(paymentFilters[value].label)
+                        : t("All payments")
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">{t("All payments")}</SelectItem>
+                  {Object.entries(paymentFilters).map(([value, { label }]) => (
                     <SelectItem key={value} value={value}>
                       {t(label)}
                     </SelectItem>
@@ -385,6 +441,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                 {t("Dining")}
               </th>
               <th className="px-4 py-3 font-medium">{t("Status")}</th>
+              <th className="px-4 py-3 font-medium">{t("Payment")}</th>
               <th className="px-4 py-3 text-right font-medium">{t("Total")}</th>
               <th className="px-4 py-3 font-medium">{t("Created at")}</th>
               <th className="px-4 py-3 font-medium">{t("Created by")}</th>
@@ -393,13 +450,13 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
           <tbody>
             {loading && !data ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <LoadingState className="min-h-48" label={t("orders")} />
                 </td>
               </tr>
             ) : error ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <ErrorState
                     title={t("Orders could not be loaded.")}
                     onRetry={refetch}
@@ -408,7 +465,7 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <EmptyState
                     title={
                       paging.pageIndex > 0
@@ -470,6 +527,9 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     <StatusBadge tone={orderStatusTone(order.status)}>
                       {t(statusLabels[order.status] ?? order.status)}
                     </StatusBadge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <PaymentBadge order={order} />
                   </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">
                     {formatMoney(order.total)}
@@ -601,6 +661,21 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     }
                   />
                 </dl>
+                {selectedLive && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <PaymentBadge order={selectedLive} />
+                    {!(canRecordPayments && selectedLive.momoAttempt) && (
+                      <CheckPaymentButton
+                        order={selectedLive}
+                        onChecked={() => void refetch().catch(() => {})}
+                      />
+                    )}
+                    <MomoProofDetails
+                      proof={selectedLive.momoPayment}
+                      className="w-full"
+                    />
+                  </div>
+                )}
                 {canRecordPayments &&
                   selectedLive &&
                   !selectedLive.payment &&

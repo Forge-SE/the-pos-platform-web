@@ -11,6 +11,14 @@ import { diningLabel, orderStatusTone, statusLabels } from "./labels"
 import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
 import type { DiningType } from "./labels"
+import {
+  CheckPaymentButton,
+  MomoProofDetails,
+  PAYMENT_STATE_FIELDS,
+  PaymentBadge,
+  useLivePayments,
+} from "./payment-state"
+import type { PaymentState } from "./payment-state-model"
 
 const ACTIVE_ORDERS = gql`
   query CashierLiveOrders {
@@ -29,6 +37,7 @@ const ACTIVE_ORDERS = gql`
       payment {
         id
       }
+      ...OrderPaymentStateFields
       momoAttempt {
         ...MomoRetryAttemptFields
       }
@@ -46,6 +55,7 @@ const ACTIVE_ORDERS = gql`
     }
   }
   ${MOMO_ATTEMPT_FIELDS}
+  ${PAYMENT_STATE_FIELDS}
 `
 const LIVE_ORDER_FIELDS = gql`
   fragment CashierLiveOrderFields on Order {
@@ -63,6 +73,7 @@ const LIVE_ORDER_FIELDS = gql`
     payment {
       id
     }
+    ...OrderPaymentStateFields
     momoAttempt {
       ...MomoRetryAttemptFields
     }
@@ -79,6 +90,7 @@ const LIVE_ORDER_FIELDS = gql`
     }
   }
   ${MOMO_ATTEMPT_FIELDS}
+  ${PAYMENT_STATE_FIELDS}
 `
 const ORDER_CREATED = gql`
   subscription CashierOrderCreated {
@@ -97,7 +109,7 @@ const ORDER_CHANGED = gql`
   ${LIVE_ORDER_FIELDS}
 `
 
-interface LiveOrder {
+interface LiveOrder extends PaymentState {
   id: string
   customerName?: string | null
   customerPhone?: string | null
@@ -122,7 +134,10 @@ interface LiveOrder {
 
 /** A MoMo charge was started but the order still has no payment. */
 function unpaidMomo(order: LiveOrder) {
-  return Boolean(order.momoAttempt) && !order.payment && (order.total ?? 0) > 0
+  return (
+    Boolean(order.momoAttempt) &&
+    (order.paymentStatus === "PENDING" || order.paymentStatus === "FAILED")
+  )
 }
 
 function isActiveStatus(status: string) {
@@ -193,6 +208,7 @@ export function CashierLiveOrders() {
       onError: refresh,
     }
   )
+  useLivePayments()
   // Reconcile anything missed while the socket was down.
   useEffect(() => {
     if (created.error || changed.error) return
@@ -277,9 +293,7 @@ export function CashierLiveOrders() {
                 #{order.ticketNumber}
               </h3>
               <div className="flex flex-wrap items-center gap-1.5">
-                {unpaidMomo(order) && (
-                  <StatusBadge tone="warning">Unpaid · MoMo</StatusBadge>
-                )}
+                <PaymentBadge order={order} />
                 <StatusBadge tone={orderStatusTone(order.status)}>
                   {statusLabels[order.status] ?? order.status}
                 </StatusBadge>
@@ -354,6 +368,14 @@ export function CashierLiveOrders() {
               <p className="mt-3 border-t border-border/60 pt-2 text-xs text-muted-foreground">
                 {order.notes}
               </p>
+            )}
+            <MomoProofDetails proof={order.momoPayment} className="mt-3" />
+            {!unpaidMomo(order) && (
+              <CheckPaymentButton
+                order={order}
+                onChecked={refresh}
+                className="mt-3"
+              />
             )}
             {unpaidMomo(order) && (
               <div className="mt-3 border-t border-border/60 pt-3">
