@@ -1,0 +1,36 @@
+import type { AccessTokenProfile } from "@/lib/auth-token"
+import { hasRole, sells, sellsAndCooks } from "@/lib/roles"
+
+/** What the alarm listens for, by the work someone does. */
+export type Station = "KITCHEN" | "CASHIER" | "BOTH"
+
+export function stationFor(
+  profile: Pick<AccessTokenProfile, "role" | "roles"> | null
+): Station | null {
+  if (sellsAndCooks(profile)) return "BOTH"
+  if (sells(profile)) return "CASHIER"
+  // A manager can move tickets, but the alarm belongs to the kitchen.
+  return hasRole(profile, "KITCHEN") ? "KITCHEN" : null
+}
+
+/**
+ * Whether an order in this state rings. Someone who sells and cooks is not
+ * told about the order they just took, or that their own cooking is ready.
+ */
+export function rings(
+  station: Station,
+  order: { status: string; createdBy?: { id: string } | null },
+  me: string | undefined
+): boolean {
+  if (station === "CASHIER") return order.status === "READY"
+  if (order.status !== "NEW") return false
+  return station === "KITCHEN" || !me || order.createdBy?.id !== me
+}
+
+/** A payment the provider confirmed, not cash someone just put in the drawer. */
+export function paymentConfirmed(order: {
+  paymentStatus: string
+  payment?: { method: string } | null
+}): boolean {
+  return order.paymentStatus === "PAID" && order.payment?.method === "MOMO"
+}
