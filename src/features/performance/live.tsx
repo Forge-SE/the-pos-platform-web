@@ -167,10 +167,11 @@ export function HeroStats({
       </article>
       <Dialog.Root open={breakdownOpen} onOpenChange={setBreakdownOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+          <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/50" />
           <AdaptiveDialogPopup
+            side="right"
             mobileClassName="px-5"
-            className="fixed inset-y-0 right-0 z-50 flex w-[min(24rem,90vw)] flex-col border-l border-border/70 bg-card p-5 text-card-foreground shadow-xl outline-none data-ending-style:translate-x-full data-starting-style:translate-x-full sm:p-6"
+            className="fixed inset-y-0 right-0 z-50 flex w-[min(24rem,90vw)] flex-col border-l border-border/70 bg-card p-5 text-card-foreground shadow-xl outline-none sm:p-6"
           >
             <div className="flex items-start justify-between gap-4 border-b border-border/70 pb-4">
               <div>

@@ -185,7 +185,7 @@
     td:is([data-mobile-field="status"], [data-mobile-field="amount"]) {
     max-width: min(45vw, 12rem);
   }
-  .mobile-workspace :has(> [data-mobile-stock-row]) {
+  .mobile-workspace .mobile-stacked-list {
     display: block;
   }
   .mobile-filter-fields > *,
@@ -318,9 +318,6 @@
   }
   .mobile-entry-page [data-slot="button"] {
     min-height: 2.75rem;
-  }
-  .mobile-workspace :has(> [data-mobile-menu-card]) {
-    display: block;
   }
   [data-mobile-menu-card] {
     display: grid;

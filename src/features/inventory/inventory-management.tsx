@@ -195,7 +195,7 @@ export function InventoryManagement() {
               ) : (
                 <section
                   aria-label="Stock levels"
-                  className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  className="mobile-stacked-list grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
                 >
                   {items.map((item) => (
                     <StockCard

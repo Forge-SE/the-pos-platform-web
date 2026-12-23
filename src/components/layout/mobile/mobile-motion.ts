@@ -1,7 +1,9 @@
+import { motionMs } from "@/lib/motion"
+
 // Mobile presentation only. Shared/desktop components must not import this module.
 export const mobileSpring = {
   type: "spring",
-  duration: 0.3,
+  duration: motionMs.slow / 1000,
   bounce: 0,
 } as const
 

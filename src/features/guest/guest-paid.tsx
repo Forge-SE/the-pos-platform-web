@@ -1,3 +1,4 @@
+import { MotionValue } from "@/components/motion/motion-value"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import { Link } from "@tanstack/react-router"
@@ -97,13 +98,22 @@ export function GuestPaidScreen({
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-white px-6 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="flex flex-1 flex-col items-center text-center">
         {status === "paid" ? (
-          <CheckCircleIcon weight="fill" className="size-16 text-emerald-500" />
+          <CheckCircleIcon
+            weight="fill"
+            className="motion-success size-16 text-emerald-500"
+          />
         ) : status === "failed" || status === "missing" ? (
-          <XCircleIcon weight="fill" className="size-16 text-red-500" />
+          <XCircleIcon
+            weight="fill"
+            className="motion-shake size-16 text-red-500"
+          />
         ) : (
           <CircleNotchIcon className="size-16 animate-spin text-neutral-300 motion-reduce:animate-none" />
         )}
-        <h1 className="mt-5 font-heading text-2xl font-bold">
+        <h1
+          key={status}
+          className="motion-enter mt-5 font-heading text-2xl font-bold"
+        >
           {status === "paid"
             ? "Payment received"
             : status === "failed"
@@ -131,7 +141,7 @@ export function GuestPaidScreen({
         </p>
 
         {order ? (
-          <div className="mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
+          <div className="motion-enter mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-500">Order</span>
               <span className="font-heading text-3xl font-bold">
@@ -139,7 +149,7 @@ export function GuestPaidScreen({
               </span>
             </div>
             <p className="mt-2 rounded-full bg-violet-100 px-3 py-1 text-center text-sm font-semibold text-violet-800">
-              {ORDER_STATUS_LABEL[order.status]}
+              <MotionValue value={ORDER_STATUS_LABEL[order.status]} />
             </p>
             <ul className="mt-4 space-y-1 text-sm text-neutral-600">
               {order.items.map((item, index) => (

@@ -137,7 +137,7 @@ export function MobileOverview({
               onRetry={onRetry}
             />
           ) : loading ? (
-            <LoadingState label="active orders" />
+            <LoadingState label="active orders" shape="cards" />
           ) : (
             <MobileFlatList
               label={t("Active orders")}

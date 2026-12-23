@@ -295,6 +295,7 @@ export function MainLayout() {
             hidden={compact && settingsOpen}
             className={compact && settingsOpen ? "hidden" : "contents"}
             inert={compact && settingsOpen ? true : undefined}
+            data-motion-page=""
           >
             {locked ? <FeatureLocked feature={locked} /> : <Outlet />}
           </div>

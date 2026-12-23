@@ -1,3 +1,5 @@
+import { MotionList } from "@/components/motion/motion-list"
+import { MotionValue } from "@/components/motion/motion-value"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { usePlanAccess } from "@/lib/plan-access"
 import { CustomerLookup } from "@/features/orders/customer-lookup"
@@ -833,9 +835,10 @@ export function CashierDesk({
             >
               <ShoppingBagIcon aria-hidden="true" data-icon="inline-start" />
               {t("Bag")}
-              <span className="tabular-nums">
-                {lines.reduce((sum, line) => sum + line.quantity, 0)}
-              </span>
+              <MotionValue
+                value={lines.reduce((sum, line) => sum + line.quantity, 0)}
+                className="tabular-nums"
+              />
             </Button>
             <Button
               variant="outline"
@@ -1170,7 +1173,7 @@ function CustomizeDialog({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
         <AdaptiveDialogPopup className="fixed top-1/2 left-1/2 z-50 flex max-h-[min(92svh,760px)] w-[min(32rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-lg">
           <div className="relative h-36 shrink-0 bg-muted">
             {item.imageUrl && (
@@ -1431,8 +1434,11 @@ function BagDrawer(props: {
   return (
     <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <AdaptiveDialogPopup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg">
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
+        <AdaptiveDialogPopup
+          side="right"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-4">
             <div>
               <Dialog.Title className="text-lg font-semibold tracking-[-0.03em]">
@@ -1512,10 +1518,11 @@ function BagDrawer(props: {
                 }
               />
             ) : (
-              <ul className="space-y-3 py-5">
+              <MotionList className="space-y-3 py-5">
                 {props.lines.map((line) => (
                   <li
                     key={line.key}
+                    data-motion-id={line.key}
                     className="rounded-xl border border-border/70 p-3"
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1566,9 +1573,10 @@ function BagDrawer(props: {
                           <MinusIcon className="size-3.5" />
                         )}
                       </button>
-                      <span className="w-6 text-center text-sm tabular-nums">
-                        {line.quantity}
-                      </span>
+                      <MotionValue
+                        value={line.quantity}
+                        className="w-6 text-center text-sm tabular-nums"
+                      />
                       <button
                         type="button"
                         aria-label="Increase quantity"
@@ -1582,7 +1590,7 @@ function BagDrawer(props: {
                     </div>
                   </li>
                 ))}
-              </ul>
+              </MotionList>
             )}
 
             <section>
@@ -1870,7 +1878,11 @@ function BagDrawer(props: {
               </div>
             </dl>
             {props.error && (
-              <p className="text-sm text-destructive" role="alert">
+              <p
+                key={props.error}
+                className="motion-enter text-sm text-destructive"
+                role="alert"
+              >
                 {props.error}
               </p>
             )}

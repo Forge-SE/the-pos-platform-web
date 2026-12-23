@@ -61,8 +61,8 @@ export function SettingsDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-[80] bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs motion-reduce:transition-none" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-[80] flex h-[min(680px,calc(100dvh-2rem))] w-[min(980px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none sm:flex-row">
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-[80] bg-black/10 supports-backdrop-filter:backdrop-blur-xs" />
+        <Dialog.Popup className="motion-dialog fixed top-1/2 left-1/2 z-[80] flex h-[min(680px,calc(100dvh-2rem))] w-[min(980px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg sm:flex-row">
           <SettingsNav
             label={label}
             items={items}

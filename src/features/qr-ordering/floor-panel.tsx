@@ -1,3 +1,5 @@
+import { MotionList } from "@/components/motion/motion-list"
+import { MotionValue } from "@/components/motion/motion-value"
 import { useEffect, useRef, useState } from "react"
 import {
   useApolloClient,
@@ -197,7 +199,7 @@ export function FloorPanel() {
               Requests
               {live.length > 0 && (
                 <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-                  {live.length}
+                  <MotionValue value={live.length} />
                 </span>
               )}
             </h2>
@@ -213,11 +215,11 @@ export function FloorPanel() {
                 No one is waiting. New requests appear here with a chime.
               </p>
             ) : (
-              <ul className="mt-4 grid gap-2">
+              <MotionList className="mt-4 grid gap-2">
                 {live.map((request) => (
                   <RequestCard key={request.id} request={request} now={now} />
                 ))}
-              </ul>
+              </MotionList>
             )}
           </section>
 
@@ -240,11 +242,11 @@ export function FloorPanel() {
                 No table has an open tab.
               </p>
             ) : (
-              <ul className="mt-4 grid gap-2">
+              <MotionList className="mt-4 grid gap-2">
                 {sessions.data?.openTableSessions.map((session) => (
                   <SessionCard key={session.id} session={session} now={now} />
                 ))}
-              </ul>
+              </MotionList>
             )}
           </section>
         </div>
@@ -256,7 +258,10 @@ export function FloorPanel() {
 function SessionCard({ session, now }: { session: TableSession; now: number }) {
   const settled = session.remaining <= 0
   return (
-    <li className="rounded-md border border-border/70 p-3">
+    <li
+      data-motion-id={session.id}
+      className="rounded-md border border-border/70 p-3"
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold">{session.pointLabel}</p>

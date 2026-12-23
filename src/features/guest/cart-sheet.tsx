@@ -1,3 +1,5 @@
+import { MotionList } from "@/components/motion/motion-list"
+import { MotionValue } from "@/components/motion/motion-value"
 import { useMemo, useRef, useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
@@ -204,9 +206,13 @@ export function CartSheet({
             </div>
           ) : null}
 
-          <ul className="divide-y divide-neutral-100">
+          <MotionList className="divide-y divide-neutral-100">
             {cart.lines.map((line) => (
-              <li key={line.key} className="flex gap-3 py-3">
+              <li
+                key={line.key}
+                data-motion-id={line.key}
+                className="flex gap-3 bg-white py-3"
+              >
                 {line.imageUrl ? (
                   <img
                     src={line.imageUrl}
@@ -244,9 +250,10 @@ export function CartSheet({
                   >
                     <MinusIcon weight="bold" className="size-3.5" />
                   </button>
-                  <span className="w-5 text-center text-sm font-semibold tabular-nums">
-                    {line.quantity}
-                  </span>
+                  <MotionValue
+                    value={line.quantity}
+                    className="w-5 text-center text-sm font-semibold tabular-nums"
+                  />
                   <button
                     type="button"
                     aria-label={`One more ${line.name}`}
@@ -258,7 +265,7 @@ export function CartSheet({
                 </div>
               </li>
             ))}
-          </ul>
+          </MotionList>
 
           <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
             {priced.data ? (

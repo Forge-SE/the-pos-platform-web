@@ -105,11 +105,12 @@ export function RequestCard({
 
   return (
     <li
-      className={`flex flex-wrap items-center gap-3 rounded-md border p-3 ${open ? "border-primary/60 bg-primary/5" : "border-border/70"}`}
+      data-motion-id={request.id}
+      className={`flex flex-wrap items-center gap-3 rounded-md border p-3 transition-colors ${open ? "border-primary/60 bg-primary/5" : "border-border/70"}`}
     >
       <span
         aria-hidden="true"
-        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${open ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+        className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-colors ${open ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
       >
         <RequestIcon className="size-5" />
       </span>

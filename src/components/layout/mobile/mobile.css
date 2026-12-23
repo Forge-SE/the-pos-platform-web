@@ -31,9 +31,9 @@
   text-align: center;
   text-decoration: none;
   transition:
-    background-color 150ms,
-    color 150ms,
-    transform 150ms;
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-fast);
 }
 
 .mobile-nav-item:focus-visible {

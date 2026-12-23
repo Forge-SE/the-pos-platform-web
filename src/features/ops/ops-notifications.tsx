@@ -75,7 +75,7 @@ export function OpsNotifications() {
           sideOffset={10}
           className="z-50 outline-none"
         >
-          <Popover.Popup className="w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.1),0_12px_32px_oklch(0_0_0/0.16)] outline-none">
+          <Popover.Popup className="motion-popup w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.1),0_12px_32px_oklch(0_0_0/0.16)] outline-none">
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div>
                 <p className="text-sm font-semibold">Notifications</p>

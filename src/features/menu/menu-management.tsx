@@ -261,7 +261,7 @@ export function MenuManagement() {
                 sideOffset={8}
                 className="z-50 outline-none"
               >
-                <Menu.Popup className="min-w-56 origin-[var(--transform-origin)] rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.08),0_8px_24px_oklch(0.18_0.03_150/0.12)] transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none dark:shadow-[0_0_0_1px_oklch(1_0_0/0.1)]">
+                <Menu.Popup className="motion-popup min-w-56 rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.08),0_8px_24px_oklch(0.18_0.03_150/0.12)] outline-none dark:shadow-[0_0_0_1px_oklch(1_0_0/0.1)]">
                   <Menu.Item
                     className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
                     onClick={openCategoryModal}
@@ -423,7 +423,7 @@ export function MenuManagement() {
                     <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
                       {category.name} · {category.items.length}
                     </h2>
-                    <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="mobile-stacked-list mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       {category.items.map((item) => {
                         const uploadState = uploadStates[item.id] ?? {
                           status: "idle" as const,

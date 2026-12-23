@@ -688,7 +688,7 @@ function ActiveOrders({
       </div>
       {!loading && ageFilter}
       {loading ? (
-        <LoadingState className="mt-5" label="active orders" />
+        <LoadingState className="mt-5" label="active orders" shape="cards" />
       ) : orders.length === 0 ? (
         <StatePanel
           className="mt-5"

@@ -195,7 +195,18 @@ export function MomoRetryPanel({
       className={compact ? "space-y-2" : "space-y-3"}
       onClick={(event) => event.stopPropagation()}
     >
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p
+        key={step}
+        className={`flex items-center gap-2 text-xs text-muted-foreground ${step === "retry" ? "motion-shake" : "motion-fade"}`}
+      >
+        {step !== "retry" && (
+          <span
+            aria-hidden="true"
+            className="motion-attention size-2 shrink-0 rounded-full bg-amber-500"
+          />
+        )}
+        {label}
+      </p>
       <div className="flex flex-wrap gap-2">
         {step === "otp" && (
           <Button
