@@ -16,7 +16,6 @@ import { toast } from "@/components/ui/toaster"
 import {
   UPDATE_STAFF_PERMISSIONS,
   readableStaffError,
-  roleLabels,
 } from "@/features/staff/model"
 import type { StaffMember } from "@/features/staff/model"
 import {
@@ -31,6 +30,7 @@ import type {
   PermissionEditor,
 } from "@/features/staff/permission-rules"
 import { PERMISSION_META } from "@/lib/permissions"
+import { rolesLabel } from "@/lib/roles"
 
 import { StaffDialog } from "./staff-dialog"
 
@@ -80,6 +80,7 @@ export function StaffPermissionsDialog({
     ? {
         id: member.id,
         role: member.role,
+        roles: member.roles,
         permissions: saved,
         defaultPermissions: member.defaultPermissions,
       }
@@ -129,7 +130,7 @@ export function StaffPermissionsDialog({
       title={member ? `${member.name}'s permissions` : "Permissions"}
       description={
         member
-          ? `Starts from the ${roleLabels[member.role].toLowerCase()} defaults. Turn individual permissions on or off for this person only.`
+          ? `Starts from what their roles allow (${rolesLabel(member)}). Turn individual permissions on or off for this person only.`
           : "Choose what this person can do."
       }
       footer={
@@ -175,7 +176,7 @@ export function StaffPermissionsDialog({
       {member && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant="outline">{roleLabels[member.role]}</Badge>
+            <Badge variant="outline">{rolesLabel(member)}</Badge>
             <span className="text-muted-foreground">
               {summary.granted === 0 && summary.revoked === 0
                 ? "Using role defaults"

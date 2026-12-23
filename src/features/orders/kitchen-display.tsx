@@ -43,6 +43,7 @@ import { MealPreparationTime } from "@/components/meal-preparation-time"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { diningLabel } from "@/features/orders/labels"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { cooks } from "@/lib/roles"
 import { hasPermission } from "@/lib/permissions"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
@@ -318,9 +319,7 @@ export function KitchenDisplay({
   }
   const profile = getAccessTokenProfile()
   const canAdvance =
-    !readOnly &&
-    (profile?.role === "KITCHEN" || profile?.role === "MANAGER") &&
-    hasPermission(profile, "ORDERS_ADVANCE")
+    !readOnly && cooks(profile) && hasPermission(profile, "ORDERS_ADVANCE")
 
   const client = useApolloClient()
   const { data, loading, error, refetch, subscribeToMore } =

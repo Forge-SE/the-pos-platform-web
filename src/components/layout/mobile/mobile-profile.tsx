@@ -7,6 +7,7 @@ import {
   SunIcon,
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { rolesLabel } from "@/lib/roles"
 import { useLanguage } from "@/components/language-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -14,13 +15,6 @@ import { Button } from "@/components/ui/button"
 import { APP_VERSION } from "@/lib/app-version"
 import { MobileSheet } from "./mobile-sheet"
 import { useMobilePanel } from "./use-mobile-panel"
-
-const roles = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
 
 export function MobileProfile({
   profile,
@@ -86,7 +80,7 @@ export function MobileProfile({
           <div className="min-w-0">
             <p className="truncate text-base font-semibold">{profile.name}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {t(roles[profile.role])}
+              {rolesLabel(profile, t)}
             </p>
             {restaurantName && (
               <p className="mt-2 truncate text-xs text-muted-foreground">

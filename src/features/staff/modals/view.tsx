@@ -4,11 +4,11 @@ import { ShieldCheckIcon } from "@phosphor-icons/react"
 import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
-import { roleLabels } from "@/features/staff/model"
 import type { StaffMember } from "@/features/staff/model"
 import { roleDefaults } from "@/features/staff/permission-rules"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
 import { PERMISSIONS, PERMISSION_META } from "@/lib/permissions"
+import { rolesLabel } from "@/lib/roles"
 
 import { StaffDialog } from "./staff-dialog"
 
@@ -29,6 +29,7 @@ export function ViewStaffDialog({
       ? roleDefaults({
           id: member.id,
           role: member.role,
+          roles: member.roles,
           permissions: member.permissions ?? [],
           defaultPermissions: member.defaultPermissions,
         })
@@ -78,9 +79,9 @@ export function ViewStaffDialog({
             </div>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">Role</dt>
+            <dt className="text-muted-foreground">Roles</dt>
             <dd>
-              <Badge variant="outline">{roleLabels[member.role]}</Badge>
+              <Badge variant="outline">{rolesLabel(member)}</Badge>
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4">

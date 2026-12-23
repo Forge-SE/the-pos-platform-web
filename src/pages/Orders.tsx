@@ -4,19 +4,18 @@ import { CookingPotIcon, ReceiptIcon } from "@phosphor-icons/react"
 import { CashierDesk } from "@/features/orders/cashier-desk"
 import { KitchenDisplay } from "@/features/orders/kitchen-display"
 import { OwnerOrders } from "@/features/orders/owner-orders"
-import { getAccessTokenProfile } from "@/lib/auth-token"
+import { cooks, manages, sells } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
+import { useSessionProfile } from "@/lib/use-session-profile"
 
 export function Orders() {
-  const role = getAccessTokenProfile()?.role
-  if (role === "CASHIER") return <CashierOrders />
-  if (role === "OWNER") return <OwnerOrders />
-  if (role === "MANAGER") return <ManagerOrders />
-  if (role === "KITCHEN") return <KitchenDisplay />
-  return <OwnerOrders />
+  const profile = useSessionProfile()
+  if (sells(profile)) return <CashierOrders cooking={cooks(profile)} />
+  if (!cooks(profile)) return <OwnerOrders />
+  return manages(profile) ? <ManagerOrders /> : <KitchenDisplay />
 }
 
-function CashierOrders() {
+function CashierOrders({ cooking }: { cooking: boolean }) {
   const [desk, setDesk] = useUrlState("desk")
   const status = desk === "status"
   const switcher = (
@@ -37,7 +36,7 @@ function CashierOrders() {
         onClick={() => setDesk("status")}
         icon={<CookingPotIcon aria-hidden="true" />}
       >
-        Order status
+        {cooking ? "Kitchen" : "Order status"}
       </DeskButton>
       <DeskButton
         active={desk === "history"}
@@ -65,7 +64,7 @@ function CashierOrders() {
       )}
       {status && (
         <KitchenDisplay
-          readOnly
+          readOnly={!cooking}
           switcher={<div className="hidden lg:contents">{switcher}</div>}
         />
       )}

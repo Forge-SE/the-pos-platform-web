@@ -5,8 +5,8 @@ import { afterEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Orders } from "./Orders"
 
-vi.mock("@/lib/auth-token", () => ({
-  getAccessTokenProfile: () => ({ role: "CASHIER" }),
+vi.mock("@/lib/use-session-profile", () => ({
+  useSessionProfile: () => ({ role: "CASHIER" }),
 }))
 vi.mock("@/features/orders/cashier-desk", () => ({
   CashierDesk: ({

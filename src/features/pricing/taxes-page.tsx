@@ -19,13 +19,14 @@ import {
 } from "@/features/pricing/model"
 import type { Tax } from "@/features/pricing/model"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { manages } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 
 export function TaxesPage() {
   const { t } = useLanguage()
   const profile = getAccessTokenProfile()
-  const canManage = profile?.role === "MANAGER" || profile?.role === "OWNER"
+  const canManage = manages(profile)
   const { data, loading, error, refetch } = useQuery<{
     restaurantTaxes: Tax[]
   }>(TAXES_QUERY, { skip: !canManage })
