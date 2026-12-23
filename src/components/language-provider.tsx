@@ -165,7 +165,9 @@ const french: Record<string, string> = {
     "Impossible de connecter ce compte Paystack",
   Connected: "Connecté",
   "key ending": "clé se terminant par",
-  Collections: "Encaissements",
+  "Taken through Paystack": "Encaissé via Paystack",
+  "Paystack stops unregistered (Starter) accounts at GHS 30,000. If yours is one, register your business with Paystack to keep taking mobile money. Registered accounts can ignore this.":
+    "Paystack bloque les comptes non enregistrés (Starter) à 30 000 GHS. Si c’est votre cas, enregistrez votre entreprise auprès de Paystack pour continuer à accepter le mobile money. Les comptes enregistrés peuvent ignorer ce message.",
   "Couldn’t load the subscription.": "Impossible de charger l’abonnement.",
   "No subscription tiers are available yet.":
     "Aucune formule d’abonnement disponible pour le moment.",

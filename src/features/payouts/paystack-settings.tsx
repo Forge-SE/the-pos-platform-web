@@ -146,10 +146,8 @@ function OwnPaystackAccount() {
   const [secret, setSecret] = useState("")
   const [message, setMessage] = useState<string | null>(null)
   const key = data?.restaurantPaystackKey
-  const ratio =
-    key && key.capPesewas > 0
-      ? Math.min(100, Math.round((key.collectedPesewas / key.capPesewas) * 100))
-      : 0
+  const nearStarterLimit =
+    key && key.capPesewas > 0 && key.collectedPesewas >= key.capPesewas * 0.7
   return (
     <div className="mt-4 space-y-3">
       {loading && <LoadingState label="Paystack account" />}
@@ -162,8 +160,14 @@ function OwnPaystackAccount() {
       {key?.connected && (
         <p className="text-sm">
           {t("Connected")} {key.domain} {t("key ending")} {key.secretLast4}.{" "}
-          {t("Collections")} {formatMoney(key.collectedPesewas)} {t("of")}{" "}
-          {formatMoney(key.capPesewas)} ({ratio}%).
+          {t("Taken through Paystack")}: {formatMoney(key.collectedPesewas)}.
+        </p>
+      )}
+      {key?.connected && nearStarterLimit && (
+        <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
+          {t(
+            "Paystack stops unregistered (Starter) accounts at GHS 30,000. If yours is one, register your business with Paystack to keep taking mobile money. Registered accounts can ignore this."
+          )}
         </p>
       )}
       <Field>
