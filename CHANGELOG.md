@@ -8,6 +8,12 @@ See "Releases and versioning" in the README.
 
 <!-- releases -->
 
+## [0.4.0](https://github.com/Forge-SE/the-pos-platform-web/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+### Features
+
+- release v0.4.0 to production (#71) ([4aaa667](https://github.com/Forge-SE/the-pos-platform-web/commit/4aaa667cbb87b151aabca3ad58c7a37e0d01ec2c))
+
 ## [0.3.0](https://github.com/Forge-SE/the-pos-platform-web/compare/v0.2.0...v0.3.0) (2026-12-10)
 
 ### Features
