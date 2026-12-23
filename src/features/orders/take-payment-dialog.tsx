@@ -131,7 +131,7 @@ export function TakePaymentDialog({
   }
 
   async function payNow() {
-    if (received === null || received < order.total) {
+    if (method === "CASH" && (received === null || received < order.total)) {
       setError(`Enter at least ${formatMoney(order.total)}.`)
       return
     }
