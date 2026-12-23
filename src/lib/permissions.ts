@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   "ORDERS_CREATE",
   "ORDERS_ADVANCE",
   "PAYMENTS_RECORD",
+  "PAYMENTS_RECORD_MANUAL",
   "SHIFTS_MANAGE",
   "MENU_MANAGE",
   "INVENTORY_VIEW",
@@ -41,6 +42,11 @@ export const PERMISSION_META: Record<
   PAYMENTS_RECORD: {
     label: "Record payments",
     description: "Record cash, transfer, and MoMo payments.",
+  },
+  PAYMENTS_RECORD_MANUAL: {
+    label: "Record MoMo to our number",
+    description:
+      "Mark MoMo sent straight to the restaurant’s number as Paid (manual). Also needs Record payments.",
   },
   SHIFTS_MANAGE: {
     label: "Manage shifts",

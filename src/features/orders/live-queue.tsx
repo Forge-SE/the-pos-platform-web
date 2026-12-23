@@ -34,10 +34,12 @@ import { queueFor, sourceLabel } from "./live-queue-model"
 import type { QueueFilter } from "./live-queue-model"
 import {
   CheckPaymentButton,
+  ManualMomoDetails,
   MomoProofDetails,
   PAYMENT_STATE_FIELDS,
   PaymentBadge,
 } from "./payment-state"
+import { isPaid } from "./payment-state-model"
 import type { PaymentState } from "./payment-state-model"
 import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
@@ -266,7 +268,7 @@ export function LiveQueue({
 
   function tap(order: ActiveOrder) {
     // Handing over an order nobody paid for is allowed, but never by accident.
-    if (order.status === "READY" && order.paymentStatus !== "PAID")
+    if (order.status === "READY" && !isPaid(order.paymentStatus))
       setUnpaid(order)
     else void advance(order)
   }
@@ -506,6 +508,7 @@ const QueueCard = memo(function QueueCard({
         </p>
       )}
       <MomoProofDetails proof={order.momoPayment} className="mt-2" />
+      <ManualMomoDetails payment={order.manualMomoPayment} className="mt-2" />
       {!momo && (
         <CheckPaymentButton
           order={order}

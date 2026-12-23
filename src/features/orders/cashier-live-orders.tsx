@@ -13,6 +13,7 @@ import type { MomoRetryAttempt } from "./momo-retry-panel"
 import type { DiningType } from "./labels"
 import {
   CheckPaymentButton,
+  ManualMomoDetails,
   MomoProofDetails,
   PAYMENT_STATE_FIELDS,
   PaymentBadge,
@@ -370,6 +371,10 @@ export function CashierLiveOrders() {
               </p>
             )}
             <MomoProofDetails proof={order.momoPayment} className="mt-3" />
+            <ManualMomoDetails
+              payment={order.manualMomoPayment}
+              className="mt-3"
+            />
             {!unpaidMomo(order) && (
               <CheckPaymentButton
                 order={order}

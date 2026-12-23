@@ -60,6 +60,7 @@ import {
 import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
 import {
   CheckPaymentButton,
+  ManualMomoDetails,
   MomoProofDetails,
   PAYMENT_STATE_FIELDS,
   PaymentBadge,
@@ -947,6 +948,7 @@ const OrderCard = memo(function OrderCard({
       {(order.momoPayment || order.paymentStatus !== "PAID") && (
         <div className="mx-4 mb-3 empty:hidden">
           <MomoProofDetails proof={order.momoPayment} />
+          <ManualMomoDetails payment={order.manualMomoPayment} />
           <CheckPaymentButton order={order} />
         </div>
       )}

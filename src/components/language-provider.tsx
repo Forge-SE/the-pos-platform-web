@@ -447,6 +447,27 @@ const french: Record<string, string> = {
   Payment: "Paiement",
   Total: "Total",
   Unpaid: "Impayée",
+  "Paid (manual)": "Payé (manuel)",
+  "MoMo · Paid (manual)": "MoMo · Payé (manuel)",
+  "MoMo to our number": "MoMo sur notre numéro",
+  "Last 4 characters of the transaction ID (optional)":
+    "4 derniers caractères de l’ID de transaction (facultatif)",
+  "has arrived on the restaurant’s number.":
+    "est bien arrivé sur le numéro du restaurant.",
+  "The order will show as Paid (manual), because no provider confirms it.":
+    "La commande s’affichera « Payé (manuel) », car aucun opérateur ne la confirme.",
+  "Choose the network the money came from.":
+    "Choisissez le réseau d’où vient l’argent.",
+  "Enter the last 4 characters of the transaction ID, or leave it empty.":
+    "Saisissez les 4 derniers caractères de l’ID de transaction, ou laissez vide.",
+  "Transaction ID ends in": "ID de transaction finissant par",
+  "Recorded at": "Enregistrée le",
+  "Recorded by": "Enregistrée par",
+  "after refunds": "après remboursements",
+  "Not in the drawer": "Hors du tiroir-caisse",
+  "Check these against your MoMo and bank messages. Don’t count them as cash.":
+    "Vérifiez ces montants avec vos messages MoMo et bancaires. Ne les comptez pas en espèces.",
+  refunded: "remboursés",
   "Awaiting payment": "En attente de paiement",
   Refunded: "Remboursée",
   Reference: "Référence",
