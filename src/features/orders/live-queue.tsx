@@ -18,6 +18,7 @@ import { useListMotion } from "@/components/motion/use-list-motion"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { formatMoney } from "@/features/menu/model"
+import { POLL_INTERVAL } from "@/lib/polling"
 import { diningLabel, orderStatusTone, statusLabels } from "./labels"
 import {
   actionIcon,
@@ -186,7 +187,9 @@ export function LiveQueue({
 
   const { data, loading, error, refetch, subscribeToMore } =
     useQuery<QueueData>(QUEUE_QUERY, {
-      // Kept current by the subscriptions below; no polling.
+      // Kept current by the subscriptions below. The slow poll covers a live
+      // connection that dropped, so a paid order never stays "Pending".
+      pollInterval: POLL_INTERVAL.FALLBACK,
       fetchPolicy: "cache-and-network",
     })
   const [updateStatus] = useMutation<
@@ -296,18 +299,23 @@ export function LiveQueue({
         </h2>
         <div className="md:mt-3">
           <MobileTabs
+            compact
             label="Order stage"
             value={filter}
             onChange={(value) => setFilter(value as QueueFilter)}
             items={[
-              { id: "ALL", label: "All", count: shown.length },
-              { id: "NEW", label: "New", count: countOf("NEW") },
+              { id: "ALL", label: "All" },
+              { id: "NEW", label: "New", count: countOf("NEW") || undefined },
               {
                 id: "PREPARING",
                 label: "Preparing",
-                count: countOf("PREPARING"),
+                count: countOf("PREPARING") || undefined,
               },
-              { id: "READY", label: "Ready", count: countOf("READY") },
+              {
+                id: "READY",
+                label: "Ready",
+                count: countOf("READY") || undefined,
+              },
             ]}
           />
         </div>

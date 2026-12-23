@@ -93,8 +93,13 @@
   animation: motion-enter var(--motion-base) var(--motion-ease) backwards;
 }
 /* A number or status that just changed. */
+/* A default only: badges and pills set their own flex display. */
+@layer base {
+  .motion-bump {
+    display: inline-block;
+  }
+}
 .motion-bump {
-  display: inline-block;
   animation: motion-bump var(--motion-base) var(--motion-ease);
 }
 .motion-success {
