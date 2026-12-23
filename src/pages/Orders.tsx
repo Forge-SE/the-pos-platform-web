@@ -52,6 +52,7 @@ function CashierOrders({ cooking }: { cooking: boolean }) {
         }
       >
         {cooking ? t("Order & Kitchen") : "Take orders"}
+        {cooking ? "Kitchen" : "Order status"}
       </DeskButton>
       {!cooking && (
         <DeskButton
