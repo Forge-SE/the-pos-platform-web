@@ -85,7 +85,11 @@ export function PaymentBadge({
   )
 }
 
-const networkNames = { MTN: "MTN", VODAFONE: "Telecel", AIRTELTIGO: "AT" }
+export const networkNames = {
+  MTN: "MTN",
+  VODAFONE: "Telecel",
+  AIRTELTIGO: "AT",
+}
 
 /** What staff match against the MoMo alert: network, ID, amount, time, payer. */
 export function MomoProofDetails({

@@ -15,6 +15,7 @@ import { useRouterUrlState } from "@/lib/use-router-url-state"
 import { MobileHeader } from "@/components/layout/mobile/mobile-header"
 import { MobileBottomNavigation } from "@/components/layout/mobile/mobile-bottom-navigation"
 import { NotificationButton } from "@/components/layout/notification-button"
+import { PaymentAlerts } from "@/features/orders/payment-alerts"
 import { StationAlarm } from "@/features/orders/station-alarm"
 import { ShiftBanner } from "@/components/layout/shift-banner"
 import { OfflineSync } from "@/features/offline/offline-sync"
@@ -239,6 +240,7 @@ export function MainLayout() {
         <ShiftBanner />
         <OfflineSync />
       </div>
+      <PaymentAlerts />
       <main
         className={
           fullscreen
