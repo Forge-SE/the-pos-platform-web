@@ -10,6 +10,7 @@ import { useLanguage } from "@/components/language-provider"
 import { OvaalMark } from "@/components/ovaal-mark"
 import { MobileProfile } from "@/components/layout/mobile/mobile-profile"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { homePathFor } from "@/lib/roles"
 
 const MOBILE_IDENTITY = gql`
   query MobileIdentity {
@@ -50,16 +51,12 @@ export function MobileHeader({
   return (
     <MobileScreenHeader
       title={t(
-        settings ? "Settings" : mobileScreenTitle(pathname, desk, profile.role)
+        settings ? "Settings" : mobileScreenTitle(pathname, desk, profile)
       )}
       subtitle={data?.restaurant.name}
       leading={
         <Link
-          to={
-            profile.role === "CASHIER" || profile.role === "KITCHEN"
-              ? "/orders"
-              : "/overview"
-          }
+          to={homePathFor(profile)}
           aria-label={t("Workspace home")}
           className="flex size-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
         >

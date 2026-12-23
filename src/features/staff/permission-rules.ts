@@ -1,4 +1,4 @@
-import { PERMISSIONS, ROLE_PERMISSIONS } from "@/lib/permissions"
+import { PERMISSIONS, permissionsForRoles } from "@/lib/permissions"
 import type { Permission, StaffRole } from "@/lib/permissions"
 
 export interface PermissionEditor {
@@ -10,6 +10,7 @@ export interface PermissionEditor {
 export interface PermissionSubject {
   id: string
   role: StaffRole
+  roles?: readonly StaffRole[]
   /** Effective permissions as saved on the server. */
   permissions: readonly string[]
   /** Role defaults as reported by the server; falls back to the local table. */
@@ -34,7 +35,7 @@ export function roleDefaults(subject: PermissionSubject): Permission[] {
   )
   return fromServer && fromServer.length > 0
     ? fromServer
-    : [...ROLE_PERMISSIONS[subject.role]]
+    : permissionsForRoles(subject)
 }
 
 /**
@@ -43,18 +44,44 @@ export function roleDefaults(subject: PermissionSubject): Permission[] {
  */
 export function editLockReason(
   editor: PermissionEditor | null,
-  subject: PermissionSubject
+  subject: Pick<PermissionSubject, "id" | "role">,
+  what: "permissions" | "roles" = "permissions"
 ): string | null {
-  if (!editor) return "Sign in again to change permissions."
+  if (!editor) return `Sign in again to change ${what}.`
   if (editor.role !== "OWNER" && editor.role !== "MANAGER")
-    return "Only owners and managers can change permissions."
+    return `Only owners and managers can change ${what}.`
   if (editor.id === subject.id)
     return subject.role === "OWNER"
-      ? "You can't change your own permissions. Ask another owner."
-      : "You can't change your own permissions. Ask an owner or another manager."
+      ? `You can't change your own ${what}. Ask another owner.`
+      : `You can't change your own ${what}. Ask an owner or another manager.`
   if (subject.role === "OWNER" && editor.role !== "OWNER")
-    return "Only an owner can change an owner's permissions."
+    return `Only an owner can change an owner's ${what}.`
   return null
+}
+
+/**
+ * Why one role can't be switched on or off, mirroring the API: nobody hands
+ * out or takes away access they don't have, and everyone keeps a role.
+ */
+export function roleLockReason(
+  editor: PermissionEditor | null,
+  selected: readonly StaffRole[],
+  role: StaffRole
+): string | null {
+  const on = selected.includes(role)
+  if (on && selected.length === 1) return "Everyone needs at least one role."
+  if (editor?.role === "OWNER") return null
+  const held = new Set(editor?.permissions ?? [])
+  const others = selected.filter((value) => value !== role)
+  const without = others.length
+    ? permissionsForRoles({ role: others[0], roles: others })
+    : []
+  const changes = permissionsForRoles({ role }).filter(
+    (permission) => !without.includes(permission)
+  )
+  return changes.every((permission) => held.has(permission))
+    ? null
+    : "This role can do things you can't, so you can't change it."
 }
 
 export function permissionRows(
@@ -111,9 +138,10 @@ export function sameSet(a: Iterable<string>, b: Iterable<string>) {
   )
 }
 
-/** True when someone's effective permissions differ from their role's. */
+/** True when someone's permissions differ from what their roles give. */
 export function isCustomized(member: {
   role: StaffRole
+  roles?: readonly StaffRole[]
   permissions?: readonly string[]
   defaultPermissions?: readonly string[]
 }) {
@@ -123,6 +151,7 @@ export function isCustomized(member: {
     roleDefaults({
       id: "",
       role: member.role,
+      roles: member.roles,
       permissions: member.permissions,
       defaultPermissions: member.defaultPermissions,
     })

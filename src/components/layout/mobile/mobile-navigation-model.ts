@@ -14,6 +14,8 @@ import {
   seesManagementItem,
 } from "../navigation-model"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { cooks, manages, sells } from "@/lib/roles"
+import type { RoleHolder } from "@/lib/roles"
 import type { HasFeature } from "@/lib/plan-access"
 
 export interface MobileDestination {
@@ -31,6 +33,12 @@ const overview: MobileDestination = {
   to: "/overview",
   icon: HouseIcon,
 }
+const performance: MobileDestination = {
+  id: "performance",
+  label: "Performance",
+  to: "/performance",
+  icon: ChartLineUpIcon,
+}
 const shift: MobileDestination = {
   id: "shift",
   label: "Shift",
@@ -41,7 +49,7 @@ const shift: MobileDestination = {
 export function mobileNavigationFor(
   profile: AccessTokenProfile
 ): MobileDestination[] {
-  if (profile.role === "CASHIER")
+  if (sells(profile))
     return [
       {
         id: "sell",
@@ -65,7 +73,7 @@ export function mobileNavigationFor(
         desk: "history",
       },
     ]
-  if (profile.role === "KITCHEN")
+  if (cooks(profile) && !manages(profile))
     return [
       { id: "kitchen", label: "Kitchen", to: "/orders", icon: CookingPotIcon },
       shift,
@@ -77,14 +85,9 @@ export function mobileNavigationFor(
       label: "Orders",
       to: "/orders",
       icon: ReceiptIcon,
-      ...(profile.role === "MANAGER" ? { desk: "history" as const } : {}),
+      ...(cooks(profile) ? { desk: "history" as const } : {}),
     },
-    {
-      id: "performance",
-      label: "Performance",
-      to: "/performance",
-      icon: ChartLineUpIcon,
-    },
+    performance,
   ]
 }
 
@@ -97,7 +100,9 @@ export function mobileMoreNavigationFor(
   )
   const destinations: MobileDestination[] = []
   if (!primaryPaths.has("/overview")) destinations.push(overview)
-  if (profile.role === "MANAGER")
+  if (manages(profile) && !primaryPaths.has("/performance"))
+    destinations.push(performance)
+  if (cooks(profile) && manages(profile) && !sells(profile))
     destinations.push({
       id: "kitchen",
       label: "Kitchen",
@@ -134,13 +139,16 @@ export function isMobileDestinationActive(
 export function mobileScreenTitle(
   pathname: string,
   desk: string | null,
-  role: AccessTokenProfile["role"]
+  person: RoleHolder
 ) {
   if (pathname === "/orders") {
-    if (role === "KITCHEN") return "Kitchen"
-    if (desk === "history" || role === "OWNER") return "Orders"
-    if (role === "MANAGER") return "Kitchen"
-    return desk === "status" ? "Order status" : "Counter"
+    if (sells(person)) {
+      if (desk === "history") return "Orders"
+      if (desk !== "status") return "Counter"
+      return cooks(person) ? "Kitchen" : "Order status"
+    }
+    if (!cooks(person)) return "Orders"
+    return desk === "history" && manages(person) ? "Orders" : "Kitchen"
   }
   const titles: Record<string, string> = {
     "/overview": "Overview",

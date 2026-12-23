@@ -25,7 +25,9 @@ import { BillingBanner } from "@/features/subscriptions/billing-banner"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
-import { clearAuthSession, getAccessTokenProfile } from "@/lib/auth-token"
+import { clearAuthSession } from "@/lib/auth-token"
+import { accessSignature, cooks, manages, sells } from "@/lib/roles"
+import { useAccessSync, useSessionProfile } from "@/lib/use-session-profile"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
   APOLLO_UNAUTHENTICATED_EVENT,
@@ -48,7 +50,8 @@ export function MainLayout() {
   const mobileSettingsOpenedHere = useRef(false)
   const [, pushSettingsParam] = useUrlState("settings", "push")
   const [settingsDismissed, setSettingsDismissed] = useState(false)
-  const profile = getAccessTokenProfile()
+  const profile = useSessionProfile()
+  useAccessSync()
   // The only poller of the plan: other screens read it from the cache.
   const { has } = usePlanAccess({ pollInterval: POLL_INTERVAL.STATUS })
   const [fullscreenParam] = useUrlState("fullscreen")
@@ -57,12 +60,11 @@ export function MainLayout() {
   const locked = needed && !has(...needed) ? needed[0] : null
   const [desk] = useUrlState("desk")
   const cashierCounter =
-    profile?.role === "CASHIER" &&
+    sells(profile) &&
     pathname === "/orders" &&
     desk !== "status" &&
     desk !== "history"
-  const canOpenSettings =
-    profile?.role === "OWNER" || profile?.role === "MANAGER"
+  const canOpenSettings = manages(profile)
   const settingsSection =
     settingsParam === "subscription" ||
     settingsParam === "payouts" ||
@@ -88,9 +90,7 @@ export function MainLayout() {
   }, [pathname])
 
   const fullscreen =
-    (profile?.role === "CASHIER" ||
-      profile?.role === "KITCHEN" ||
-      profile?.role === "MANAGER") &&
+    (sells(profile) || cooks(profile)) &&
     pathname === "/orders" &&
     fullscreenParam === "1"
 
@@ -155,8 +155,7 @@ export function MainLayout() {
       pathname === "/customers" ||
       pathname === "/taxes" ||
       pathname === "/discounts") &&
-    profile.role !== "MANAGER" &&
-    profile.role !== "OWNER" &&
+    !manages(profile) &&
     !(pathname === "/settings" && settingsParam === "preferences")
   ) {
     return <Navigate to="/overview" replace />
@@ -297,7 +296,18 @@ export function MainLayout() {
             inert={compact && settingsOpen ? true : undefined}
             data-motion-page=""
           >
-            {locked ? <FeatureLocked feature={locked} /> : <Outlet />}
+            {locked ? (
+              <FeatureLocked feature={locked} />
+            ) : (
+              // Pages read what someone may do when they open, so reopen them
+              // if that changes. The orders page follows along by itself and
+              // keeps the bag.
+              <Outlet
+                key={
+                  pathname === "/orders" ? "orders" : accessSignature(profile)
+                }
+              />
+            )}
           </div>
           {compact && settingsOpen && (
             <RestaurantBranding

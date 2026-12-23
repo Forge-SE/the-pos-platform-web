@@ -1,4 +1,8 @@
 import { gql } from "@apollo/client"
+import { ROLE_LABELS } from "@/lib/roles"
+import type { StaffRole } from "@/lib/permissions"
+
+export type { StaffRole }
 
 export const STAFF_QUERY = gql`
   query StaffManagement {
@@ -6,6 +10,7 @@ export const STAFF_QUERY = gql`
       id
       name
       role
+      roles
       active
       permissions
       defaultPermissions
@@ -21,6 +26,7 @@ export const CREATE_STAFF = gql`
       id
       name
       role
+      roles
       active
       permissions
       avatarUrl
@@ -58,6 +64,7 @@ export const UPDATE_STAFF_PERMISSIONS = gql`
       id
       name
       role
+      roles
       active
       permissions
       defaultPermissions
@@ -65,15 +72,28 @@ export const UPDATE_STAFF_PERMISSIONS = gql`
   }
 `
 
-export type StaffRole = "CASHIER" | "KITCHEN" | "MANAGER" | "OWNER"
+export const UPDATE_STAFF_ROLES = gql`
+  mutation UpdateStaffRoles($staffId: ID!, $roles: [Role!]!) {
+    updateStaffRoles(staffId: $staffId, roles: $roles) {
+      id
+      role
+      roles
+      permissions
+      defaultPermissions
+    }
+  }
+`
 
 export interface StaffMember {
   id: string
   name: string
+  /** The most senior role held. */
   role: StaffRole
+  /** Every role held. */
+  roles?: StaffRole[]
   active: boolean
   permissions?: string[]
-  /** What the role grants before any individual changes. */
+  /** What the roles grant before any individual changes. */
   defaultPermissions?: string[]
   avatarUrl?: string | null
   pinSet?: boolean
@@ -83,12 +103,7 @@ export interface StaffData {
   staff: StaffMember[]
 }
 
-export const roleLabels: Record<StaffRole, string> = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
+export const roleLabels = ROLE_LABELS
 
 export function readableStaffError(error: unknown) {
   const message = error instanceof Error ? error.message : ""

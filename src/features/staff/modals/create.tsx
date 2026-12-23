@@ -5,50 +5,52 @@ import { ImageIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import * as Yup from "yup"
 
 import { Button } from "@/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field"
 import Form, { fieldError } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { uploadStaffAvatar } from "@/features/staff/avatar-upload"
 import {
   COMPLETE_STAFF_AVATAR,
   CREATE_STAFF,
   readableStaffError,
-  roleLabels,
 } from "@/features/staff/model"
 import type { StaffRole } from "@/features/staff/model"
+import type { PermissionEditor } from "@/features/staff/permission-rules"
+import { RolePicker } from "@/features/staff/role-picker"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
+import { TEAM_ROLES } from "@/lib/roles"
 
 import { StaffDialog } from "./staff-dialog"
 
-const createStaffValues = { name: "", role: "CASHIER" as StaffRole }
+const createStaffValues = { name: "", roles: ["CASHIER"] as StaffRole[] }
 
 const createStaffSchema = Yup.object({
   name: Yup.string()
     .trim()
     .min(2, "Enter the staff member's name.")
     .required("Enter the staff member's name."),
-  role: Yup.string().oneOf(Object.keys(roleLabels)).required(),
+  roles: Yup.array().of(Yup.string().required()).min(1).required(),
 })
 
 export function CreateStaffDialog({
+  editor,
   open,
   onOpenChange,
   onCreated,
 }: {
+  editor: PermissionEditor | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: () => void
 }) {
   const [createStaff, createState] = useMutation<
     { createStaff: { id: string } },
-    { input: { name: string; role: StaffRole } }
+    { input: { name: string; role: StaffRole; extraRoles: StaffRole[] } }
   >(CREATE_STAFF)
   const [completeUpload] = useMutation(COMPLETE_STAFF_AVATAR)
   const [photo, setPhoto] = useState<File | null>(null)
@@ -82,7 +84,13 @@ export function CreateStaffDialog({
       let staffId = createdId
       if (!staffId) {
         const result = await createStaff({
-          variables: { input: { name: values.name.trim(), role: values.role } },
+          variables: {
+            input: {
+              name: values.name.trim(),
+              role: values.roles[0],
+              extraRoles: values.roles.slice(1),
+            },
+          },
         })
         staffId = result.data?.createStaff.id ?? null
         if (!staffId) throw new Error("The staff profile was not created.")
@@ -201,24 +209,21 @@ export function CreateStaffDialog({
               </Field>
 
               <Field>
-                <FieldLabel>Role</FieldLabel>
-                <Select
-                  value={formik.values.role}
-                  onValueChange={(value) =>
-                    void formik.setFieldValue("role", value ?? "CASHIER")
+                <FieldTitle>Roles</FieldTitle>
+                <RolePicker
+                  idPrefix="new-staff-role"
+                  options={
+                    editor?.role === "OWNER"
+                      ? [...TEAM_ROLES, "OWNER"]
+                      : TEAM_ROLES
                   }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(roleLabels).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  selected={formik.values.roles}
+                  editor={editor}
+                  disabled={Boolean(createdId)}
+                  onChange={(roles) =>
+                    void formik.setFieldValue("roles", roles)
+                  }
+                />
               </Field>
 
               {formError && (

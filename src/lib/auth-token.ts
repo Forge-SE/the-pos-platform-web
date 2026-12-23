@@ -41,7 +41,10 @@ export interface AccessTokenProfile {
   sub: string
   restaurantId: string
   name: string
+  /** The most senior role held. */
   role: RestaurantRole
+  /** Every role held; missing on sessions issued before OVA-151. */
+  roles?: RestaurantRole[]
   permissions?: string[]
   exp?: number
 }
@@ -69,6 +72,9 @@ export function getAccessTokenProfile(): AccessTokenProfile | null {
       payload.permissions !== undefined &&
       !Array.isArray(payload.permissions)
     ) {
+      return null
+    }
+    if (payload.roles !== undefined && !Array.isArray(payload.roles)) {
       return null
     }
     // An expired access token can still describe the current tab while its

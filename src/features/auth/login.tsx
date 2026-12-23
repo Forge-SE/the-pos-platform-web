@@ -32,6 +32,7 @@ import {
   getAccessTokenProfile,
   setAuthSession,
 } from "@/lib/auth-token"
+import { homePathFor, rolesLabel } from "@/lib/roles"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import {
   offlineRestaurantFor,
@@ -193,23 +194,7 @@ function loginSchema(step: Step) {
   return Yup.object({})
 }
 
-type HomePath = "/overview" | "/orders"
-
-/**
- * Where each role starts. Cashiers and kitchen staff work from the counter
- * or the kitchen display, which is their first tab; Overview is not in
- * their navigation.
- */
-function homePathFor(role: Role | undefined): HomePath {
-  return role === "CASHIER" || role === "KITCHEN" ? "/orders" : "/overview"
-}
-
-const roleLabels: Record<Role, string> = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
+type HomePath = ReturnType<typeof homePathFor>
 
 export function Login() {
   const navigate = useNavigate()
@@ -282,7 +267,9 @@ export function Login() {
         tokens: payload,
       }).catch(() => undefined)
     }
-    let destination: HomePath | "/onboarding" = homePathFor(payload.user.role)
+    let destination: HomePath | "/onboarding" = homePathFor(
+      getAccessTokenProfile() ?? payload.user
+    )
     if (payload.user.role === "OWNER") {
       const result = await loadOnboarding()
       if (result.data?.ownerOnboardingRequired) destination = "/onboarding"
@@ -441,7 +428,7 @@ export function Login() {
       setAuthSession(result.tokens)
       const tokenProfile = getAccessTokenProfile()
       const restaurantId = tokenProfile?.restaurantId ?? ""
-      setNextPath(homePathFor(tokenProfile?.role))
+      setNextPath(homePathFor(tokenProfile))
       setSignedInUser({
         id: profile.id,
         restaurantId,
@@ -946,7 +933,7 @@ function SignedIn({
         Welcome, {user.name}
       </h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        You’re signed in as {roleLabels[user.role]}.
+        You’re signed in as {rolesLabel(getAccessTokenProfile() ?? user)}.
         {continueLabel === "Continue setup"
           ? user.pinChangeRequired
             ? " Next you’ll choose your own PIN, then add your team and opening menu."

@@ -24,6 +24,15 @@ vi.mock("@apollo/client/react", () => ({
     loading: false,
   }),
 }))
+vi.mock("@/lib/use-session-profile", () => ({
+  useAccessSync: () => undefined,
+  useSessionProfile: () => ({
+    sub: "cashier",
+    restaurantId: "restaurant",
+    name: "Ama",
+    role: "CASHIER",
+  }),
+}))
 vi.mock("@/lib/auth-token", () => ({
   clearAuthSession: vi.fn(),
   getAccessTokenProfile: () => ({

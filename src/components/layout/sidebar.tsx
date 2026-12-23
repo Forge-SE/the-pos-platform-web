@@ -18,19 +18,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import type { Permission } from "@/lib/permissions"
+import { rolesLabel } from "@/lib/roles"
 
 export {
   primaryNavigationFor,
   managementNavigation,
   seesManagementItem,
 } from "./navigation-model"
-
-const roleLabels: Record<AccessTokenProfile["role"], string> = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
 
 const SIDEBAR_PROFILE_QUERY = gql`
   query SidebarProfile {
@@ -190,7 +184,7 @@ export function Sidebar({
       <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden">
         <NavigationSection
           label="General"
-          items={primaryNavigationFor(profile.role).filter((item) =>
+          items={primaryNavigationFor(profile).filter((item) =>
             planShows(profile, item.to, has)
           )}
           collapsed={collapsed}
@@ -219,7 +213,7 @@ export function Sidebar({
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold">{profile.name}</p>
               <p className="text-[10px] text-muted-foreground">
-                {t(roleLabels[profile.role])}
+                {rolesLabel(profile, t)}
               </p>
             </div>
           )}
