@@ -24,10 +24,7 @@ import {
   ArrowRightIcon,
   ArrowsInIcon,
   ArrowsOutIcon,
-  BellRingingIcon,
-  CheckCircleIcon,
   ClockIcon,
-  CookingPotIcon,
   ForkKnifeIcon,
   ListBulletsIcon,
   MagnifyingGlassIcon,
@@ -50,9 +47,18 @@ import { useTablePagination } from "@/lib/table-state"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { OrderAgeFilter, useShowStale } from "./order-age-filter"
 import { splitByAge } from "./order-age"
+import {
+  actionIcon,
+  actionLabel,
+  elapsedLabel,
+  elapsedMinutes,
+  errorCode,
+  isActive,
+  mergeActiveOrder,
+  nextStatus,
+} from "./kitchen-flow"
+import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
 
-type ActiveStatus = "NEW" | "PREPARING" | "READY"
-type OrderStatus = ActiveStatus | "COMPLETED" | "CANCELLED"
 type ViewMode = "board" | "table"
 
 interface OrderModifier {
@@ -202,63 +208,6 @@ const columns: Array<{
     rail: "bg-warning-foreground",
   },
 ]
-
-const nextStatus: Record<ActiveStatus, OrderStatus> = {
-  NEW: "PREPARING",
-  PREPARING: "READY",
-  READY: "COMPLETED",
-}
-
-const actionLabel: Record<ActiveStatus, string> = {
-  NEW: "Start cooking",
-  PREPARING: "Mark ready",
-  READY: "Complete order",
-}
-
-const actionIcon: Record<ActiveStatus, typeof CookingPotIcon> = {
-  NEW: CookingPotIcon,
-  PREPARING: BellRingingIcon,
-  READY: CheckCircleIcon,
-}
-
-function isActive(status: OrderStatus): status is ActiveStatus {
-  return status === "NEW" || status === "PREPARING" || status === "READY"
-}
-
-function elapsedMinutes(createdAt: string, now: number) {
-  return Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60_000))
-}
-
-function elapsedLabel(createdAt: string, now: number) {
-  const minutes = elapsedMinutes(createdAt, now)
-  if (minutes < 1) return "Just now"
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ${minutes % 60}m ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ${hours % 24}h ago`
-}
-
-function errorCode(error: unknown) {
-  const candidates = error as {
-    graphQLErrors?: Array<{ extensions?: { code?: string } }>
-    errors?: Array<{ extensions?: { code?: string } }>
-  }
-  return (
-    candidates.graphQLErrors?.[0]?.extensions?.code ??
-    candidates.errors?.[0]?.extensions?.code
-  )
-}
-
-function mergeActiveOrder(orders: KitchenOrder[], changed: KitchenOrder) {
-  if (!isActive(changed.status)) {
-    return orders.filter((order) => order.id !== changed.id)
-  }
-  const exists = orders.some((order) => order.id === changed.id)
-  return exists
-    ? orders.map((order) => (order.id === changed.id ? changed : order))
-    : [...orders, changed]
-}
 
 function MealImage({
   name,

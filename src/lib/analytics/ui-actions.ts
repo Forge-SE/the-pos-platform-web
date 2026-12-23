@@ -26,6 +26,7 @@ export const UI_ACTIONS = [
   "fullscreen_toggled",
   // Kitchen
   "kitchen_order_advanced",
+  "queue_payment_opened",
   // After the sale
   "receipt_printed",
   "receipt_delivery_retried",

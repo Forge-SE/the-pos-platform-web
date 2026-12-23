@@ -11,12 +11,15 @@ export function MobileTabs({
   value,
   onChange,
   label,
+  compact = false,
 }: {
   /** `count` shows as a small number after the label. */
   items: ReadonlyArray<{ id: string; label: string; count?: number }>
   value: string
   onChange: (id: string) => void
   label: string
+  /** Tighter tabs and no scrollbar, for narrow columns. */
+  compact?: boolean
 }) {
   const { t } = useLanguage()
   const id = useId()
@@ -38,6 +41,8 @@ export function MobileTabs({
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update)
     observer?.observe(node)
+    // Counts come and go, which changes the tabs but not the row itself.
+    for (const tab of node.children) observer?.observe(tab)
     return () => {
       node.removeEventListener("scroll", update)
       observer?.disconnect()
@@ -72,7 +77,7 @@ export function MobileTabs({
         data-overflow-start={more.start || undefined}
         data-overflow-end={more.end || undefined}
         style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-        className="mobile-segmented-control flex gap-1 overflow-x-auto rounded-xl bg-muted p-1"
+        className={`mobile-segmented-control flex gap-1 overflow-x-auto rounded-xl bg-muted p-1 ${compact ? "[scrollbar-width:none]" : ""}`}
       >
         {items.map((item) => (
           <button
@@ -80,7 +85,7 @@ export function MobileTabs({
             type="button"
             aria-pressed={value === item.id}
             onClick={() => onChange(item.id)}
-            className={`relative isolate min-h-11 flex-1 shrink-0 rounded-lg px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring ${value === item.id ? "text-foreground" : "text-muted-foreground"}`}
+            className={`relative isolate min-h-11 flex-1 shrink-0 rounded-lg ${compact ? "px-1.5" : "px-3"} text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring ${value === item.id ? "text-foreground" : "text-muted-foreground"}`}
           >
             {value === item.id && (
               <motion.span

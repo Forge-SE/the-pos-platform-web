@@ -91,6 +91,7 @@ describe("mobile role navigation", () => {
       ["CASHIER", "KITCHEN"],
       ["MANAGER", "CASHIER"],
       ["MANAGER", "KITCHEN"],
+      ["OWNER", "CASHIER"],
       ["OWNER", "CASHIER", "KITCHEN"],
     ]
     for (const roles of mixes) {
@@ -103,5 +104,26 @@ describe("mobile role navigation", () => {
       expect(labels.includes("Performance")).toBe(roles[0] !== "CASHIER")
       expect(labels.filter((label) => /shift/i.test(label))).toHaveLength(1)
     }
+  })
+
+  it("gives people who sell and cook one orders tab for both sides", () => {
+    const person = {
+      ...profile("CASHIER"),
+      roles: ["CASHIER", "KITCHEN"] as AccessTokenProfile["roles"],
+    }
+    const items = mobileNavigationFor(person)
+    expect(items.map((item) => item.label)).toEqual([
+      "Orders",
+      "History",
+      "Shift",
+    ])
+    for (const desk of [null, "status"])
+      expect(isMobileDestinationActive(items[0], "/orders", desk)).toBe(true)
+    expect(isMobileDestinationActive(items[0], "/orders", "history")).toBe(
+      false
+    )
+    expect(mobileScreenTitle("/orders", "status", person)).toBe(
+      "Order & Kitchen"
+    )
   })
 })
