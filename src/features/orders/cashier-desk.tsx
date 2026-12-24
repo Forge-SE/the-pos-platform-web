@@ -981,7 +981,10 @@ export function CashierDesk({
                     key={item.id}
                     className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card"
                   >
-                    <div className="relative aspect-video shrink-0 overflow-hidden bg-muted">
+                    <div
+                      // Shorter above option buttons, to keep Add in reach.
+                      className={`relative shrink-0 overflow-hidden bg-muted ${hasQuickOptions(item.modifierGroups) ? "h-20" : "aspect-video"}`}
+                    >
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
