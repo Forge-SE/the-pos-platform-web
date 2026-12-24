@@ -205,6 +205,7 @@ const french: Record<string, string> = {
   "Log out": "Se déconnecter",
   Restaurants: "Restaurants",
   Restaurant: "Restaurant",
+  Onboarding: "Intégration",
   Metrics: "Indicateurs",
   "Pilot health": "Santé des pilotes",
   Subscriptions: "Abonnements",
