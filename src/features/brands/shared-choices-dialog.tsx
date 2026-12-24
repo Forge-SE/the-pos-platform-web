@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { MenuDialog } from "@/features/menu/modals/menu-dialog"
-import { cedisToPesewas, mutationMessage } from "@/features/menu/model"
+import {
+  cedisToPesewas,
+  formatMoney,
+  mutationMessage,
+} from "@/features/menu/model"
+import { hasErrorCode } from "@/lib/error-code"
+import { ChangedMeanwhile } from "./changed-meanwhile"
 import {
   AFTER_CHANGE,
   amountText,
@@ -26,11 +32,19 @@ interface Draft {
 export function SharedChoicesDialog({
   group,
   onClose,
+  onRefresh,
+  onUseLatest,
 }: {
   group: SharedGroup | null
   onClose: () => void
+  /** Loads the menu again, to see what someone else saved. */
+  onRefresh: () => Promise<unknown>
+  /** Starts this form again from what is saved now. */
+  onUseLatest: () => void
 }) {
   const { t } = useLanguage()
+  // What the fields below were filled in from.
+  const [version, setVersion] = useState(group?.version ?? null)
   const [name, setName] = useState(group?.name ?? "")
   const [min, setMin] = useState(String(group?.minSelections ?? 0))
   const [max, setMax] = useState(String(group?.maxSelections ?? 1))
@@ -74,6 +88,7 @@ export function SharedChoicesDialog({
         variables: {
           input: {
             id: group?.id ?? null,
+            version,
             name: name.trim(),
             minSelections: Number(min),
             maxSelections: Number(max),
@@ -84,6 +99,8 @@ export function SharedChoicesDialog({
       onClose()
     } catch (failure) {
       setError(mutationMessage(failure, "Could not save these choices."))
+      if (hasErrorCode(failure, "CONFLICT"))
+        await onRefresh().catch(() => undefined)
     }
   }
 
@@ -104,6 +121,23 @@ export function SharedChoicesDialog({
         </div>
       }
     >
+      {group && group.version !== version && !loading && (
+        <ChangedMeanwhile
+          latest={[
+            group.name,
+            group.options
+              .map(({ name: option, priceDelta }) =>
+                priceDelta ? `${option} (${formatMoney(priceDelta)})` : option
+              )
+              .join(", "),
+          ].join(" · ")}
+          onKeepMine={() => {
+            setVersion(group.version)
+            setError(null)
+          }}
+          onUseLatest={onUseLatest}
+        />
+      )}
       <form
         id="shared-choices-form"
         className="space-y-4"

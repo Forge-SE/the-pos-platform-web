@@ -40,6 +40,9 @@ export function SharedMenuPage() {
   // The id being edited, or "new".
   const [itemId, setItemId] = useState<string | null>(null)
   const [groupId, setGroupId] = useState<string | null>(null)
+  // A new number starts the open form again from what is saved.
+  const [opened, setOpened] = useState(0)
+  const startAgain = () => setOpened((count) => count + 1)
 
   if (mine.data && !isAdmin) return <Navigate to="/overview" replace />
   const failed = (error && !data) || (mine.error && !mine.data)
@@ -169,6 +172,9 @@ export function SharedMenuPage() {
           {sharing && <ShareItemsDialog onClose={() => setSharing(false)} />}
           {itemId && (
             <SharedItemDialog
+              key={`${itemId}:${opened}`}
+              onRefresh={() => refetch()}
+              onUseLatest={startAgain}
               item={items.find(({ id }) => id === itemId) ?? null}
               categories={data.menuCategories}
               groups={groups}
@@ -177,6 +183,9 @@ export function SharedMenuPage() {
           )}
           {groupId && (
             <SharedChoicesDialog
+              key={`${groupId}:${opened}`}
+              onRefresh={() => refetch()}
+              onUseLatest={startAgain}
               group={groups.find(({ id }) => id === groupId) ?? null}
               onClose={() => setGroupId(null)}
             />

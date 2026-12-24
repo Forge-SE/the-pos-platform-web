@@ -9,10 +9,14 @@ import {
 } from "@testing-library/react"
 import type { DocumentNode, OperationDefinitionNode } from "graphql"
 
+import { readQueue } from "@/features/offline/queue"
+import { clearAuthSession, setAuthSession } from "@/lib/auth-token"
 import { CashierDesk } from "./cashier-desk"
 
 const calls = vi.hoisted(() => ({
   mutations: [] as Array<{ name: string; input: Record<string, unknown> }>,
+  /** What the server charges for a gizzard; the till may show an older price. */
+  serverPrice: 2500,
 }))
 
 function operationName(document: DocumentNode) {
@@ -44,34 +48,64 @@ vi.mock("@apollo/client/react", () => {
         { id: "t2", label: "Table 2", area: "Patio", visit: { id: "v" } },
       ],
     },
-    CounterPricingEstimate: {
-      pricingEstimate: {
-        subtotal: 2500,
-        discount: 0,
-        taxAmount: 0,
-        taxLines: [],
-        total: 2500,
-      },
-    },
   }
-  const refetch = () => Promise.resolve({})
-  return {
-    useQuery: (document: DocumentNode) => ({
-      data: queries[operationName(document)] ?? {
-        currentShift: { id: "shift" },
+  // Only a fresh answer from the server has its new price.
+  const refetch = () =>
+    Promise.resolve({
+      data: {
+        ...menu,
+        menuItems: [{ ...menu.menuItems[0], price: calls.serverPrice }],
       },
-      loading: false,
-      error: undefined,
-      refetch,
-    }),
+    })
+  return {
+    useQuery: (
+      document: DocumentNode,
+      options?: { variables?: { subtotal?: number } }
+    ) => {
+      const subtotal = options?.variables?.subtotal ?? 0
+      return {
+        data:
+          operationName(document) === "CounterPricingEstimate"
+            ? {
+                pricingEstimate: {
+                  subtotal,
+                  discount: 0,
+                  taxAmount: 0,
+                  taxLines: [],
+                  total: subtotal,
+                },
+              }
+            : (queries[operationName(document)] ?? {
+                currentShift: { id: "shift" },
+              }),
+        loading: false,
+        error: undefined,
+        refetch,
+      }
+    },
     useMutation: (document: DocumentNode) => [
       ({ variables }: { variables: { input: Record<string, unknown> } }) => {
         const name = operationName(document)
         calls.mutations.push({ name, input: variables.input })
+        if (
+          name === "CreateCounterOrder" &&
+          variables.input.expectedTotal !== calls.serverPrice
+        )
+          return Promise.reject(
+            Object.assign(new Error("Prices have changed."), {
+              errors: [{ extensions: { code: "CONFLICT" } }],
+            })
+          )
         return Promise.resolve({
           data:
             name === "CreateCounterOrder"
-              ? { createOrder: { id: "o1", ticketNumber: "B1", total: 2500 } }
+              ? {
+                  createOrder: {
+                    id: "o1",
+                    ticketNumber: "B1",
+                    total: calls.serverPrice,
+                  },
+                }
               : {},
         })
       },
@@ -90,6 +124,7 @@ vi.mock("./customer-lookup", () => ({ CustomerLookup: () => null }))
 
 beforeEach(() => {
   calls.mutations = []
+  calls.serverPrice = 2500
   localStorage.clear()
 })
 afterEach(cleanup)
@@ -177,4 +212,58 @@ it("puts a dine-in order on the chosen table, for that sale only", async () => {
       calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
     ).not.toHaveProperty("tableId")
   )
+})
+
+it("shows the new total when a price changed, and takes no money before it is confirmed", async () => {
+  render(<CashierDesk />)
+  await openBagWithGizzard()
+  calls.serverPrice = 3000
+  fireEvent.click(button("Place order · Cash"))
+  await screen.findByText("Prices have changed.")
+  expect(calls.mutations.map(({ name }) => name)).toEqual([
+    "CreateCounterOrder",
+  ])
+  expect(calls.mutations[0].input.expectedTotal).toBe(2500)
+  await waitFor(() =>
+    expect(screen.getAllByText(/30\.00/).length).toBeGreaterThan(0)
+  )
+
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(calls.mutations.at(-1)).toMatchObject({
+      name: "RecordCounterPayment",
+      input: { amount: 3000 },
+    })
+  )
+  const [refused, placed] = calls.mutations
+  expect(placed.input.expectedTotal).toBe(3000)
+  // The same sale, so an order the till never heard back about isn't repeated.
+  expect(placed.input.idempotencyKey).toBe(refused.input.idempotencyKey)
+})
+
+it("queues offline orders at the price the till charged, with nothing to refuse them", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  const profile = btoa(
+    JSON.stringify({
+      sub: "u1",
+      restaurantId: "r1",
+      name: "Ama",
+      role: "CASHIER",
+    })
+  )
+  setAuthSession({ accessToken: `h.${profile}.s`, refreshToken: "r" })
+  try {
+    render(<CashierDesk />)
+    await openBagWithGizzard()
+    calls.serverPrice = 3000
+    fireEvent.click(button("Place order · Cash"))
+    await waitFor(() => expect(readQueue()).toHaveLength(1))
+    const [{ input }] = readQueue()
+    expect(input).toMatchObject({ offlineTotal: 2500 })
+    expect(input).not.toHaveProperty("expectedTotal")
+    expect(calls.mutations).toEqual([])
+  } finally {
+    clearAuthSession()
+    vi.restoreAllMocks()
+  }
 })

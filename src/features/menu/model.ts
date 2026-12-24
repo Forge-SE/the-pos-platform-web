@@ -83,10 +83,13 @@ export const SET_ITEM_AVAILABILITY = gql`
   }
 `
 
-export const SET_ITEM_HIDDEN = gql`
-  mutation SetMenuItemHidden($itemId: ID!, $hidden: Boolean!) {
-    setMenuItemHidden(itemId: $itemId, hidden: $hidden) {
+/** This branch's own price for a shared item, or whether it sells it. */
+export const SET_ITEM_AT_BRANCH = gql`
+  mutation SetMenuItemAtBranch($input: MenuItemAtBranchInput!) {
+    setMenuItemAtBranch(input: $input) {
       id
+      price
+      ownPrice
       active
       hiddenHere
     }

@@ -24,12 +24,15 @@ export interface SharedItem {
   preparationTimeMinutes: number | null
   imageUrl: string | null
   active: boolean
+  /** Goes up with every save, by anyone. */
+  version: number
   groupIds: string[]
   branches: SharedItemBranch[]
 }
 
 export interface SharedGroup {
   id: string
+  version: number
   name: string
   minSelections: number
   maxSelections: number
@@ -62,6 +65,7 @@ export const SHARED_MENU: TypedDocumentNode<SharedMenuData> = gql`
         preparationTimeMinutes
         imageUrl
         active
+        version
         groupIds
         branches {
           branchId
@@ -75,6 +79,7 @@ export const SHARED_MENU: TypedDocumentNode<SharedMenuData> = gql`
       }
       groups {
         id
+        version
         name
         minSelections
         maxSelections
@@ -127,6 +132,7 @@ export const SHARE_ITEMS: TypedDocumentNode<unknown, { itemIds: string[] }> =
 
 export interface SharedItemInput {
   id: string | null
+  version: number | null
   categoryId: string
   name: string
   description: string | null
@@ -176,6 +182,7 @@ export const SET_SHARED_ITEM_IMAGE: TypedDocumentNode<
 
 export interface SharedGroupInput {
   id: string | null
+  version: number | null
   name: string
   minSelections: number
   maxSelections: number
@@ -201,8 +208,9 @@ export const SET_BRANCH_ITEM: TypedDocumentNode<
     input: {
       itemId: string
       branchId: string
-      price: number | null
-      hidden: boolean
+      /** Null follows the shared price. Left out, it stays as it is. */
+      price?: number | null
+      hidden?: boolean
     }
   }
 > = gql`

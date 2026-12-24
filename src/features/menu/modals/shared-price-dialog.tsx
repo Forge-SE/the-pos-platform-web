@@ -11,8 +11,7 @@ import {
   cedisToPesewas,
   formatMoney,
   mutationMessage,
-  SET_ITEM_HIDDEN,
-  UPDATE_ITEM,
+  SET_ITEM_AT_BRANCH,
 } from "@/features/menu/model"
 import type { MenuItem } from "@/features/menu/model"
 import { fill } from "@/features/subscriptions/model"
@@ -37,33 +36,25 @@ export function SharedPriceDialog({
   )
   const [sold, setSold] = useState(!item.hiddenHere)
   const [error, setError] = useState<string | null>(null)
-  const [update, updating] = useMutation(UPDATE_ITEM)
-  const [setHidden, hiding] = useMutation(SET_ITEM_HIDDEN)
+  const [update, { loading }] = useMutation(SET_ITEM_AT_BRANCH)
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    const amount = price.trim() ? cedisToPesewas(price) : sharedPrice
-    if (amount === null)
+    // Empty means the shared price, whatever it is by now.
+    const typed = price.trim() ? cedisToPesewas(price) : null
+    if (price.trim() && typed === null)
       return setError(
         "Use a valid cedi amount with no more than two decimal places."
       )
+    // Only what was changed is sent.
+    const input: { price?: number | null; hidden?: boolean } = {}
+    if (typed === null ? item.ownPrice : typed !== item.price)
+      input.price = typed
+    if (sold === Boolean(item.hiddenHere)) input.hidden = !sold
     setError(null)
     try {
-      if (amount !== item.price || (item.ownPrice && !price.trim()))
-        await update({
-          variables: {
-            input: {
-              itemId: item.id,
-              categoryId: item.categoryId,
-              name: item.name,
-              description: item.description,
-              price: amount,
-              preparationTimeMinutes: item.preparationTimeMinutes,
-            },
-          },
-        })
-      if (sold === Boolean(item.hiddenHere))
-        await setHidden({ variables: { itemId: item.id, hidden: !sold } })
+      if (Object.keys(input).length > 0)
+        await update({ variables: { input: { itemId: item.id, ...input } } })
       await onSaved()
       onClose()
     } catch (failure) {
@@ -84,11 +75,7 @@ export function SharedPriceDialog({
           <Button type="button" variant="outline" onClick={onClose}>
             {t("Cancel")}
           </Button>
-          <Button
-            type="submit"
-            form="shared-price-form"
-            disabled={updating.loading || hiding.loading}
-          >
+          <Button type="submit" form="shared-price-form" disabled={loading}>
             {t("Save")}
           </Button>
         </div>

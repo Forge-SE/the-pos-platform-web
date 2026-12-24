@@ -45,6 +45,7 @@ import {
 } from "@/features/menu/model"
 import { CURRENT_SHIFT_QUERY } from "@/features/shifts/current-shift"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { hasErrorCode } from "@/lib/error-code"
 import { KILL_SWITCHES, isKillSwitchOn, track } from "@/lib/analytics"
 import {
   deviceId,
@@ -499,6 +500,24 @@ export function CashierDesk({
     setBagOpen(false)
   }
 
+  /** Loads the menu again and puts today's prices on what is in the bag. */
+  async function reloadPrices() {
+    const [fresh] = await Promise.all([refetch(), pricing.refetch()])
+    const dishes = fresh.data?.menuItems ?? []
+    setLines((current) =>
+      current.map((line) => {
+        const item = dishes.find(({ id }) => id === line.item.id)
+        if (!item) return line
+        return {
+          ...line,
+          item,
+          summary: optionSummary(item, line.optionIds),
+          unitPrice: item.price + optionPrice(item, line.optionIds),
+        }
+      })
+    )
+  }
+
   async function placeOrder() {
     setFormError(null)
     if (!shiftId) {
@@ -675,8 +694,16 @@ export function CashierDesk({
           input: {
             ...orderInput,
             idempotencyKey: orderKey.keyFor(orderInput),
+            // What the cashier sees. The server refuses any other total. It
+            // isn't part of the key, so a retry still finds the first order.
+            expectedTotal: due,
           },
         },
+      }).catch(async (refused: unknown) => {
+        // Probably a price that changed while this till was open.
+        if (hasErrorCode(refused, "CONFLICT"))
+          await reloadPrices().catch(() => undefined)
+        throw refused
       })
       const order = (
         created.data as

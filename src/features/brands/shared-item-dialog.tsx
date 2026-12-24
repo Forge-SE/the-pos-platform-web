@@ -25,6 +25,8 @@ import {
 import type { MenuCategory } from "@/features/menu/model"
 import { fill } from "@/features/subscriptions/model"
 import { uploadImageToCloudinary } from "@/lib/cloudinary"
+import { hasErrorCode } from "@/lib/error-code"
+import { ChangedMeanwhile } from "./changed-meanwhile"
 import {
   AFTER_CHANGE,
   amountText,
@@ -71,17 +73,13 @@ function BranchRow({
   function savePrice() {
     const own = price.trim() ? cedisToPesewas(price) : null
     if (price.trim() && own === null) return setError(PRICE_ERROR)
-    void attempt(() => update(own, branch.hidden))
+    void attempt(() => update({ price: own }))
   }
-  const update = (own: number | null, hidden: boolean) =>
+  // Only what was changed is sent, so it can't undo what the branch just did.
+  const update = (change: { price: number | null } | { hidden: boolean }) =>
     save({
       variables: {
-        input: {
-          itemId: item.id,
-          branchId: branch.branchId,
-          price: own,
-          hidden,
-        },
+        input: { itemId: item.id, branchId: branch.branchId, ...change },
       },
     })
 
@@ -138,7 +136,7 @@ function BranchRow({
                   branch: branch.branchName,
                 })}
                 onCheckedChange={(sold) =>
-                  void attempt(() => update(saved, !sold))
+                  void attempt(() => update({ hidden: !sold }))
                 }
               />
             </div>
@@ -185,13 +183,21 @@ export function SharedItemDialog({
   categories,
   groups,
   onClose,
+  onRefresh,
+  onUseLatest,
 }: {
   item: SharedItem | null
   categories: MenuCategory[]
   groups: SharedGroup[]
   onClose: () => void
+  /** Loads the menu again, to see what someone else saved. */
+  onRefresh: () => Promise<unknown>
+  /** Starts this form again from what is saved now. */
+  onUseLatest: () => void
 }) {
   const { t } = useLanguage()
+  // What the fields below were filled in from.
+  const [version, setVersion] = useState(item?.version ?? null)
   const [name, setName] = useState(item?.name ?? "")
   const [categoryId, setCategoryId] = useState(
     item?.categoryId ?? categories.at(0)?.id ?? ""
@@ -227,6 +233,7 @@ export function SharedItemDialog({
         variables: {
           input: {
             id: item?.id ?? null,
+            version,
             categoryId,
             name: name.trim(),
             description: description.trim() || null,
@@ -239,6 +246,8 @@ export function SharedItemDialog({
       onClose()
     } catch (failure) {
       setError(mutationMessage(failure, "Could not save this item."))
+      if (hasErrorCode(failure, "CONFLICT"))
+        await onRefresh().catch(() => undefined)
     }
   }
 
@@ -302,6 +311,23 @@ export function SharedItemDialog({
         </div>
       }
     >
+      {item && item.version !== version && !busy && (
+        <ChangedMeanwhile
+          latest={[
+            item.name,
+            item.categoryName,
+            formatMoney(item.price),
+            item.description,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          onKeepMine={() => {
+            setVersion(item.version)
+            setError(null)
+          }}
+          onUseLatest={onUseLatest}
+        />
+      )}
       {error && (
         <p role="alert" className="mb-4 text-sm text-destructive">
           {t(error)}

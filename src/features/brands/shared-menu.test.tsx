@@ -30,7 +30,7 @@ vi.mock("@apollo/client/react", () => {
   return {
     useQuery: (document: never, options?: { skip?: boolean }) => ({
       data: options?.skip ? undefined : state.data[nameOf(document)],
-      refetch: vi.fn(),
+      refetch: () => Promise.resolve({}),
     }),
     useMutation: (document: never) => [
       (options?: unknown) => state.mutate(nameOf(document), options),
@@ -59,6 +59,7 @@ function seed(isAdmin = true, tema = {}) {
         groups: [
           {
             id: "milk",
+            version: 4,
             name: "Milk",
             minSelections: 0,
             maxSelections: 1,
@@ -68,6 +69,7 @@ function seed(isAdmin = true, tema = {}) {
         items: [
           {
             id: "latte",
+            version: 2,
             categoryId: "coffee",
             categoryName: "Coffee",
             name: "Latte",
@@ -181,6 +183,7 @@ it("changes the shared price in pesewas, keeping the choices", async () => {
       variables: {
         input: expect.objectContaining({
           id: "latte",
+          version: 2,
           price: 3250,
           groupIds: ["milk"],
         }) as unknown,
@@ -195,22 +198,23 @@ it("sets one branch's price, clears it, and stops selling there", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Edit Latte" }))
   const price = await screen.findByLabelText("Price at Tema (GHS)")
   expect((price as HTMLInputElement).value).toBe("36.00")
-  const saved = (own: number | null, hidden: boolean) =>
+  // Only what was changed, so it can't undo what the branch did meanwhile.
+  const saved = (change: { price: number | null } | { hidden: boolean }) =>
     waitFor(() =>
       expect(state.mutate).toHaveBeenLastCalledWith("SetBranchMenuItem", {
         variables: {
-          input: { itemId: "latte", branchId: "tema", price: own, hidden },
+          input: { itemId: "latte", branchId: "tema", ...change },
         },
       })
     )
   fireEvent.change(price, { target: { value: "38" } })
   fireEvent.submit(price.closest("form")!)
-  await saved(3800, false)
+  await saved({ price: 3800 })
   fireEvent.change(price, { target: { value: "" } })
   fireEvent.submit(price.closest("form")!)
-  await saved(null, false)
+  await saved({ price: null })
   fireEvent.click(screen.getByRole("switch", { name: "Sell at Tema" }))
-  await saved(3600, true)
+  await saved({ hidden: true })
 })
 
 it("offers to link a branch's own item of the same name", async () => {
@@ -240,6 +244,7 @@ it("saves changed choices with the ids they had", async () => {
       variables: {
         input: {
           id: "milk",
+          version: 4,
           name: "Milk",
           minSelections: 0,
           maxSelections: 1,
@@ -293,13 +298,59 @@ it("lets a branch set its own price or go back to the shared one", async () => {
   fireEvent.submit(document.getElementById("shared-price-form")!)
   await waitFor(() => expect(onSaved).toHaveBeenCalled())
   expect(state.mutate).toHaveBeenCalledTimes(1)
-  expect(state.mutate).toHaveBeenCalledWith("UpdateMenuItem", {
-    variables: {
-      input: expect.objectContaining({
-        itemId: "copy",
-        name: "Latte",
-        price: 3000,
-      }) as unknown,
-    },
+  // Not the shared price this form happened to show, which may be old by now.
+  expect(state.mutate).toHaveBeenCalledWith("SetMenuItemAtBranch", {
+    variables: { input: { itemId: "copy", price: null } },
   })
+})
+
+it("keeps what was typed when someone else saved first", async () => {
+  const { rerender } = render(<SharedMenuPage />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit Latte" }))
+  const price =
+    await screen.findByLabelText<HTMLInputElement>("Shared price (GHS)")
+  fireEvent.change(price, { target: { value: "35" } })
+  state.mutate.mockRejectedValueOnce(
+    Object.assign(new Error("Someone else changed Latte."), {
+      errors: [{ extensions: { code: "CONFLICT" } }],
+    })
+  )
+  const submit = () =>
+    fireEvent.submit(document.getElementById("shared-item-form")!)
+  submit()
+  await screen.findByText("Someone else changed Latte.")
+  expect(price.value).toBe("35")
+
+  // The menu loads again with the other person's change.
+  const { brandMenu } = state.data.SharedMenu as {
+    brandMenu: { items: { version: number; price: number }[] }
+  }
+  brandMenu.items = [{ ...brandMenu.items[0], version: 3, price: 3300 }]
+  rerender(<SharedMenuPage />)
+  expect(screen.getByText(/Now saved.*33\.00/)).toBeTruthy()
+  expect(price.value).toBe("35")
+  fireEvent.click(screen.getByRole("button", { name: "Keep what I typed" }))
+  submit()
+  await waitFor(() =>
+    expect(state.mutate).toHaveBeenLastCalledWith("SaveBrandMenuItem", {
+      variables: {
+        input: expect.objectContaining({ version: 3, price: 3500 }) as unknown,
+      },
+    })
+  )
+})
+
+it("starts again from the latest when that is chosen", async () => {
+  const { rerender } = render(<SharedMenuPage />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }))
+  fireEvent.change(await screen.findByLabelText("Name"), {
+    target: { value: "Mine" },
+  })
+  const { brandMenu } = state.data.SharedMenu as {
+    brandMenu: { groups: { version: number; name: string }[] }
+  }
+  brandMenu.groups = [{ ...brandMenu.groups[0], version: 5, name: "Theirs" }]
+  rerender(<SharedMenuPage />)
+  fireEvent.click(await screen.findByRole("button", { name: "Use the latest" }))
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Theirs")
 })

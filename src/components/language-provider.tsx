@@ -910,6 +910,11 @@ const french: Record<string, string> = {
   Show: "Afficher",
   "Number sold": "Quantité vendue",
   "Sales value": "Montant des ventes",
+  "Someone else changed this while you had it open. What you typed is still here.":
+    "Quelqu'un d'autre a modifié ceci pendant que vous l'aviez ouvert. Ce que vous avez saisi est toujours là.",
+  "Now saved": "Enregistré actuellement",
+  "Keep what I typed": "Garder ma saisie",
+  "Use the latest": "Utiliser la dernière version",
   "Could not load item sales.": "Impossible de charger les ventes d'articles.",
   "No sales in these dates": "Aucune vente à ces dates",
   "Try a longer range.": "Essayez une période plus longue.",

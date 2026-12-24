@@ -250,7 +250,10 @@ export function EditItemModal({
     item?.modifierGroups.map((group) => group.id) ?? []
   )
   const attached = groups.filter((group) => attachedIds.has(group.id))
-  const available = groups.filter((group) => !attachedIds.has(group.id))
+  // Shared choices belong to shared items: the brand changes their prices.
+  const available = groups.filter(
+    (group) => !group.shared && !attachedIds.has(group.id)
+  )
   const categoryName = categories.find(
     (category) => category.id === item?.categoryId
   )?.name
