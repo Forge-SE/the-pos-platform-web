@@ -31,6 +31,7 @@ import {
   PrinterIcon,
   SpinnerGapIcon,
   SquaresFourIcon,
+  TextAaIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
@@ -48,6 +49,7 @@ import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { BatchCard } from "@/features/stations/batch-card"
+import { CupBoard } from "@/features/stations/cup-board"
 import {
   STATIONS,
   STATION_TICKET_FIELDS,
@@ -61,6 +63,8 @@ import type { AtStation, Batch, StationTicket } from "@/features/stations/model"
 import { printTicket } from "@/features/stations/print-ticket"
 import { StationParts } from "@/features/stations/station-parts"
 import {
+  saveCupView,
+  savedCupView,
   setScreenStation,
   useReportScreen,
   useScreenStation,
@@ -79,7 +83,7 @@ import {
 } from "./kitchen-flow"
 import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
 
-type ViewMode = "board" | "table"
+type ViewMode = "board" | "table" | "cups"
 
 interface OrderModifier {
   id: string
@@ -293,7 +297,9 @@ export function KitchenDisplay({
   switcher?: ReactNode
 } = {}) {
   const { t } = useLanguage()
-  const [view, setView] = useState<ViewMode>("board")
+  const [view, setView] = useState<ViewMode>(() =>
+    !readOnly && savedCupView() ? "cups" : "board"
+  )
   const [search, setSearch] = useState("")
   const [fullscreenParam, setFullscreenParam] = useUrlState("fullscreen")
   const fullscreen = fullscreenParam === "1"
@@ -309,6 +315,13 @@ export function KitchenDisplay({
     setHighlightId(id)
     if (highlightTimer.current) window.clearTimeout(highlightTimer.current)
     highlightTimer.current = window.setTimeout(() => setHighlightId(null), 2400)
+  }
+
+  function chooseView(next: ViewMode) {
+    // The large view has no search box, so nothing may stay filtered out.
+    if (next === "cups") setSearch("")
+    if (!readOnly) saveCupView(next === "cups")
+    setView(next)
   }
   const profile = getAccessTokenProfile()
   const canAdvance =
@@ -685,23 +698,32 @@ export function KitchenDisplay({
           </label>
         )}
         <div
-          className="grid grid-cols-2 rounded-lg border border-border/70 bg-muted/50 p-1 sm:ml-auto"
+          className={`grid rounded-lg border border-border/70 bg-muted/50 p-1 sm:ml-auto ${readOnly ? "grid-cols-2" : "grid-cols-3"}`}
           aria-label="Order view"
         >
           <ViewButton
             active={view === "board"}
-            onClick={() => setView("board")}
+            onClick={() => chooseView("board")}
             icon={<SquaresFourIcon aria-hidden="true" />}
           >
             Board
           </ViewButton>
           <ViewButton
             active={view === "table"}
-            onClick={() => setView("table")}
+            onClick={() => chooseView("table")}
             icon={<ListBulletsIcon aria-hidden="true" />}
           >
             Table
           </ViewButton>
+          {!readOnly && (
+            <ViewButton
+              active={view === "cups"}
+              onClick={() => chooseView("cups")}
+              icon={<TextAaIcon aria-hidden="true" />}
+            >
+              {t("Large text")}
+            </ViewButton>
+          )}
         </div>
       </div>
 
@@ -777,6 +799,16 @@ export function KitchenDisplay({
           title="The kitchen board is offline"
           description="We couldn't load the latest tickets. Retry to reconcile anything missed while the connection was down."
           onRetry={refetch}
+        />
+      ) : view === "cups" ? (
+        <CupBoard
+          orders={orders}
+          loading={loading}
+          now={now}
+          placeOf={placeOf}
+          canAdvance={canAdvance}
+          pendingOrderId={pendingOrderId}
+          onAdvance={onAdvance}
         />
       ) : view === "board" ? (
         <BoardView

@@ -36,6 +36,7 @@ import {
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
+import { RefundNotice } from "@/features/guest/refund-notice"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
 import { TabSheet } from "@/features/guest/tab-sheet"
 import {
@@ -47,9 +48,13 @@ const DRINKS =
   /drink|beverage|cocktail|juice|smoothie|beer|wine|coffee|tea|soda/i
 const lastOrderKey = (slug: string) => `ovaal.guest.lastOrder.${slug}`
 
+/**
+ * Kept after the page closes: a pickup guest who scans again must still see
+ * when their order is ready.
+ */
 export function rememberLastOrder(slug: string, orderId: string) {
   try {
-    window.sessionStorage.setItem(lastOrderKey(slug), orderId)
+    window.localStorage.setItem(lastOrderKey(slug), orderId)
   } catch {
     // Not critical: the order still shows on the tab.
   }
@@ -57,11 +62,22 @@ export function rememberLastOrder(slug: string, orderId: string) {
 
 function recallLastOrder(slug: string): string | null {
   try {
-    return window.sessionStorage.getItem(lastOrderKey(slug))
+    return window.localStorage.getItem(lastOrderKey(slug))
   } catch {
     return null
   }
 }
+
+function forgetLastOrder(slug: string) {
+  try {
+    window.localStorage.removeItem(lastOrderKey(slug))
+  } catch {
+    // Storage unavailable; nothing was kept.
+  }
+}
+
+/** An order nobody marked as collected stops showing after this. */
+const LAST_ORDER_HOURS = 12
 
 const canQuickAdd = (item: GuestMenuItem) =>
   item.available &&
@@ -102,6 +118,11 @@ export function GuestVenueScreen({
     skip: !session || !lastOrderId,
     pollInterval: 15_000,
   })
+  const lastStatus = lastOrder.data?.myGuestOrder.status
+  useEffect(() => {
+    if (lastStatus === "COMPLETED" || lastStatus === "CANCELLED")
+      forgetLastOrder(slug)
+  }, [lastStatus, slug])
   const [startVisit, visitState] = useMutation(START_TABLE_VISIT)
 
   const venue = venueQuery.data?.guestVenue
@@ -223,7 +244,10 @@ export function GuestVenueScreen({
   const cover = venue.restaurant.coverUrl ?? hero
   const order = lastOrder.data?.myGuestOrder
   const showOrderBanner =
-    order && order.status !== "COMPLETED" && order.status !== "CANCELLED"
+    order &&
+    order.status !== "COMPLETED" &&
+    order.status !== "CANCELLED" &&
+    Date.now() - Date.parse(order.createdAt) < LAST_ORDER_HOURS * 3_600_000
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-lg bg-white pb-32 shadow-sm">
@@ -338,6 +362,8 @@ export function GuestVenueScreen({
           </Notice>
         ) : null}
 
+        {session ? <RefundNotice slug={slug} /> : null}
+
         {showOrderBanner ? (
           <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-left">
             <span className="relative flex size-2.5">
@@ -356,7 +382,10 @@ export function GuestVenueScreen({
             <button
               type="button"
               className="text-xs font-semibold text-violet-700"
-              onClick={() => setLastOrderId(null)}
+              onClick={() => {
+                forgetLastOrder(slug)
+                setLastOrderId(null)
+              }}
             >
               Hide
             </button>
