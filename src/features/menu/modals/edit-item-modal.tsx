@@ -768,76 +768,81 @@ export function EditItemModal({
                           ? `+${formatMoney(option.priceDelta)}`
                           : "Included"}
                       </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          optionPhotoTarget.current = option.id
-                          optionPhotoRef.current?.click()
-                        }}
-                      >
-                        Photo
-                      </Button>
+                      {!group.shared && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            optionPhotoTarget.current = option.id
+                            optionPhotoRef.current?.click()
+                          }}
+                        >
+                          Photo
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
-                <div
-                  className={`mt-3 grid gap-2 sm:items-end ${kind === "removals" ? "sm:grid-cols-[1fr_auto_auto]" : "sm:grid-cols-[1fr_7rem_auto_auto]"}`}
-                >
-                  <Field>
-                    <FieldLabel htmlFor={`option-name-${group.id}`}>
-                      Option
-                    </FieldLabel>
-                    <Input
-                      id={`option-name-${group.id}`}
-                      value={draft.name}
-                      onChange={(event) =>
-                        setDraft(group.id, { name: event.target.value })
-                      }
-                      placeholder={kindMeta.optionPlaceholder}
-                    />
-                  </Field>
-                  {kind !== "removals" && (
+                {/* Options the brand shares are changed on its shared menu. */}
+                {!group.shared && (
+                  <div
+                    className={`mt-3 grid gap-2 sm:items-end ${kind === "removals" ? "sm:grid-cols-[1fr_auto_auto]" : "sm:grid-cols-[1fr_7rem_auto_auto]"}`}
+                  >
                     <Field>
-                      <FieldLabel htmlFor={`option-price-${group.id}`}>
-                        Extra (GHS)
+                      <FieldLabel htmlFor={`option-name-${group.id}`}>
+                        Option
                       </FieldLabel>
                       <Input
-                        id={`option-price-${group.id}`}
-                        inputMode="decimal"
-                        value={draft.price}
+                        id={`option-name-${group.id}`}
+                        value={draft.name}
                         onChange={(event) =>
-                          setDraft(group.id, { price: event.target.value })
+                          setDraft(group.id, { name: event.target.value })
                         }
-                        placeholder={kindMeta.pricePlaceholder}
+                        placeholder={kindMeta.optionPlaceholder}
                       />
                     </Field>
-                  )}
-                  <label className="inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-xs font-medium">
-                    {draft.file ? "Photo ready" : "Photo"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(event) =>
-                        setDraft(group.id, {
-                          file: event.target.files?.[0] ?? null,
-                        })
+                    {kind !== "removals" && (
+                      <Field>
+                        <FieldLabel htmlFor={`option-price-${group.id}`}>
+                          Extra (GHS)
+                        </FieldLabel>
+                        <Input
+                          id={`option-price-${group.id}`}
+                          inputMode="decimal"
+                          value={draft.price}
+                          onChange={(event) =>
+                            setDraft(group.id, { price: event.target.value })
+                          }
+                          placeholder={kindMeta.pricePlaceholder}
+                        />
+                      </Field>
+                    )}
+                    <label className="inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-xs font-medium">
+                      {draft.file ? "Photo ready" : "Photo"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(event) =>
+                          setDraft(group.id, {
+                            file: event.target.files?.[0] ?? null,
+                          })
+                        }
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      disabled={
+                        pendingGroupId === group.id || optionMutation.loading
                       }
-                    />
-                  </label>
-                  <Button
-                    type="button"
-                    disabled={
-                      pendingGroupId === group.id || optionMutation.loading
-                    }
-                    onClick={() => void addOption(group.id, kind)}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    Add
-                  </Button>
-                </div>
+                      onClick={() => void addOption(group.id, kind)}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      Add
+                    </Button>
+                  </div>
+                )}
               </section>
             )
           })}

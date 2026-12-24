@@ -830,6 +830,98 @@ const french: Record<string, string> = {
   "Could not switch branch.": "Impossible de changer de succursale.",
   "Could not load your branches.": "Impossible de charger vos succursales.",
   "Could not add the branch.": "Impossible d'ajouter la succursale.",
+  "Shared menu": "Carte commune",
+  "Item sales by branch": "Ventes d'articles par succursale",
+  "One menu for every branch. Each branch can set its own price, or not sell an item.":
+    "Une seule carte pour toutes les succursales. Chacune peut fixer son propre prix ou ne pas vendre un article.",
+  "Could not load the shared menu.": "Impossible de charger la carte commune.",
+  "Share items from this branch": "Partager des articles de cette succursale",
+  "Every branch gets them, with their choices and at the same price.":
+    "Toutes les succursales les reçoivent, avec leurs choix et au même prix.",
+  Share: "Partager",
+  "Could not share these items.": "Impossible de partager ces articles.",
+  "Could not load this branch's menu.":
+    "Impossible de charger la carte de cette succursale.",
+  "Everything this branch sells is already shared.":
+    "Tout ce que vend cette succursale est déjà partagé.",
+  "Choose all": "Tout sélectionner",
+  "Clear all": "Tout désélectionner",
+  "Add item": "Ajouter un article",
+  "Add a shared item": "Ajouter un article commun",
+  "Nothing is shared yet": "Rien n'est encore partagé",
+  "Start with items this branch already sells. Each branch's own menu stays as it is.":
+    "Commencez par des articles que cette succursale vend déjà. La carte propre à chaque succursale ne change pas.",
+  "Off the menu": "Hors carte",
+  "own item": "article propre",
+  "not sold": "non vendu",
+  Choices: "Choix",
+  "Add choices": "Ajouter des choix",
+  Edit: "Modifier",
+  "Edit {name}": "Modifier {name}",
+  "Changes reach every branch. A branch's own price stays as it is.":
+    "Les modifications s'appliquent à toutes les succursales. Le prix propre à une succursale ne change pas.",
+  "Take off every menu": "Retirer de toutes les cartes",
+  "Put back on the menu": "Remettre à la carte",
+  "Item name": "Nom de l'article",
+  Category: "Catégorie",
+  Description: "Description",
+  "Shared price (GHS)": "Prix commun (GHS)",
+  "Preparation time (minutes)": "Temps de préparation (minutes)",
+  "Change photo": "Changer la photo",
+  "Add a photo": "Ajouter une photo",
+  "At each branch": "Dans chaque succursale",
+  "Leave a price empty to follow the shared price, {price}.":
+    "Laissez un prix vide pour suivre le prix commun, {price}.",
+  "Price at {branch} (GHS)": "Prix à {branch} (GHS)",
+  "Sell at {branch}": "Vendre à {branch}",
+  "Sold here": "Vendu ici",
+  "Not sold here": "Non vendu ici",
+  "Sold out there now": "Épuisé là-bas en ce moment",
+  "Use the shared item": "Utiliser l'article commun",
+  "This branch has its own item with this name. It can follow the shared one and keep its price.":
+    "Cette succursale a son propre article de ce nom. Il peut suivre l'article commun et garder son prix.",
+  "Could not save this branch.": "Impossible d'enregistrer cette succursale.",
+  "Could not save this item.": "Impossible d'enregistrer cet article.",
+  "Could not upload the photo.": "Impossible d'envoyer la photo.",
+  "Enter an item name.": "Saisissez le nom de l'article.",
+  "Choose a category.": "Choisissez une catégorie.",
+  "Use a valid cedi amount with no more than two decimal places.":
+    "Saisissez un montant en cedis valide, avec deux décimales au plus.",
+  "Enter the preparation time in whole minutes.":
+    "Saisissez le temps de préparation en minutes entières.",
+  "Add shared choices": "Ajouter des choix communs",
+  "Changes reach every item and branch that uses them.":
+    "Les modifications s'appliquent à tous les articles et succursales qui les utilisent.",
+  "Pick at least": "Choisir au moins",
+  "Pick at most": "Choisir au plus",
+  "Options and extra price (GHS)": "Options et supplément (GHS)",
+  "Option name": "Nom de l'option",
+  "Extra price (GHS)": "Supplément (GHS)",
+  "Add option": "Ajouter une option",
+  "Enter a name for the choices.": "Saisissez un nom pour ces choix.",
+  "Enter a name for every option.": "Saisissez un nom pour chaque option.",
+  "Check how many options guests can pick.":
+    "Vérifiez le nombre d'options que les clients peuvent choisir.",
+  "Use an extra price like 5.00, or 0.00 when it is included.":
+    "Saisissez un supplément comme 5.00, ou 0.00 s'il est inclus.",
+  "Could not save these choices.": "Impossible d'enregistrer ces choix.",
+  "What each branch sold, side by side. Before discounts, taxes and refunds.":
+    "Ce que chaque succursale a vendu, côte à côte. Avant remises, taxes et remboursements.",
+  Show: "Afficher",
+  "Number sold": "Quantité vendue",
+  "Sales value": "Montant des ventes",
+  "Could not load item sales.": "Impossible de charger les ventes d'articles.",
+  "No sales in these dates": "Aucune vente à ces dates",
+  "Try a longer range.": "Essayez une période plus longue.",
+  Item: "Article",
+  "This item comes from your brand's shared menu. You can change its price here, or stop selling it.":
+    "Cet article vient de la carte commune de votre marque. Vous pouvez modifier son prix ici ou cesser de le vendre.",
+  "Price at this branch (GHS)": "Prix dans cette succursale (GHS)",
+  "Sell this item at this branch": "Vendre cet article dans cette succursale",
+  "Shared menu · not sold here": "Carte commune · non vendu ici",
+  "Shared menu · own price": "Carte commune · prix propre",
+  "This comes from your brand’s shared menu. Only its price and availability can change here.":
+    "Ceci vient de la carte commune de votre marque. Seuls le prix et la disponibilité peuvent être modifiés ici.",
 }
 
 function readLanguage(): Language {

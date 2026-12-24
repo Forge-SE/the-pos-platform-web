@@ -95,6 +95,26 @@ const branchesRoute = createRoute({
   head: () => ({ meta: [{ title: "Branches | Ovaal" }] }),
 })
 
+const sharedMenuRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches/menu",
+  component: lazyRouteComponent(
+    () => import("@/pages/SharedMenu"),
+    "SharedMenu"
+  ),
+  head: () => ({ meta: [{ title: "Shared menu | Ovaal" }] }),
+})
+
+const branchSalesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches/sales",
+  component: lazyRouteComponent(
+    () => import("@/pages/BranchSales"),
+    "BranchSales"
+  ),
+  head: () => ({ meta: [{ title: "Item sales by branch | Ovaal" }] }),
+})
+
 const teamRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/team",
@@ -391,6 +411,8 @@ export const routeTree = rootRoute.addChildren([
     performanceRoute,
     teamRoute,
     branchesRoute,
+    sharedMenuRoute,
+    branchSalesRoute,
     customersRoute,
     tablesRoute,
     menuRoute,

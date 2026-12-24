@@ -177,6 +177,8 @@ export function mobileScreenTitle(
     "/shift": "Shift & cash",
     "/team": "Team",
     "/branches": "Branches",
+    "/branches/menu": "Shared menu",
+    "/branches/sales": "Item sales by branch",
     "/customers": "Customers",
     "/taxes": "Taxes",
     "/discounts": "Discounts",
