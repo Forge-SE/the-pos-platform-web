@@ -4,6 +4,7 @@ import { ticketStatusAt } from "@/features/orders/station-rules"
 import {
   atStation,
   batchLines,
+  batchTicketText,
   secondsLeft,
   splitBatches,
   ticketText,
@@ -77,6 +78,16 @@ describe("what a station sees", () => {
     expect(ticketStatusAt(whole, "bar")).toBe("ELSEWHERE")
     expect(ticketStatusAt(whole, "kitchen")).toBe("NEW")
     expect(ticketStatusAt(whole, null)).toBe("NEW")
+  })
+
+  it("stops ringing when the order is cancelled, though its ticket stays new", () => {
+    for (const status of ["CANCELLED", "COMPLETED"])
+      expect(
+        ticketStatusAt(
+          { status, stationTickets: [ticket("bar", "NEW")] },
+          "bar"
+        )
+      ).toBe(status)
   })
 })
 
@@ -163,4 +174,23 @@ it("prints the station, order, table, items, allergies and notes", () => {
   ])
     expect(text).toContain(part)
   expect(ticketText("Bar", plain)).not.toContain("ALLERGIES")
+})
+
+it("prints a batch with totals, who each is for, and each order's allergies", () => {
+  const text = batchTicketText("Bar", [
+    {
+      ...order("T1", []),
+      items: [item("Club", "bar", 2)],
+      guestProfile: {
+        displayName: null,
+        allergies: ["MILK"],
+        dietaryPreferences: [],
+        allergyNotes: null,
+      },
+    },
+    { ...order("T2", []), items: [item("Club", "bar", 4)], notes: "Hurry" },
+  ])
+  expect(text).toContain("6 x Club\n    2 for T1\n    4 for T2")
+  expect(text).toContain("T1:\nALLERGIES: Dairy")
+  expect(text).toContain("T2:\nNote: Hurry")
 })

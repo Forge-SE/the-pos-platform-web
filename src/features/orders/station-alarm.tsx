@@ -20,10 +20,13 @@ import {
   stationFor,
   ticketStatusAt,
 } from "@/features/orders/station-rules"
+import { STATIONS, stationShown } from "@/features/stations/model"
 import { useScreenStation } from "@/features/stations/station-screen"
 
 const STORAGE_KEY = "pos.station-alarm"
 
+// The kitchen board reads the same cached orders. Every object here needs its
+// id, or these smaller copies replace the board's.
 const ACTIVE_ORDERS = gql`
   query StationAlarmOrders {
     activeOrders {
@@ -35,6 +38,7 @@ const ACTIVE_ORDERS = gql`
         id
       }
       stationTickets {
+        id
         stationId
         status
       }
@@ -53,6 +57,7 @@ const ORDER_CREATED = gql`
         id
       }
       stationTickets {
+        id
         stationId
         status
       }
@@ -71,6 +76,7 @@ const ORDER_CHANGED = gql`
         id
       }
       stationTickets {
+        id
         stationId
         status
       }
@@ -122,7 +128,17 @@ export function StationAlarm({
   const [pending, setPending] = useState<string[]>([])
   const known = useRef<Map<string, string> | null>(null)
   const screenStation = useScreenStation()
-  const own = station === "KITCHEN" ? screenStation : null
+  // Off the kitchen board, only this notices that the station was removed.
+  const { data: stationList } = useQuery(STATIONS, {
+    skip: station !== "KITCHEN" || !screenStation,
+    pollInterval: POLL_INTERVAL.FALLBACK,
+  })
+  const own =
+    station !== "KITCHEN"
+      ? null
+      : stationList
+        ? (stationShown(stationList.stations, screenStation)?.id ?? null)
+        : screenStation
   const { data: result } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
     skip: !station,
     // Subscriptions below push changes; this only repairs missed events.

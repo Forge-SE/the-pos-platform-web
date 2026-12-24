@@ -1,6 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import { useMutation } from "@apollo/client/react"
 
+import { errorCode } from "@/features/orders/kitchen-flow"
 import { STATION_SCREEN_SEEN } from "./model"
 
 const KEY = "pos.station-screen"
@@ -26,14 +27,24 @@ export function useScreenStation() {
 
 /**
  * Tells the API this station has a screen open, so staff hear about it when
- * the screen goes quiet. Leaving the screen on purpose says so.
+ * the screen goes quiet. Leaving the screen on purpose says so. `onMissing`
+ * runs when the station no longer exists.
  */
-export function useReportScreen(stationId: string | null) {
+export function useReportScreen(
+  stationId: string | null,
+  onMissing: () => unknown
+) {
   const [report] = useMutation(STATION_SCREEN_SEEN)
+  const latestOnMissing = useRef(onMissing)
+  useEffect(() => {
+    latestOnMissing.current = onMissing
+  })
   useEffect(() => {
     if (!stationId) return
     const send = (open: boolean) =>
-      void report({ variables: { stationId, open } }).catch(() => undefined)
+      void report({ variables: { stationId, open } }).catch((error) => {
+        if (open && errorCode(error) === "NOT_FOUND") latestOnMissing.current()
+      })
     send(true)
     const timer = window.setInterval(() => send(true), REPORT_EVERY)
     return () => {

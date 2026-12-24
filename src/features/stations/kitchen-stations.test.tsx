@@ -192,11 +192,41 @@ it("holds a finished part until the other stations are done", () => {
   ).toBe(true)
 })
 
-it("goes back to every order when this device's station was removed", () => {
+it("moves to the default station, and says so, when its own was removed", () => {
   localStorage.setItem("pos.station-screen", "gone")
+  render(<KitchenDisplay />)
+  expect(localStorage.getItem("pos.station-screen")).toBe("kitchen")
+  expect(screen.getByText("Jollof", { exact: false })).toBeTruthy()
+  expect(screen.getByText(/It now shows Kitchen/)).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }))
+  expect(screen.queryByText(/It now shows/)).toBeNull()
+})
+
+it("shows every order again when the last station was removed", () => {
+  localStorage.setItem("pos.station-screen", "gone")
+  runtime.stations = []
   render(<KitchenDisplay />)
   expect(localStorage.getItem("pos.station-screen")).toBeNull()
   expect(screen.getByText("Jollof", { exact: false })).toBeTruthy()
+  expect(screen.getByText(/It now shows every order/)).toBeTruthy()
+})
+
+it("prints a batch as one ticket", () => {
+  localStorage.setItem("pos.station-screen", "bar")
+  runtime.orders = [order(1, "x"), order(2, "x")]
+  const page = {
+    document: document.implementation.createHTMLDocument(),
+    setTimeout: () => 0,
+  }
+  vi.spyOn(window, "open").mockReturnValue(page as unknown as Window)
+  render(<KitchenDisplay />)
+  fireEvent.click(
+    screen.getByRole("button", { name: "Print these orders together" })
+  )
+  const text = page.document.querySelector("pre")!.textContent
+  for (const part of ["BAR", "4 x Club", "2 for T1", "2 for T2"])
+    expect(text).toContain(part)
+  expect(text).not.toContain("Jollof")
 })
 
 it("saves a new station with its categories and batching", async () => {

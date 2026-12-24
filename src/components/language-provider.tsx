@@ -814,6 +814,12 @@ const french: Record<string, string> = {
   Gathering: "Regroupement",
   "Start all": "Tout commencer",
   "Mark all ready": "Tout marquer prêt",
+  "Print these orders together": "Imprimer ces commandes ensemble",
+  "The station this screen was showing has been removed.":
+    "Le poste affiché sur cet écran a été supprimé.",
+  "It now shows": "Il affiche maintenant",
+  "It now shows every order.": "Il affiche maintenant toutes les commandes.",
+  Dismiss: "Fermer",
   "Updating…": "Mise à jour…",
   Off: "Désactivé",
   "30 seconds": "30 secondes",

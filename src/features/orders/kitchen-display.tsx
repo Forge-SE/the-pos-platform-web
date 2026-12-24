@@ -43,6 +43,7 @@ import { diningLabel } from "@/features/orders/labels"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { cooks } from "@/lib/roles"
 import { hasPermission } from "@/lib/permissions"
+import { POLL_INTERVAL } from "@/lib/polling"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 import { uiAction } from "@/lib/analytics/ui-actions"
@@ -51,7 +52,9 @@ import {
   STATIONS,
   STATION_TICKET_FIELDS,
   atStation,
+  batchTicketText,
   splitBatches,
+  stationShown,
   ticketText,
 } from "@/features/stations/model"
 import type { AtStation, Batch, StationTicket } from "@/features/stations/model"
@@ -133,6 +136,8 @@ interface UpdateStatusVariables {
   status: OrderStatus
 }
 
+// `createdBy` is for the alarm: without it, every order added here would send
+// the alarm back to the server for the whole list.
 const ORDER_FIELDS = gql`
   fragment KitchenOrderFields on Order {
     id
@@ -145,6 +150,9 @@ const ORDER_FIELDS = gql`
     version
     createdAt
     updatedAt
+    createdBy {
+      id
+    }
     ${ORDER_GUEST_FIELDS}
     ${STATION_TICKET_FIELDS}
     items {
@@ -322,15 +330,23 @@ export function KitchenDisplay({
   >(UPDATE_STATION_TICKETS)
 
   // A cashier follows whole orders; only a working screen belongs to a station.
-  const stationsQuery = useQuery(STATIONS, { skip: readOnly })
+  const stationsQuery = useQuery(STATIONS, {
+    skip: readOnly,
+    pollInterval: POLL_INTERVAL.FALLBACK,
+  })
   const stations = stationsQuery.data?.stations ?? []
   const screenStation = useScreenStation()
-  const station = stations.find(({ id }) => id === screenStation) ?? null
-  const removed = Boolean(stationsQuery.data && screenStation && !station)
+  const station = stationShown(stations, screenStation)
+  const shownId = station?.id ?? null
+  // This device's station was removed: keep showing orders, and say so.
+  const [moved, setMoved] = useState(false)
+  const removed = Boolean(stationsQuery.data) && shownId !== screenStation
+  if (removed && !moved) setMoved(true)
   useEffect(() => {
-    if (removed) setScreenStation(null)
-  }, [removed])
-  useReportScreen(station?.id ?? null)
+    if (removed) setScreenStation(shownId)
+  }, [removed, shownId])
+  const { refetch: refetchStations } = stationsQuery
+  useReportScreen(shownId, () => refetchStations().catch(() => undefined))
 
   // Local clock for "Xm ago" labels only — not server polling.
   useEffect(() => {
@@ -583,6 +599,11 @@ export function KitchenDisplay({
       ),
     [stationName]
   )
+  const onPrintBatch = (batch: Batch<ShownOrder>) =>
+    printTicket(
+      `${stationName ?? "Kitchen"} ${batch.orders.length}`,
+      batchTicketText(stationName ?? "Kitchen", batch.orders)
+    )
 
   return (
     <div
@@ -635,7 +656,10 @@ export function KitchenDisplay({
           <MobileTabs
             label="Station"
             value={station?.id ?? "ALL"}
-            onChange={(id) => setScreenStation(id === "ALL" ? null : id)}
+            onChange={(id) => {
+              setMoved(false)
+              setScreenStation(id === "ALL" ? null : id)
+            }}
             items={[
               { id: "ALL", label: "All stations" },
               ...stations.map(({ id, name }) => ({ id, label: name })),
@@ -704,6 +728,27 @@ export function KitchenDisplay({
         </div>
       )}
 
+      {moved && !removed && (
+        <div
+          role="status"
+          className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
+        >
+          <span>
+            {t("The station this screen was showing has been removed.")}{" "}
+            {station
+              ? `${t("It now shows")} ${station.name}.`
+              : t("It now shows every order.")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMoved(false)}
+            className="shrink-0 font-semibold underline underline-offset-4"
+          >
+            {t("Dismiss")}
+          </button>
+        </div>
+      )}
+
       {notice && (
         <div
           role="status"
@@ -747,6 +792,7 @@ export function KitchenDisplay({
           onAdvance={onAdvance}
           onAdvanceBatch={onAdvanceBatch}
           onPrint={onPrint}
+          onPrintBatch={onPrintBatch}
         />
       ) : (
         <TableView
@@ -815,6 +861,7 @@ function BoardView({
   onAdvance,
   onAdvanceBatch,
   onPrint,
+  onPrintBatch,
 }: {
   orders: Array<ShownOrder & { status: ActiveStatus }>
   counts: Record<ActiveStatus, number>
@@ -828,6 +875,7 @@ function BoardView({
   onAdvance: (order: ShownOrder) => void
   onAdvanceBatch: (batch: Batch<ShownOrder>) => void
   onPrint: (order: ShownOrder) => void
+  onPrintBatch: (batch: Batch<ShownOrder>) => void
 }) {
   const boardRef = useRef<HTMLElement>(null)
   useListMotion(boardRef)
@@ -963,6 +1011,7 @@ function BoardView({
                         readOnly={readOnly}
                         pending={pendingOrderId === entry.batch.id}
                         onAdvance={onAdvanceBatch}
+                        onPrint={onPrintBatch}
                       />
                     ) : (
                       <OrderCard

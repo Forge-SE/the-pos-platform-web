@@ -78,6 +78,22 @@ export const STATION_SCREEN_SEEN: TypedDocumentNode<
   }
 `
 
+/**
+ * The station a device shows. One set to a station that was removed shows the
+ * station that takes everything else, so its orders are still seen.
+ */
+export function stationShown<T extends Pick<Station, "id" | "isDefault">>(
+  stations: T[],
+  chosen: string | null
+): T | null {
+  if (!chosen) return null
+  return (
+    stations.find(({ id }) => id === chosen) ??
+    stations.find(({ isDefault }) => isDefault) ??
+    null
+  )
+}
+
 interface Item {
   id: string
   name: string
@@ -216,30 +232,20 @@ export function secondsLeft(closesAt: string | null, now: number) {
     : 0
 }
 
-/** A station's ticket as plain text, for a narrow thermal printer. */
-export function ticketText(
-  stationName: string,
-  order: Pick<StationOrder, "ticketNumber" | "items"> & {
-    notes: string | null
-    createdAt: string
-  } & OrderGuestFields
-) {
+const RULE = "--------------------------------"
+
+function printedTime(value: string) {
+  return new Date(value).toLocaleTimeString("en-GH", {
+    timeZone: "Africa/Accra",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+/** What the kitchen must not miss: allergies, diet and the order's note. */
+function careLines(order: { notes: string | null } & OrderGuestFields) {
   const guest = order.guestProfile
   return [
-    stationName.toUpperCase(),
-    [order.ticketNumber, order.orderPoint?.label].filter(Boolean).join("  "),
-    new Date(order.createdAt).toLocaleTimeString("en-GH", {
-      timeZone: "Africa/Accra",
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    "--------------------------------",
-    ...order.items.flatMap((item) => [
-      `${item.quantity} x ${item.name}`,
-      ...item.modifiers.map(({ name }) => `    + ${name}`),
-      ...(item.notes ? [`    ! ${item.notes}`] : []),
-    ]),
-    "--------------------------------",
     ...(guest?.allergies.length
       ? [`ALLERGIES: ${guest.allergies.map(codeLabel).join(", ")}`]
       : []),
@@ -248,5 +254,64 @@ export function ticketText(
       ? [`Diet: ${guest.dietaryPreferences.map(codeLabel).join(", ")}`]
       : []),
     ...(order.notes ? [`Note: ${order.notes}`] : []),
+  ]
+}
+
+const printedPlace = (order: { ticketNumber: string } & OrderGuestFields) =>
+  [order.ticketNumber, order.orderPoint?.label].filter(Boolean).join("  ")
+
+/** A station's ticket as plain text, for a narrow thermal printer. */
+export function ticketText(
+  stationName: string,
+  order: Pick<StationOrder, "ticketNumber" | "items"> & {
+    notes: string | null
+    createdAt: string
+  } & OrderGuestFields
+) {
+  return [
+    stationName.toUpperCase(),
+    printedPlace(order),
+    printedTime(order.createdAt),
+    RULE,
+    ...order.items.flatMap((item) => [
+      `${item.quantity} x ${item.name}`,
+      ...item.modifiers.map(({ name }) => `    + ${name}`),
+      ...(item.notes ? [`    ! ${item.notes}`] : []),
+    ]),
+    RULE,
+    ...careLines(order),
+  ].join("\n")
+}
+
+/** A batch as one printed ticket: totals to make, and who each is for. */
+export function batchTicketText(
+  stationName: string,
+  orders: Array<
+    Pick<StationOrder, "ticketNumber" | "items"> & {
+      notes: string | null
+      createdAt: string
+    } & OrderGuestFields
+  >
+) {
+  return [
+    stationName.toUpperCase(),
+    `${orders.length} orders together`,
+    ...orders.map(
+      (order) => `${printedPlace(order)}  ${printedTime(order.createdAt)}`
+    ),
+    RULE,
+    ...batchLines(orders).flatMap((line) => [
+      `${line.quantity} x ${line.name}`,
+      ...line.modifiers.map((name) => `    + ${name}`),
+      ...(line.notes ? [`    ! ${line.notes}`] : []),
+      ...line.for.map(
+        ({ order, quantity }) => `    ${quantity} for ${printedPlace(order)}`
+      ),
+    ]),
+    RULE,
+    ...orders.flatMap((order) => {
+      const care = careLines(order)
+      return care.length ? [`${printedPlace(order)}:`, ...care] : []
+    }),
   ].join("\n")
 }

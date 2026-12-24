@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { SpinnerGapIcon, StackIcon } from "@phosphor-icons/react"
+import { PrinterIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/components/language-provider"
@@ -33,6 +33,7 @@ export function BatchCard<T extends BatchOrder>({
   readOnly,
   pending,
   onAdvance,
+  onPrint,
 }: {
   batch: Batch<T>
   /** The table, or the order's own number when it has none. */
@@ -41,6 +42,7 @@ export function BatchCard<T extends BatchOrder>({
   readOnly: boolean
   pending: boolean
   onAdvance: (batch: Batch<T>) => void
+  onPrint: (batch: Batch<T>) => void
 }) {
   const { t } = useLanguage()
   const status = batch.orders[0].stationTicket?.status ?? "NEW"
@@ -114,9 +116,18 @@ export function BatchCard<T extends BatchOrder>({
         </ul>
       )}
       {!readOnly && (
-        <div className="border-t border-border/60 p-3">
+        <div className="flex gap-2 border-t border-border/60 p-3">
           <Button
-            className="w-full"
+            variant="outline"
+            size="icon"
+            aria-label={t("Print these orders together")}
+            title={t("Print these orders together")}
+            onClick={() => onPrint(batch)}
+          >
+            <PrinterIcon aria-hidden="true" />
+          </Button>
+          <Button
+            className="min-w-0 flex-1"
             disabled={!canAdvance || pending}
             onClick={() => onAdvance(batch)}
             {...uiAction("kitchen_order_advanced", { from_status: status })}
