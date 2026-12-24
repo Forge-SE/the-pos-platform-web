@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useQuery, useSubscription } from "@apollo/client/react"
 import { BellRingingIcon } from "@phosphor-icons/react"
@@ -18,7 +18,9 @@ import {
   paymentConfirmed,
   rings,
   stationFor,
+  ticketStatusAt,
 } from "@/features/orders/station-rules"
+import { useScreenStation } from "@/features/stations/station-screen"
 
 const STORAGE_KEY = "pos.station-alarm"
 
@@ -31,6 +33,10 @@ const ACTIVE_ORDERS = gql`
       status
       createdBy {
         id
+      }
+      stationTickets {
+        stationId
+        status
       }
     }
   }
@@ -46,6 +52,10 @@ const ORDER_CREATED = gql`
       createdBy {
         id
       }
+      stationTickets {
+        stationId
+        status
+      }
     }
   }
 `
@@ -59,6 +69,10 @@ const ORDER_CHANGED = gql`
       status
       createdBy {
         id
+      }
+      stationTickets {
+        stationId
+        status
       }
     }
   }
@@ -82,6 +96,7 @@ type Ticket = {
   id: string
   status: string
   createdBy?: { id: string } | null
+  stationTickets?: Array<{ stationId: string; status: string }>
 }
 type PaidTicket = {
   id: string
@@ -106,16 +121,31 @@ export function StationAlarm({
   )
   const [pending, setPending] = useState<string[]>([])
   const known = useRef<Map<string, string> | null>(null)
-  const { data } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
+  const screenStation = useScreenStation()
+  const own = station === "KITCHEN" ? screenStation : null
+  const { data: result } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
     skip: !station,
     // Subscriptions below push changes; this only repairs missed events.
     pollInterval: POLL_INTERVAL.FALLBACK,
   })
 
+  // A station's screen rings for its own tickets, not for every order.
+  const data = useMemo(
+    () =>
+      result && {
+        activeOrders: result.activeOrders.map((order) => ({
+          ...order,
+          status: ticketStatusAt(order, own),
+        })),
+      },
+    [result, own]
+  )
+
   const queued = useRef<Ticket[]>([])
 
-  function absorb(order: Ticket) {
+  function absorb(raw: Ticket) {
     if (!station) return
+    const order = { ...raw, status: ticketStatusAt(raw, own) }
     if (!known.current) {
       queued.current.push(order)
       return

@@ -1,3 +1,4 @@
+import { OrderParts } from "./order-parts"
 import { MotionList } from "@/components/motion/motion-list"
 import { MotionValue } from "@/components/motion/motion-value"
 import { useRef, useState } from "react"
@@ -331,6 +332,7 @@ export function TabSheet({
                       />
                     </span>
                   </div>
+                  <OrderParts order={order} className="mb-2 text-violet-800" />
                   <ul className="space-y-1 text-sm text-neutral-600">
                     {order.items.map((item, index) => (
                       <li key={index} className="flex justify-between gap-3">

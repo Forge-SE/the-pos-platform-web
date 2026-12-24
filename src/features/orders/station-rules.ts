@@ -34,3 +34,21 @@ export function paymentConfirmed(order: {
 }): boolean {
   return order.paymentStatus === "PAID" && order.payment?.method === "MOMO"
 }
+
+/**
+ * The order's status as one station sees it. An order made elsewhere has
+ * nothing to ring about; one from before there were stations counts as whole.
+ */
+export function ticketStatusAt(
+  order: {
+    status: string
+    stationTickets?: Array<{ stationId: string; status: string }>
+  },
+  stationId: string | null
+): string {
+  if (!stationId || !order.stationTickets?.length) return order.status
+  return (
+    order.stationTickets.find((ticket) => ticket.stationId === stationId)
+      ?.status ?? "ELSEWHERE"
+  )
+}

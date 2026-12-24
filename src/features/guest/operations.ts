@@ -84,6 +84,8 @@ export interface GuestOrder {
   paid: boolean
   createdAt: string
   items: GuestOrderItem[]
+  /** One for each station making part of it, such as Drinks. */
+  parts: { name: string; status: GuestOrder["status"] }[]
 }
 export interface GuestBill {
   orders: { order: GuestOrder; paid: number; remaining: number }[]
@@ -136,6 +138,7 @@ const ORDER_FIELDS = `
   id ticketNumber status channel subtotal taxAmount total
   declaredPaymentMethod declaredCashTendered changeDue paid createdAt
   items { name quantity unitPrice lineTotal notes modifiers { name priceDelta } }
+  parts { name status }
 `
 const REQUEST_FIELDS = `id kind status amountDue cashTendered changeDue createdAt`
 const PAYMENT_FIELDS = `id scope status amount currency reference authorizationUrl orderId paidAt`

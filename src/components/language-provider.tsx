@@ -806,6 +806,48 @@ const french: Record<string, string> = {
     "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
   "An assistant answers calls and takes orders.":
     "Un assistant répond aux appels et prend les commandes.",
+  Stations: "Postes",
+  Station: "Poste",
+  stations: "les postes",
+  "All stations": "Tous les postes",
+  "orders together": "commandes ensemble",
+  Gathering: "Regroupement",
+  "Start all": "Tout commencer",
+  "Mark all ready": "Tout marquer prêt",
+  "Updating…": "Mise à jour…",
+  Off: "Désactivé",
+  "30 seconds": "30 secondes",
+  "1 minute": "1 minute",
+  "2 minutes": "2 minutes",
+  "5 minutes": "5 minutes",
+  "Station saved": "Poste enregistré",
+  "Station removed": "Poste supprimé",
+  "Station name": "Nom du poste",
+  "What guests see (optional)": "Ce que voient les clients (facultatif)",
+  "Makes everything else": "Prépare tout le reste",
+  "Items with no station come here. One station always does this, so nothing is missed.":
+    "Les articles sans poste arrivent ici. Un poste le fait toujours, pour que rien ne soit oublié.",
+  "Categories made here": "Catégories préparées ici",
+  "Send particular items here, whatever their category":
+    "Envoyer ici certains articles, quelle que soit leur catégorie",
+  "Items made here": "Articles préparés ici",
+  "Search menu items": "Rechercher des articles du menu",
+  "Make several orders together": "Préparer plusieurs commandes ensemble",
+  "Orders that arrive within this time are gathered into one ticket, such as 6× Club for three tables.":
+    "Les commandes reçues pendant ce délai sont regroupées sur un seul ticket, par exemple 6× Club pour trois tables.",
+  "Remove station": "Supprimer le poste",
+  "Add station": "Ajouter un poste",
+  "Send drinks to the bar and food to the kitchen. Each station gets a screen with only its own items.":
+    "Envoyez les boissons au bar et les plats en cuisine. Chaque poste a un écran avec ses seuls articles.",
+  "Could not load stations.": "Impossible de charger les postes.",
+  "Everything goes to one kitchen screen.":
+    "Tout arrive sur un seul écran de cuisine.",
+  "Add your kitchen first, then the bar. The first station makes everything until you say otherwise.":
+    "Ajoutez d’abord la cuisine, puis le bar. Le premier poste prépare tout jusqu’à nouvel ordre.",
+  "Everything else": "Tout le reste",
+  "No categories chosen": "Aucune catégorie choisie",
+  Edit: "Modifier",
+  "Try again in a moment.": "Réessayez dans un instant.",
 }
 
 function readLanguage(): Language {

@@ -1,3 +1,4 @@
+import { OrderParts } from "./order-parts"
 import { MotionValue } from "@/components/motion/motion-value"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
@@ -343,14 +344,15 @@ export function GuestVenueScreen({
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-60 motion-reduce:hidden" />
               <span className="relative inline-flex size-2.5 rounded-full bg-violet-600" />
             </span>
-            <span className="flex-1 text-sm">
+            <div className="flex-1 text-sm">
               <span className="font-semibold text-violet-900">
                 Order #{order.ticketNumber}
               </span>
               <span className="block text-violet-700">
                 {ORDER_STATUS_LABEL[order.status]}
               </span>
-            </span>
+              <OrderParts order={order} className="mt-1 text-violet-700" />
+            </div>
             <button
               type="button"
               className="text-xs font-semibold text-violet-700"
