@@ -407,7 +407,41 @@ const french: Record<string, string> = {
   "Updates existing item": "Met à jour un article existant",
   "Price now:": "Prix actuel :",
   "Moves from:": "Déplacé depuis :",
-  "New category": "Nouvelle catégorie",
+  "Currently unavailable": "Actuellement indisponible",
+  "Go to the first problem": "Aller au premier problème",
+  "New category: it will appear for every restaurant on Ovaal.":
+    "Nouvelle catégorie : elle apparaîtra pour tous les restaurants sur Ovaal.",
+  "On this item now, and switched off when you save:":
+    "Actuellement sur cet article, et désactivé à l’enregistrement :",
+  "PDFs and photos are sent to Anthropic, an outside AI company, to be read. Spreadsheets are not.":
+    "Les PDF et les photos sont envoyés à Anthropic, une société d’IA externe, pour être lus. Pas les feuilles de calcul.",
+  "Enter the extra price of each choice in cedis, or 0 if it’s free.":
+    "Saisissez le supplément de chaque choix en cedis, ou 0 s’il est gratuit.",
+  "A choice group name is longer than 120 characters.":
+    "Le nom d’un groupe de choix dépasse 120 caractères.",
+  "A choice group name can’t start with =, +, - or @.":
+    "Le nom d’un groupe de choix ne peut pas commencer par =, +, - ou @.",
+  "A choice group can have up to 30 choices.":
+    "Un groupe peut contenir jusqu’à 30 choix.",
+  "A choice name is longer than 120 characters.":
+    "Le nom d’un choix dépasse 120 caractères.",
+  "A choice name can’t start with =, +, - or @.":
+    "Le nom d’un choix ne peut pas commencer par =, +, - ou @.",
+  "The category is longer than 120 characters.":
+    "La catégorie dépasse 120 caractères.",
+  "The category can’t start with =, +, - or @.":
+    "La catégorie ne peut pas commencer par =, +, - ou @.",
+  "The item name is longer than 160 characters.":
+    "Le nom de l’article dépasse 160 caractères.",
+  "The item name can’t start with =, +, - or @.":
+    "Le nom de l’article ne peut pas commencer par =, +, - ou @.",
+  "The description is longer than 1000 characters.":
+    "La description dépasse 1000 caractères.",
+  "The description can’t start with =, +, - or @.":
+    "La description ne peut pas commencer par =, +, - ou @.",
+  "The price is too high.": "Le prix est trop élevé.",
+  "An item can have up to 10 choice groups.":
+    "Un article peut avoir jusqu’à 10 groupes de choix.",
   Choices: "Choix",
   "Choice group": "Groupe de choix",
   "Choice group name": "Nom du groupe de choix",
@@ -435,7 +469,6 @@ const french: Record<string, string> = {
   "Name every choice.": "Nommez chaque choix.",
   "A choice group lists the same choice twice.":
     "Un groupe contient deux fois le même choix.",
-  "Check the choice prices.": "Vérifiez les prix des choix.",
   "Check how many choices customers can pick.":
     "Vérifiez combien de choix les clients peuvent faire.",
   "Build categories, items, modifier choices, and availability.":

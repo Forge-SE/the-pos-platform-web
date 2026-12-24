@@ -588,6 +588,7 @@ export function MenuManagement() {
         <ImportMenuDialog
           categories={categories}
           items={items}
+          groups={groups}
           onClose={() => setImportParam(null)}
           onImported={() => {
             setImportParam(null)

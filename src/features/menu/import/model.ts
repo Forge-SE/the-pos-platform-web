@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client"
 
 import { cedisToPesewas } from "@/features/menu/model"
-import type { MenuManagementData } from "@/features/menu/model"
+import type { MenuManagementData, ModifierGroup } from "@/features/menu/model"
 import { getValidAccessToken, refreshAccessToken } from "@/lib/auth-session"
 import { graphqlUrl } from "@/lib/graphql-url"
 
@@ -10,16 +10,6 @@ export const MENU_IMPORT_SETTINGS = gql`
     menuImportSettings {
       pdfAndPhoto
       maxItems
-    }
-  }
-`
-
-export const IMPORT_MENU_ITEMS = gql`
-  mutation ImportMenuItems($items: [MenuImportItemInput!]!) {
-    importMenuItems(items: $items) {
-      created
-      updated
-      unchanged
     }
   }
 `
@@ -46,7 +36,7 @@ export interface MenuProposal {
       name: string
       minSelections: number
       maxSelections: number
-      options: Array<{ name: string; priceDelta: number }>
+      options: Array<{ name: string; priceDelta: number | null }>
     }>
     problems: string[]
   }>
@@ -68,7 +58,16 @@ export interface DraftGroup {
   name: string
   min: string
   max: string
-  options: Array<{ key: string; name: string; price: string }>
+  options: DraftOption[]
+}
+
+export interface DraftOption {
+  key: string
+  name: string
+  /** Blank means no extra charge, unless `unread`. */
+  price: string
+  /** The file's price wasn't clear, so someone has to type one. */
+  unread?: boolean
 }
 
 const SHEET_TYPES = ".csv,.xlsx"
@@ -103,7 +102,8 @@ export function toDrafts(proposal: MenuProposal): DraftItem[] {
       options: group.options.map((option) => ({
         key: draftKey(),
         name: option.name,
-        price: option.priceDelta === 0 ? "" : cedis(option.priceDelta),
+        price: option.priceDelta ? cedis(option.priceDelta) : "",
+        unread: option.priceDelta === null,
       })),
     })),
   }))
@@ -111,7 +111,7 @@ export function toDrafts(proposal: MenuProposal): DraftItem[] {
 
 /** How the server compares names too: capitals and extra spaces don't count. */
 export function nameKey(value: string) {
-  return value.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase()
+  return cleaned(value).toLowerCase()
 }
 
 const placeKey = (category: string, name: string) =>
@@ -121,41 +121,186 @@ function repeated(names: string[]) {
   return new Set(names.map(nameKey)).size !== names.length
 }
 
-function groupProblem(group: DraftGroup) {
-  if (!group.name.trim()) return "Name every choice group."
-  if (group.options.length === 0)
-    return "Each choice group needs at least one choice."
-  if (group.options.some((option) => !option.name.trim()))
-    return "Name every choice."
-  if (repeated(group.options.map((option) => option.name)))
-    return "A choice group lists the same choice twice."
-  if (
-    group.options.some(
-      (option) =>
-        option.price.trim() && cedisToPesewas(option.price, true) === null
+/** The same limits the server checks when saving. */
+const LIMITS = {
+  category: 120,
+  item: 160,
+  description: 1000,
+  group: 120,
+  option: 120,
+  groups: 10,
+  options: 30,
+  pesewas: 10_000_000,
+}
+
+/** Text as the server will store it. */
+const cleaned = (value: string) =>
+  value
+    .normalize("NFC")
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+
+/** A spreadsheet would run such text as a formula if the menu is exported. */
+const looksLikeFormula = (value: string) => /^[=+\-@]/.test(cleaned(value))
+const tooLong = (value: string, max: number) => cleaned(value).length > max
+
+/** Pesewas, or null when it still has to be filled in or corrected. */
+export function optionPrice(option: DraftOption) {
+  if (!option.price.trim()) return option.unread ? null : 0
+  const amount = cedisToPesewas(option.price, true)
+  return amount === null || Math.abs(amount) > LIMITS.pesewas ? null : amount
+}
+
+function groupProblems(group: DraftGroup) {
+  const { options } = group
+  const min = Number(group.min.trim() || "x")
+  const max = Number(group.max.trim() || "x")
+  const problems: Array<[boolean, string]> = [
+    [!cleaned(group.name), "Name every choice group."],
+    [
+      tooLong(group.name, LIMITS.group),
+      "A choice group name is longer than 120 characters.",
+    ],
+    [
+      looksLikeFormula(group.name),
+      "A choice group name can’t start with =, +, - or @.",
+    ],
+    [options.length === 0, "Each choice group needs at least one choice."],
+    [
+      options.length > LIMITS.options,
+      "A choice group can have up to 30 choices.",
+    ],
+    [options.some(({ name }) => !cleaned(name)), "Name every choice."],
+    [
+      options.some(({ name }) => tooLong(name, LIMITS.option)),
+      "A choice name is longer than 120 characters.",
+    ],
+    [
+      options.some(({ name }) => looksLikeFormula(name)),
+      "A choice name can’t start with =, +, - or @.",
+    ],
+    [
+      repeated(options.map(({ name }) => name)),
+      "A choice group lists the same choice twice.",
+    ],
+    [
+      options.some((option) => optionPrice(option) === null),
+      "Enter the extra price of each choice in cedis, or 0 if it’s free.",
+    ],
+    [
+      !Number.isInteger(min) ||
+        !Number.isInteger(max) ||
+        min < 0 ||
+        max < 1 ||
+        max > LIMITS.options ||
+        min > max ||
+        min > options.length,
+      "Check how many choices customers can pick.",
+    ],
+  ]
+  return problems.filter(([wrong]) => wrong).map(([, problem]) => problem)
+}
+
+function itemProblems(draft: DraftItem) {
+  const price = cedisToPesewas(draft.price)
+  const problems: Array<[boolean, string]> = [
+    [!cleaned(draft.category), "Choose a category."],
+    [
+      tooLong(draft.category, LIMITS.category),
+      "The category is longer than 120 characters.",
+    ],
+    [
+      looksLikeFormula(draft.category),
+      "The category can’t start with =, +, - or @.",
+    ],
+    [!cleaned(draft.name), "Enter the item name."],
+    [
+      tooLong(draft.name, LIMITS.item),
+      "The item name is longer than 160 characters.",
+    ],
+    [
+      looksLikeFormula(draft.name),
+      "The item name can’t start with =, +, - or @.",
+    ],
+    [
+      tooLong(draft.description, LIMITS.description),
+      "The description is longer than 1000 characters.",
+    ],
+    [
+      looksLikeFormula(draft.description),
+      "The description can’t start with =, +, - or @.",
+    ],
+    [price === null, "Enter the price in cedis, such as 45.00."],
+    [(price ?? 0) > LIMITS.pesewas, "The price is too high."],
+    [
+      draft.groups.length > LIMITS.groups,
+      "An item can have up to 10 choice groups.",
+    ],
+    [
+      repeated(draft.groups.map((group) => group.name)),
+      "Two choice groups have the same name.",
+    ],
+  ]
+  return [
+    ...new Set([
+      ...problems.filter(([wrong]) => wrong).map(([, problem]) => problem),
+      ...draft.groups.flatMap(groupProblems),
+    ]),
+  ]
+}
+
+/**
+ * Choices on the item now that saving will switch off, as "Size: Medium".
+ * The file's list replaces a group of the same name; other groups are kept.
+ */
+function choicesSwitchedOff(draft: DraftItem, current: ModifierGroup[]) {
+  return draft.groups.flatMap((group) => {
+    const listed = new Map(
+      group.options.map((option) => [nameKey(option.name), optionPrice(option)])
     )
-  )
-    return "Check the choice prices."
-  const min = Number(group.min || "x")
-  const max = Number(group.max || "x")
-  if (
-    !Number.isInteger(min) ||
-    !Number.isInteger(max) ||
-    min < 0 ||
-    max < 1 ||
-    min > max ||
-    min > group.options.length
-  )
-    return "Check how many choices customers can pick."
-  return null
+    const sameName = current
+      .filter(({ name }) => nameKey(name) === nameKey(group.name))
+      .map((existing) => ({
+        ...existing,
+        options: existing.options.filter(({ active }) => active),
+      }))
+    const unchanged = sameName.some(
+      (existing) =>
+        existing.minSelections === Number(group.min) &&
+        existing.maxSelections === Number(group.max) &&
+        existing.options.length === listed.size &&
+        existing.options.every(
+          (option) => listed.get(nameKey(option.name)) === option.priceDelta
+        )
+    )
+    if (unchanged) return []
+    const gone = sameName
+      .flatMap(({ options }) => options)
+      .filter(({ name }) => !listed.has(nameKey(name)))
+      .map(({ name }) => name)
+    return gone.length > 0
+      ? [`${cleaned(group.name)}: ${[...new Set(gone)].join(", ")}`]
+      : []
+  })
+}
+
+interface MenuMatch {
+  price: number
+  category: string
+  /** Hidden or off sale now; importing doesn't change that. */
+  unavailable: boolean
+  groupIds: string[]
 }
 
 export interface Review {
   /** Must be fixed before saving. */
   errors: string[]
   /** The item on the menu this one will update, if any. */
-  match: { price: number; category: string } | null
+  match: MenuMatch | null
   newCategory: boolean
+  switchedOff: string[]
 }
 
 /**
@@ -165,14 +310,15 @@ export interface Review {
  */
 export function reviewDrafts(
   drafts: DraftItem[],
-  menu: Pick<MenuManagementData, "menuCategories" | "menuItems">
+  menu: MenuManagementData
 ): Review[] {
   const categories = new Map(
     menu.menuCategories.map((category) => [category.id, category.name])
   )
   const known = new Set([...categories.values()].map(nameKey))
-  const byPlace = new Map<string, Review["match"]>()
-  const byName = new Map<string, Array<Review["match"]>>()
+  const groups = new Map(menu.modifierGroups.map((group) => [group.id, group]))
+  const byPlace = new Map<string, MenuMatch>()
+  const byName = new Map<string, MenuMatch[]>()
   // Items on sale win over switched-off copies, as on the server.
   for (const item of [...menu.menuItems].sort(
     (a, b) => Number(b.active) - Number(a.active)
@@ -180,6 +326,8 @@ export function reviewDrafts(
     const match = {
       price: item.price,
       category: categories.get(item.categoryId) ?? "",
+      unavailable: !item.active || !item.available,
+      groupIds: item.modifierGroups.map(({ id }) => id),
     }
     const place = placeKey(match.category, item.name)
     if (!byPlace.has(place)) byPlace.set(place, match)
@@ -199,25 +347,20 @@ export function reviewDrafts(
   return drafts.map((draft) => {
     const name = nameKey(draft.name)
     const place = placeKey(draft.category, draft.name)
-    const errors: string[] = []
-    if (!draft.category.trim()) errors.push("Choose a category.")
-    if (!name) errors.push("Enter the item name.")
-    if (cedisToPesewas(draft.price) === null)
-      errors.push("Enter the price in cedis, such as 45.00.")
+    const errors = itemProblems(draft)
     if (name && (places.get(place) ?? 0) > 1)
       errors.push("This item is listed twice in the same category.")
-    if (repeated(draft.groups.map((group) => group.name)))
-      errors.push("Two choice groups have the same name.")
-    for (const group of draft.groups) {
-      const problem = groupProblem(group)
-      if (problem && !errors.includes(problem)) errors.push(problem)
-    }
     const sameName = byName.get(name) ?? []
+    const match =
+      byPlace.get(place) ??
+      (sameName.length === 1 && names.get(name) === 1 ? sameName[0] : null)
+    const current = (match?.groupIds ?? []).flatMap(
+      (id) => groups.get(id) ?? []
+    )
     return {
       errors,
-      match:
-        byPlace.get(place) ??
-        (sameName.length === 1 && names.get(name) === 1 ? sameName[0] : null),
+      match,
+      switchedOff: choicesSwitchedOff(draft, current),
       newCategory:
         Boolean(draft.category.trim()) && !known.has(nameKey(draft.category)),
     }
@@ -227,12 +370,16 @@ export function reviewDrafts(
 /** What the file reader noticed, minus anything the live checks already say. */
 export function readingNotes(draft: DraftItem) {
   const priced = cedisToPesewas(draft.price) !== null
+  const choicesPriced = draft.groups.every((group) =>
+    group.options.every((option) => optionPrice(option) !== null)
+  )
   return draft.problems.filter(
     (problem) =>
       problem !== "Choose a category." &&
       problem !== "Enter the item name." &&
       problem !== "Enter the price." &&
-      !(priced && problem.startsWith("Check the price:"))
+      !(priced && problem.startsWith("Check the price:")) &&
+      !(choicesPriced && problem.startsWith("Check the choice “"))
   )
 }
 
@@ -249,9 +396,7 @@ export function toImportItems(drafts: DraftItem[]) {
       maxSelections: Number(group.max),
       options: group.options.map((option) => ({
         name: option.name.trim(),
-        priceDelta: option.price.trim()
-          ? (cedisToPesewas(option.price, true) ?? 0)
-          : 0,
+        priceDelta: optionPrice(option) ?? 0,
       })),
     })),
   }))
@@ -284,10 +429,60 @@ async function shrinkPhoto(file: File): Promise<Blob> {
   }
 }
 
-export function importEndpoint() {
+export function importEndpoint(step: "read" | "save") {
   const url = new URL(graphqlUrl, window.location.origin)
-  url.pathname = url.pathname.replace(/\/graphql\/?$/, "") + "/menu-import/read"
+  url.pathname = `${url.pathname.replace(/\/graphql\/?$/, "")}/menu-import/${step}`
   return url.toString()
+}
+
+async function post<T>(
+  step: "read" | "save",
+  type: string,
+  body: Blob | string,
+  fallback: string,
+  signal?: AbortSignal
+): Promise<T> {
+  const send = async (token: string | null) => {
+    try {
+      return await fetch(importEndpoint(step), {
+        method: "POST",
+        headers: {
+          "Content-Type": type,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body,
+        signal,
+      })
+    } catch (error) {
+      if (signal?.aborted) throw error
+      throw new Error(
+        "Could not reach the server. Check your connection and try again."
+      )
+    }
+  }
+  let response = await send(await getValidAccessToken())
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed) response = await send(refreshed)
+  }
+  const answer = (await response.json().catch(() => null)) as
+    (T & { error?: { message?: string } }) | null
+  if (!response.ok || !answer)
+    throw new Error(answer?.error?.message ?? fallback)
+  return answer
+}
+
+/**
+ * Saves every reviewed item or none. Not a GraphQL mutation: a long menu is
+ * larger than GraphQL accepts. Sending it twice doesn't add items twice.
+ */
+export function saveMenuItems(drafts: DraftItem[]) {
+  return post<ImportResult>(
+    "save",
+    "application/json",
+    JSON.stringify({ items: toImportItems(drafts) }),
+    "The menu could not be saved. Try again."
+  )
 }
 
 /** Sends the file to be read. Nothing is saved until the review is confirmed. */
@@ -301,34 +496,11 @@ export async function readMenuFile(
   if (file.type.startsWith("image/") && body.size > MAX_PHOTO_BYTES)
     throw new Error("Use a photo of 5 MB or less.")
 
-  const send = async (token: string | null) => {
-    try {
-      return await fetch(importEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/octet-stream",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body,
-        signal,
-      })
-    } catch (error) {
-      if (signal.aborted) throw error
-      throw new Error(
-        "Could not reach the server. Check your connection and try again."
-      )
-    }
-  }
-  let response = await send(await getValidAccessToken())
-  if (response.status === 401) {
-    const refreshed = await refreshAccessToken()
-    if (refreshed) response = await send(refreshed)
-  }
-  const answer = (await response.json().catch(() => null)) as
-    (MenuProposal & { error?: { message?: string } }) | null
-  if (!response.ok || !answer)
-    throw new Error(
-      answer?.error?.message ?? "The menu couldn’t be read. Try again."
-    )
-  return answer
+  return post<MenuProposal>(
+    "read",
+    "application/octet-stream",
+    body,
+    "The menu couldn’t be read. Try again.",
+    signal
+  )
 }

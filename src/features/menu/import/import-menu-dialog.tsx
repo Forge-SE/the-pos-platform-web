@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useMutation, useQuery } from "@apollo/client/react"
+import { useQuery } from "@apollo/client/react"
 import {
   DownloadSimpleIcon,
   SpinnerGapIcon,
@@ -12,47 +12,52 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toaster"
 import { CATEGORY_LIST_ID, DraftCard } from "@/features/menu/import/draft-card"
 import {
-  IMPORT_MENU_ITEMS,
   MENU_IMPORT_SETTINGS,
   acceptedFiles,
   readMenuFile,
   reviewDrafts,
+  saveMenuItems,
   toDrafts,
-  toImportItems,
 } from "@/features/menu/import/model"
 import type {
   DraftItem,
-  ImportResult,
   MenuImportSettingsData,
 } from "@/features/menu/import/model"
+import { useLeaveGuard } from "@/features/menu/import/use-leave-guard"
 import { mutationMessage } from "@/features/menu/model"
-import type { MenuCategory, MenuItem } from "@/features/menu/model"
+import type {
+  MenuCategory,
+  MenuItem,
+  ModifierGroup,
+} from "@/features/menu/model"
 import { MenuDialog } from "@/features/menu/modals/menu-dialog"
 
 /** Render only while open, so each import starts fresh. */
 export function ImportMenuDialog({
   categories,
   items,
+  groups,
   onClose,
   onImported,
 }: {
   categories: MenuCategory[]
   items: MenuItem[]
+  groups: ModifierGroup[]
   onClose: () => void
   onImported: () => void
 }) {
   const { t } = useLanguage()
   const settings = useQuery<MenuImportSettingsData>(MENU_IMPORT_SETTINGS)
   const pdfAndPhoto = settings.data?.menuImportSettings.pdfAndPhoto ?? false
-  const [importItems, saving] = useMutation<{ importMenuItems: ImportResult }>(
-    IMPORT_MENU_ITEMS
-  )
+  const [saving, setSaving] = useState(false)
   const [drafts, setDrafts] = useState<DraftItem[] | null>(null)
   const [notes, setNotes] = useState<string[]>([])
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [onlyErrors, setOnlyErrors] = useState(false)
-  const [confirmClose, setConfirmClose] = useState(false)
+  /** What the reviewer asked for that would throw the review away. */
+  const [leaving, setLeaving] = useState<"close" | "another-file" | null>(null)
+  const [jump, setJump] = useState({ key: "", count: 0 })
   const fileInput = useRef<HTMLInputElement>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
@@ -62,8 +67,9 @@ export function ImportMenuDialog({
       reviewDrafts(drafts ?? [], {
         menuCategories: categories,
         menuItems: items,
+        modifierGroups: groups,
       }),
-    [drafts, categories, items]
+    [drafts, categories, items, groups]
   )
   const wrong = reviews.filter((review) => review.errors.length > 0).length
   const updates = reviews.filter((review) => review.match).length
@@ -82,6 +88,16 @@ export function ImportMenuDialog({
       (current) => current?.filter((draft) => draft.key !== key) ?? null
     )
   }, [])
+
+  const hasDrafts = Boolean(drafts?.length)
+  const release = useLeaveGuard(hasDrafts, () => {
+    if (!saving) setLeaving("close")
+  })
+
+  function jumpTo(index: number) {
+    const key = drafts?.[index]?.key
+    if (key) setJump(({ count }) => ({ key, count: count + 1 }))
+  }
 
   async function read(file: File) {
     const controller = new AbortController()
@@ -106,40 +122,56 @@ export function ImportMenuDialog({
   async function save() {
     if (!drafts || drafts.length === 0 || wrong > 0) return
     setError(null)
+    setSaving(true)
     try {
-      const { data } = await importItems({
-        variables: { items: toImportItems(drafts) },
-      })
-      const result = data?.importMenuItems
-      if (!result) throw new Error("The menu could not be saved. Try again.")
+      const result = await saveMenuItems(drafts)
       toast({
         title: t("Menu imported"),
         description: `${t("Added:")} ${result.created} · ${t("Updated:")} ${result.updated} · ${t("Unchanged:")} ${result.unchanged}`,
         status: "success",
       })
-      onImported()
+      release(onImported)
     } catch (saveError) {
-      setError(
-        mutationMessage(saveError, "The menu could not be saved. Try again.")
+      const message = mutationMessage(
+        saveError,
+        "The menu could not be saved. Try again."
       )
+      setError(message)
+      setSaving(false)
+      const item = /^Item (\d+):/.exec(message)
+      if (item) {
+        setOnlyErrors(false)
+        jumpTo(Number(item[1]) - 1)
+      }
     }
   }
 
-  function requestClose() {
-    if (saving.loading) return
-    if (drafts?.length && !confirmClose) setConfirmClose(true)
-    else onClose()
+  function startAgain() {
+    setDrafts(null)
+    setNotes([])
+    setError(null)
+    setOnlyErrors(false)
+    setLeaving(null)
   }
 
-  const footer = confirmClose ? (
+  function requestClose() {
+    if (saving) return
+    if (hasDrafts) setLeaving("close")
+    else release(onClose)
+  }
+
+  const footer = leaving ? (
     <div className="flex flex-wrap items-center justify-end gap-2" role="alert">
       <p className="mr-auto text-sm">
         {t("Leave without saving? Your changes will be lost.")}
       </p>
-      <Button variant="outline" onClick={() => setConfirmClose(false)}>
+      <Button variant="outline" onClick={() => setLeaving(null)}>
         {t("Keep reviewing")}
       </Button>
-      <Button variant="destructive" onClick={onClose}>
+      <Button
+        variant="destructive"
+        onClick={() => release(leaving === "close" ? onClose : startAgain)}
+      >
         {t("Discard import")}
       </Button>
     </div>
@@ -154,23 +186,30 @@ export function ImportMenuDialog({
           </span>
         )}
       </p>
+      {wrong > 0 && (
+        <Button
+          variant="outline"
+          onClick={() =>
+            jumpTo(reviews.findIndex((review) => review.errors.length > 0))
+          }
+        >
+          {t("Go to the first problem")}
+        </Button>
+      )}
       <Button
         variant="outline"
-        disabled={saving.loading}
-        onClick={() => {
-          setDrafts(null)
-          setNotes([])
-          setError(null)
-          setOnlyErrors(false)
-        }}
+        disabled={saving}
+        onClick={() =>
+          hasDrafts ? setLeaving("another-file") : release(startAgain)
+        }
       >
         {t("Choose another file")}
       </Button>
       <Button
-        disabled={saving.loading || wrong > 0 || drafts.length === 0}
+        disabled={saving || wrong > 0 || drafts.length === 0}
         onClick={() => void save()}
       >
-        {saving.loading ? t("Saving…") : t("Save to menu")}
+        {saving ? t("Saving…") : t("Save to menu")}
       </Button>
     </div>
   ) : undefined
@@ -238,10 +277,14 @@ export function ImportMenuDialog({
               return (
                 <DraftCard
                   key={draft.key}
+                  number={index + 1}
+                  jump={jump.key === draft.key ? jump.count : 0}
                   draft={draft}
                   errors={review.errors.join("\n")}
                   matchPrice={review.match?.price ?? null}
                   matchCategory={review.match?.category ?? null}
+                  unavailable={review.match?.unavailable ?? false}
+                  switchedOff={review.switchedOff.join("\n")}
                   newCategory={review.newCategory}
                   onChange={change}
                   onRemove={remove}
@@ -275,6 +318,13 @@ export function ImportMenuDialog({
                 <Button onClick={() => fileInput.current?.click()}>
                   {t("Choose a file")}
                 </Button>
+                {pdfAndPhoto && (
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      "PDFs and photos are sent to Anthropic, an outside AI company, to be read. Spreadsheets are not."
+                    )}
+                  </p>
+                )}
               </>
             )}
             <input

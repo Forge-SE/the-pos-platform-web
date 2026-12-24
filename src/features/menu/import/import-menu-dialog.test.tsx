@@ -10,13 +10,13 @@ import {
 } from "@testing-library/react"
 
 import { ImportMenuDialog } from "./import-menu-dialog"
+import { reviewDrafts, toDrafts } from "./model"
 import type { MenuProposal } from "./model"
 
 interface Runtime {
   pdfAndPhoto: boolean
 }
 const runtime = vi.hoisted((): Runtime => ({ pdfAndPhoto: false }))
-const save = vi.hoisted(() => vi.fn())
 const auth = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock("@apollo/client/react", () => ({
   useQuery: () => ({
@@ -24,7 +24,6 @@ vi.mock("@apollo/client/react", () => ({
       menuImportSettings: { pdfAndPhoto: runtime.pdfAndPhoto, maxItems: 500 },
     },
   }),
-  useMutation: () => [save, { loading: false }],
 }))
 vi.mock("@/lib/auth-session", () => ({
   getValidAccessToken: () => Promise.resolve("token"),
@@ -74,11 +73,25 @@ const items = [
     active: true,
     available: true,
     imageUrl: null,
-    modifierGroups: [],
+    modifierGroups: [{ id: "size", name: "size" }],
+  },
+]
+const groups = [
+  {
+    id: "size",
+    name: "size",
+    minSelections: 1,
+    maxSelections: 1,
+    options: [
+      { id: "s", name: "Small", priceDelta: 0, active: true },
+      { id: "m", name: "Medium", priceDelta: 500, active: true },
+      { id: "o", name: "Old", priceDelta: 0, active: false },
+    ],
   },
 ]
 const request = vi.fn<typeof fetch>()
 const onClose = vi.fn()
+const scrolled = vi.fn()
 const onImported = vi.fn()
 
 function open() {
@@ -86,6 +99,7 @@ function open() {
     <ImportMenuDialog
       categories={[{ id: "mains", name: "Mains", sortOrder: 0 }]}
       items={items}
+      groups={groups}
       onClose={onClose}
       onImported={onImported}
     />
@@ -101,9 +115,12 @@ const button = (name: string) =>
 
 beforeEach(() => {
   runtime.pdfAndPhoto = false
-  for (const mock of [save, request, onClose, onImported, auth.refresh])
+  for (const mock of [request, onClose, onImported, auth.refresh])
     mock.mockReset()
   request.mockImplementation(() => Promise.resolve(Response.json(proposal)))
+  Element.prototype.scrollIntoView = scrolled
+  scrolled.mockReset()
+  window.history.replaceState(null, "", "/menu?import=1")
   vi.stubGlobal("fetch", request)
 })
 afterEach(() => {
@@ -118,6 +135,7 @@ describe("importing a menu", () => {
       ".csv,.xlsx"
     )
     expect(screen.getByText(/isn’t set up yet/)).toBeTruthy()
+    expect(screen.queryByText(/sent to Anthropic/)).toBeNull()
     cleanup()
     runtime.pdfAndPhoto = true
     open()
@@ -125,20 +143,18 @@ describe("importing a menu", () => {
       ".pdf"
     )
     expect(screen.queryByText(/isn’t set up yet/)).toBeNull()
+    expect(screen.getByText(/sent to Anthropic/)).toBeTruthy()
   })
 
   it("saves nothing until every item is fixed and confirmed", async () => {
-    save.mockResolvedValue({
-      data: { importMenuItems: { created: 1, updated: 1, unchanged: 0 } },
-    })
     open()
     choose()
     const jollof = await screen.findByRole("listitem", { name: /jollof/ })
     expect(within(jollof).getByText("Updates existing item")).toBeTruthy()
     expect(within(jollof).getByText(/GHS\s40\.00/)).toBeTruthy()
-    const waakye = screen.getByRole("listitem", { name: "Waakye" })
+    const waakye = screen.getByRole("listitem", { name: "2. Waakye" })
     expect(within(waakye).getByText("New item")).toBeTruthy()
-    expect(within(waakye).getByText("New category")).toBeTruthy()
+    expect(within(waakye).getByText(/every restaurant on Ovaal/)).toBeTruthy()
     expect(button("Save to menu").disabled).toBe(true)
 
     fireEvent.change(within(waakye).getByLabelText("Price in cedis"), {
@@ -149,45 +165,47 @@ describe("importing a menu", () => {
       within(jollof).getByLabelText("Extra price in cedis Large"),
       { target: { value: "12" } }
     )
-    expect(save).not.toHaveBeenCalled()
+    expect(request).toHaveBeenCalledOnce()
+    request.mockResolvedValue(
+      Response.json({ created: 1, updated: 1, unchanged: 0 })
+    )
     fireEvent.click(button("Save to menu"))
     await waitFor(() => expect(onImported).toHaveBeenCalledOnce())
-    expect(save).toHaveBeenCalledWith({
-      variables: {
-        items: [
-          {
-            category: "Mains",
-            name: "jollof  rice",
-            description: null,
-            price: 4550,
-            modifierGroups: [
-              {
-                name: "Size",
-                minSelections: 1,
-                maxSelections: 1,
-                options: [
-                  { name: "Small", priceDelta: 0 },
-                  { name: "Large", priceDelta: 1200 },
-                ],
-              },
-            ],
-          },
-          {
-            category: "Specials",
-            name: "Waakye",
-            description: "With shito",
-            price: 3005,
-            modifierGroups: [],
-          },
-        ],
-      },
+    expect(String(request.mock.calls[1][0])).toMatch(/\/menu-import\/save$/)
+    expect(JSON.parse(request.mock.calls[1][1]?.body as string)).toEqual({
+      items: [
+        {
+          category: "Mains",
+          name: "jollof  rice",
+          description: null,
+          price: 4550,
+          modifierGroups: [
+            {
+              name: "Size",
+              minSelections: 1,
+              maxSelections: 1,
+              options: [
+                { name: "Small", priceDelta: 0 },
+                { name: "Large", priceDelta: 1200 },
+              ],
+            },
+          ],
+        },
+        {
+          category: "Specials",
+          name: "Waakye",
+          description: "With shito",
+          price: 3005,
+          modifierGroups: [],
+        },
+      ],
     })
   })
 
   it("flags the same item listed twice, and leaves out what is removed", async () => {
     open()
     choose()
-    const waakye = await screen.findByRole("listitem", { name: "Waakye" })
+    const waakye = await screen.findByRole("listitem", { name: "2. Waakye" })
     fireEvent.change(within(waakye).getByLabelText("Item name"), {
       target: { value: "Jollof Rice" },
     })
@@ -213,23 +231,168 @@ describe("importing a menu", () => {
       "That file is empty."
     )
     choose()
-    await screen.findByRole("listitem", { name: "Waakye" })
+    await screen.findByRole("listitem", { name: "2. Waakye" })
     fireEvent.click(button("Leave out Waakye"))
-    save.mockRejectedValue(new Error("Item 1: too long"))
+    request.mockResolvedValueOnce(
+      Response.json({ error: { message: "Item 1: too long" } }, { status: 400 })
+    )
     fireEvent.click(button("Save to menu"))
     expect((await screen.findByRole("alert")).textContent).toContain("Item 1")
-    expect(screen.getByRole("listitem", { name: /jollof/ })).toBeTruthy()
+    expect(document.activeElement).toBe(
+      screen.getByRole("listitem", { name: /jollof/ })
+    )
     expect(onImported).not.toHaveBeenCalled()
   })
 
   it("asks before throwing a review away", async () => {
     open()
     choose()
-    await screen.findByRole("listitem", { name: "Waakye" })
+    await screen.findByRole("listitem", { name: "2. Waakye" })
     fireEvent.click(button("Close dialog"))
     expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(button("Keep reviewing"))
+
+    fireEvent.click(button("Choose another file"))
+    expect(screen.getByRole("listitem", { name: "2. Waakye" })).toBeTruthy()
     fireEvent.click(button("Discard import"))
-    expect(onClose).toHaveBeenCalledOnce()
+    await screen.findByLabelText("Menu file")
+
+    choose()
+    await screen.findByRole("listitem", { name: "2. Waakye" })
+    fireEvent.click(button("Close dialog"))
+    fireEvent.click(button("Discard import"))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+  })
+
+  it("asks before Back or a refresh loses the review", async () => {
+    window.history.pushState(null, "", "/menu?import=1")
+    const refresh = () =>
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+    open()
+    expect(refresh()).toBe(true)
+    choose()
+    await screen.findByRole("listitem", { name: "2. Waakye" })
+    expect(refresh()).toBe(false)
+    for (let press = 0; press < 2; press += 1) {
+      window.history.back()
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Keep reviewing" })
+      )
+      expect(window.location.search).toBe("?import=1")
+      expect(screen.getByRole("listitem", { name: "2. Waakye" })).toBeTruthy()
+    }
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it("shows choice prices, and blocks saving until unclear ones are typed", async () => {
+    const [jollof] = proposal.items
+    request.mockResolvedValueOnce(
+      Response.json({
+        ...proposal,
+        items: [
+          {
+            ...jollof,
+            problems: ["Check the choice “Large 40”: it ends in a number."],
+            modifierGroups: [
+              {
+                ...jollof.modifierGroups[0],
+                options: [
+                  { name: "Small", priceDelta: 0 },
+                  { name: "Large 40", priceDelta: null },
+                ],
+              },
+            ],
+          },
+        ],
+      })
+    )
+    open()
+    choose()
+    const card = await screen.findByRole("listitem", { name: /jollof/ })
+    expect(
+      within(card).getByText(/Small \+GHS\s0\.00, Large 40 \(\?\)/)
+    ).toBeTruthy()
+    expect(button("Save to menu").disabled).toBe(true)
+    fireEvent.click(button("Go to the first problem"))
+    expect(document.activeElement).toBe(card)
+    expect(scrolled).toHaveBeenCalledOnce()
+    fireEvent.click(within(card).getByRole("button", { name: "Choices (1)" }))
+    fireEvent.change(
+      within(card).getByLabelText("Extra price in cedis Large 40"),
+      { target: { value: "0" } }
+    )
+    expect(within(card).queryByText(/ends in a number/)).toBeNull()
+    expect(button("Save to menu").disabled).toBe(false)
+  })
+
+  it("lists existing choices that saving will switch off", async () => {
+    open()
+    choose()
+    const jollof = await screen.findByRole("listitem", { name: /jollof/ })
+    expect(within(jollof).getByText("Size: Medium")).toBeTruthy()
+    expect(within(jollof).queryByText("Currently unavailable")).toBeNull()
+  })
+
+  it("applies the server's limits, and says when a match is off sale", () => {
+    const review = (change: object, menuItems = items) =>
+      reviewDrafts([{ ...toDrafts(proposal)[0], ...change }], {
+        menuCategories: [],
+        menuItems,
+        modifierGroups: groups,
+      })[0]
+    const group = toDrafts(proposal)[0].groups[0]
+    const [option] = group.options
+    const withGroup = (change: object) => ({
+      groups: [{ ...group, ...change }],
+    })
+    expect(review({}).errors).toEqual([])
+    for (const [change, message] of [
+      [{ category: "c".repeat(121) }, "category is longer"],
+      [{ category: "=Mains" }, "category can’t start"],
+      [{ name: "n".repeat(161) }, "item name is longer"],
+      [{ name: "@SUM" }, "item name can’t start"],
+      [{ description: "d".repeat(1001) }, "description is longer"],
+      [{ description: "- spicy" }, "description can’t start"],
+      [{ price: "100000.01" }, "price is too high"],
+      [
+        {
+          groups: Array.from({ length: 11 }, (_, n) => ({
+            ...group,
+            name: `G${n}`,
+          })),
+        },
+        "up to 10",
+      ],
+      [withGroup({ name: "g".repeat(121) }), "group name is longer"],
+      [withGroup({ name: "+Extras" }), "group name can’t start"],
+      [withGroup({ max: "31" }), "how many choices"],
+      [
+        withGroup({
+          options: Array.from({ length: 31 }, (_, n) => ({
+            ...option,
+            name: `O${n}`,
+          })),
+        }),
+        "up to 30",
+      ],
+      [
+        withGroup({ options: [{ ...option, name: "o".repeat(121) }] }),
+        "choice name is longer",
+      ],
+      [
+        withGroup({ options: [{ ...option, name: "-Egg" }] }),
+        "choice name can’t start",
+      ],
+      [
+        withGroup({ options: [{ ...option, price: "-100000.01" }] }),
+        "extra price",
+      ],
+    ] as const)
+      expect(review(change).errors.join(), message).toContain(message)
+    expect(review({}).match?.unavailable).toBe(false)
+    expect(
+      review({}, [{ ...items[0], available: false }]).match?.unavailable
+    ).toBe(true)
   })
 
   it("signs in again once when the session has expired", async () => {
@@ -237,7 +400,7 @@ describe("importing a menu", () => {
     auth.refresh.mockResolvedValue("fresh")
     open()
     choose()
-    await screen.findByRole("listitem", { name: "Waakye" })
+    await screen.findByRole("listitem", { name: "2. Waakye" })
     expect(request.mock.calls[1][1]?.headers).toMatchObject({
       Authorization: "Bearer fresh",
     })

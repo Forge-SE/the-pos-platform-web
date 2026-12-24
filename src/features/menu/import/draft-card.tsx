@@ -1,4 +1,4 @@
-import { memo, useState } from "react"
+import { memo, useEffect, useRef, useState } from "react"
 import {
   PlusIcon,
   TrashIcon,
@@ -10,7 +10,11 @@ import { useLanguage } from "@/components/language-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { draftKey, readingNotes } from "@/features/menu/import/model"
+import {
+  draftKey,
+  optionPrice,
+  readingNotes,
+} from "@/features/menu/import/model"
 import type { DraftGroup, DraftItem } from "@/features/menu/import/model"
 import { cedisToPesewas, formatMoney } from "@/features/menu/model"
 
@@ -92,7 +96,8 @@ function GroupEditor({
               className="w-28"
               inputMode="decimal"
               aria-label={`${t("Extra price in cedis")} ${option.name}`}
-              placeholder="+0.00"
+              placeholder={option.unread ? "?" : "+0.00"}
+              aria-invalid={optionPrice(option) === null}
               value={option.price}
               onChange={(event) =>
                 setOption(option.key, { price: event.target.value })
@@ -137,28 +142,57 @@ function GroupEditor({
   )
 }
 
+/** "Small +GHS 0.00, Large +GHS 10.00", so prices show without opening. */
+function choiceSummary(group: DraftGroup) {
+  return group.options
+    .map((option) => {
+      const price = optionPrice(option)
+      if (price === null) return `${option.name} (?)`
+      return `${option.name} ${price < 0 ? "−" : "+"}${formatMoney(Math.abs(price))}`
+    })
+    .join(", ")
+}
+
 /** One item in the review. Memoised: a long menu has hundreds of these. */
 export const DraftCard = memo(function DraftCard({
+  number,
+  jump,
   draft,
   errors,
   matchPrice,
   matchCategory,
+  unavailable,
+  switchedOff,
   newCategory,
   onChange,
   onRemove,
 }: {
+  /** Its place in the list, which is also how the server names it. */
+  number: number
+  /** Goes up each time the reviewer is sent to this card; 0 until then. */
+  jump: number
   draft: DraftItem
   /** Joined with newlines, so an unchanged list doesn't redraw the card. */
   errors: string
   /** The price on the menu now; null when the item is new. */
   matchPrice: number | null
   matchCategory: string | null
+  /** The matching item is hidden or off sale now. */
+  unavailable: boolean
+  /** Existing choices saving will switch off, one group per line. */
+  switchedOff: string
   newCategory: boolean
   onChange: (key: string, change: Partial<DraftItem>) => void
   onRemove: (key: string) => void
 }) {
   const { t } = useLanguage()
   const [choicesOpen, setChoicesOpen] = useState(false)
+  const card = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (jump === 0) return
+    card.current?.scrollIntoView({ block: "center" })
+    card.current?.focus({ preventScroll: true })
+  }, [jump])
   const label = draft.name || t("Unnamed item")
   const set = (change: Partial<DraftItem>) => onChange(draft.key, change)
   const notes = readingNotes(draft)
@@ -168,10 +202,18 @@ export const DraftCard = memo(function DraftCard({
 
   return (
     <li
-      aria-label={label}
+      ref={card}
+      tabIndex={-1}
+      aria-label={`${number}. ${label}`}
       className={`rounded-xl border bg-card p-3 ${errors ? "border-destructive/50" : "border-border/70"}`}
     >
-      <div className="grid gap-2 sm:grid-cols-[1fr_11rem_7rem_auto]">
+      <div className="grid items-center gap-2 sm:grid-cols-[1.75rem_1fr_11rem_7rem_auto]">
+        <span
+          className="text-xs text-muted-foreground tabular-nums"
+          aria-hidden
+        >
+          {number}.
+        </span>
         <Input
           aria-label={t("Item name")}
           placeholder={t("Item name")}
@@ -216,6 +258,9 @@ export const DraftCard = memo(function DraftCard({
         <Badge variant="outline">
           {matchPrice === null ? t("New item") : t("Updates existing item")}
         </Badge>
+        {unavailable && (
+          <Badge variant="outline">{t("Currently unavailable")}</Badge>
+        )}
         {matchPrice !== null && matchPrice !== cedisToPesewas(draft.price) && (
           <span>
             {t("Price now:")} {formatMoney(matchPrice)}
@@ -226,7 +271,6 @@ export const DraftCard = memo(function DraftCard({
             {t("Moves from:")} {matchCategory}
           </span>
         )}
-        {newCategory && <span>{t("New category")}</span>}
         <Button
           variant="ghost"
           size="sm"
@@ -237,6 +281,29 @@ export const DraftCard = memo(function DraftCard({
           {t("Choices")} ({draft.groups.length})
         </Button>
       </div>
+      {newCategory && (
+        <p className="mt-1 text-xs">
+          {t("New category: it will appear for every restaurant on Ovaal.")}
+        </p>
+      )}
+      {!choicesOpen &&
+        draft.groups.map((group) => (
+          <p key={group.key} className="mt-1 text-xs text-muted-foreground">
+            {group.name}: {choiceSummary(group)}
+          </p>
+        ))}
+      {switchedOff && (
+        <div className="mt-2 text-xs">
+          <p className="font-medium">
+            {t("On this item now, and switched off when you save:")}
+          </p>
+          <ul>
+            {switchedOff.split("\n").map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {choicesOpen && (
         <div className="mt-2 space-y-2">
           {matchPrice !== null && draft.groups.length === 0 && (
