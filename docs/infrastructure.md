@@ -68,11 +68,13 @@ initial administrator. Invitations additionally require `RESEND_API_KEY` and
 settings; never commit credentials or password hashes.
 
 Attach `app.ovaal.xyz` to the correct Vercel project under **Settings > Domains**.
-The current Git deployment configuration disables Vercel deployments for `main`,
-and the existing production Actions workflow targets Railway. Therefore, merging
-this routing fix alone does not trigger a Vercel production deployment: deploy
-the updated revision to the project serving `app.ovaal.xyz`, or explicitly update
-the production deployment strategy first.
+`vercel.json` turns off Vercel's automatic Git deployments for `main`, and the
+GitHub workflow for `main` (`validate-prod.yml`) only runs checks. A production
+release therefore has to be started in Vercel, on the project serving
+`app.ovaal.xyz`. Release the API first when the web app needs new API features.
+
+**To undo a bad release:** in Vercel, open that project's deployments and use
+**Instant Rollback** to go back to the last good one.
 
 ## Production container
 
