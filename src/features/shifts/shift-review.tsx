@@ -120,6 +120,7 @@ const methodLabels: Record<string, string> = {
   CASH: "Cash",
   MOMO: "MoMo",
   TRANSFER: "Transfer",
+  PLATFORM: "Delivery app",
 }
 
 function bounds(range: DateRange | undefined) {

@@ -15,15 +15,22 @@ export function stationFor(
 
 /**
  * Whether an order in this state rings. Someone who sells and cooks is not
- * told about the order they just took, or that their own cooking is ready.
+ * told about the order they just took, or that their own cooking is ready. An
+ * auto-accepted delivery order is saved under whoever opened the shift, who
+ * hasn't seen it, so it always rings.
  */
 export function rings(
   station: Station,
-  order: { status: string; createdBy?: { id: string } | null },
+  order: {
+    status: string
+    channel?: string
+    createdBy?: { id: string } | null
+  },
   me: string | undefined
 ): boolean {
   if (station === "CASHIER") return order.status === "READY"
   if (order.status !== "NEW") return false
+  if (order.channel?.startsWith("delivery:")) return true
   return station === "KITCHEN" || !me || order.createdBy?.id !== me
 }
 

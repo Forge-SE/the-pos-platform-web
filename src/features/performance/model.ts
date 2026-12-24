@@ -50,6 +50,13 @@ export const PERFORMANCE_QUERY = gql`
         count
         amount
       }
+      channels {
+        channel
+        orderCount
+        netRevenue
+        platformCommission
+        commissionUnknown
+      }
       staff {
         id
         name
@@ -167,6 +174,14 @@ export interface OperationsSummary {
     orderCount: number
   }>
   diningTypes: Array<{ label: string; count: number; amount: number }>
+  channels: Array<{
+    channel: string
+    orderCount: number
+    netRevenue: number
+    /** Null when no order's commission is known. */
+    platformCommission: number | null
+    commissionUnknown: number
+  }>
   staff: Array<{
     id: string
     name: string

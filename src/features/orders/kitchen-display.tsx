@@ -40,6 +40,9 @@ import { useLanguage } from "@/components/language-provider"
 import { MealPreparationTime } from "@/components/meal-preparation-time"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { diningLabel } from "@/features/orders/labels"
+import { DeliveryBadge, OffMenuNote } from "@/features/delivery/delivery-badge"
+import { ORDER_DELIVERY_FIELDS, isOffMenu } from "@/features/delivery/model"
+import type { OrderDelivery } from "@/features/delivery/model"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { cooks } from "@/lib/roles"
 import { hasPermission } from "@/lib/permissions"
@@ -88,6 +91,7 @@ interface OrderModifier {
 
 interface OrderItem {
   id: string
+  menuItemId?: string | null
   name: string
   quantity: number
   preparationTimeMinutes: number | null
@@ -104,6 +108,7 @@ interface KitchenOrder extends OrderGuestFields {
   ticketNumber: string
   status: OrderStatus
   diningType: "DINE_IN" | "TAKEAWAY" | "DELIVERY"
+  delivery?: OrderDelivery | null
   notes: string | null
   version: number
   createdAt: string
@@ -136,8 +141,8 @@ interface UpdateStatusVariables {
   status: OrderStatus
 }
 
-// `createdBy` is for the alarm: without it, every order added here would send
-// the alarm back to the server for the whole list.
+// `createdBy` and `channel` are for the alarm: without them, every order added
+// here would send the alarm back to the server for the whole list.
 const ORDER_FIELDS = gql`
   fragment KitchenOrderFields on Order {
     id
@@ -146,6 +151,8 @@ const ORDER_FIELDS = gql`
     customerPhone
     status
     diningType
+    channel
+    ${ORDER_DELIVERY_FIELDS}
     notes
     version
     createdAt
@@ -157,6 +164,7 @@ const ORDER_FIELDS = gql`
     ${STATION_TICKET_FIELDS}
     items {
       id
+      menuItemId
       name
       quantity
       preparationTimeMinutes
@@ -1082,6 +1090,7 @@ const OrderCard = memo(function OrderCard({
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {diningLabel(order.diningType)}
             <OrderPointBadge order={order} />
+            <DeliveryBadge order={order} />
           </p>
         </div>
         <span
@@ -1109,6 +1118,7 @@ const OrderCard = memo(function OrderCard({
                 <span className="mr-1 tabular-nums">{item.quantity}×</span>
                 {item.name}
               </p>
+              {isOffMenu(order, item) && <OffMenuNote />}
               <MealPreparationTime
                 minutes={item.preparationTimeMinutes}
                 showUnset
@@ -1310,6 +1320,7 @@ function TableView({
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {diningLabel(order.diningType)}
                     <OrderPointBadge order={order} />
+                    <DeliveryBadge order={order} />
                   </p>
                 </td>
                 <td className="max-w-lg px-4 py-4">
@@ -1327,6 +1338,7 @@ function TableView({
                         <div>
                           <span className="tabular-nums">{item.quantity}×</span>{" "}
                           {item.name}
+                          {isOffMenu(order, item) && <OffMenuNote />}
                           <MealPreparationTime
                             minutes={item.preparationTimeMinutes}
                             showUnset

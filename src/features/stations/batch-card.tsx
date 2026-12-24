@@ -3,6 +3,8 @@ import { PrinterIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/components/language-provider"
+import { OffMenuNote } from "@/features/delivery/delivery-badge"
+import type { OrderDelivery } from "@/features/delivery/model"
 import { OrderGuestDetails } from "@/features/qr-ordering/order-guest-details"
 import type { OrderGuestFields } from "@/features/qr-ordering/operations"
 import { actionIcon } from "@/features/orders/kitchen-flow"
@@ -15,8 +17,10 @@ interface BatchOrder extends OrderGuestFields {
   ticketNumber: string
   notes: string | null
   stationTicket?: StationTicket
+  delivery?: OrderDelivery | null
   items: Array<{
     id: string
+    menuItemId?: string | null
     name: string
     quantity: number
     notes: string | null
@@ -79,6 +83,7 @@ export function BatchCard<T extends BatchOrder>({
             <p className="text-base font-semibold">
               <span className="tabular-nums">{line.quantity}×</span> {line.name}
             </p>
+            {line.offMenu && <OffMenuNote />}
             {line.modifiers.length > 0 && (
               <p className="text-xs text-muted-foreground">
                 {line.modifiers.join(", ")}

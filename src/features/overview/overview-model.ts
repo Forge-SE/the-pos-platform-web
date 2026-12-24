@@ -8,7 +8,7 @@ export interface ActiveOrder {
   total: number
   createdAt: string
   updatedAt: string
-  payment: { method: "CASH" | "MOMO" | "TRANSFER" } | null
+  payment: { method: "CASH" | "MOMO" | "TRANSFER" | "PLATFORM" } | null
   items: Array<{
     id: string
     name: string
@@ -47,6 +47,7 @@ export const paymentLabels: Record<
   CASH: "Cash",
   MOMO: "Mobile money",
   TRANSFER: "Transfer",
+  PLATFORM: "Delivery app",
 }
 
 export function elapsedLabel(createdAt: string, language: "en" | "fr") {

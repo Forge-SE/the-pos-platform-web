@@ -49,6 +49,9 @@ import {
 } from "@/features/qr-ordering/order-guest-details"
 import { ORDER_GUEST_FIELDS } from "@/features/qr-ordering/operations"
 import type { OrderGuestFields } from "@/features/qr-ordering/operations"
+import { DeliveryBadge, OffMenuNote } from "@/features/delivery/delivery-badge"
+import { ORDER_DELIVERY_FIELDS, isOffMenu } from "@/features/delivery/model"
+import type { OrderDelivery } from "@/features/delivery/model"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { hasPermission } from "@/lib/permissions"
@@ -61,6 +64,7 @@ interface QueueOrder extends OrderGuestFields {
   customerPhone: string | null
   deliveryAddress: string | null
   channel: string
+  delivery?: OrderDelivery | null
   status: OrderStatus
   diningType: string
   notes: string | null
@@ -72,6 +76,7 @@ interface QueueOrder extends OrderGuestFields {
   momoAttempt: MomoRetryAttempt | null
   items: Array<{
     id: string
+    menuItemId?: string | null
     name: string
     quantity: number
     notes: string | null
@@ -89,6 +94,7 @@ const QUEUE_FIELDS = gql`
     customerPhone
     deliveryAddress
     channel
+    ${ORDER_DELIVERY_FIELDS}
     status
     diningType
     notes
@@ -103,6 +109,7 @@ const QUEUE_FIELDS = gql`
     ${ORDER_GUEST_FIELDS}
     items {
       id
+      menuItemId
       name
       quantity
       notes
@@ -469,6 +476,7 @@ const QueueCard = memo(function QueueCard({
           <span>· {diningLabel(order.diningType)}</span>
         )}
         <OrderPointBadge order={order} />
+        <DeliveryBadge order={order} />
         <span
           className={`ml-auto inline-flex items-center gap-1 tabular-nums ${late ? "font-semibold text-destructive" : ""}`}
         >
@@ -481,6 +489,7 @@ const QueueCard = memo(function QueueCard({
           <li key={item.id}>
             <span className="font-semibold tabular-nums">{item.quantity}×</span>{" "}
             <span className="font-medium">{item.name}</span>
+            {isOffMenu(order, item) && <OffMenuNote />}
             {item.modifiers.length > 0 && (
               <span className="block pl-6 text-xs text-muted-foreground">
                 {item.modifiers.map((modifier) => modifier.name).join(", ")}

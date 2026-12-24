@@ -34,6 +34,7 @@ const ACTIVE_ORDERS = gql`
       version
       ticketNumber
       status
+      channel
       createdBy {
         id
       }
@@ -53,6 +54,7 @@ const ORDER_CREATED = gql`
       version
       ticketNumber
       status
+      channel
       createdBy {
         id
       }
@@ -72,6 +74,7 @@ const ORDER_CHANGED = gql`
       version
       ticketNumber
       status
+      channel
       createdBy {
         id
       }
@@ -101,6 +104,7 @@ const PAYMENT_CHANGED = gql`
 type Ticket = {
   id: string
   status: string
+  channel?: string
   createdBy?: { id: string } | null
   stationTickets?: Array<{ stationId: string; status: string }>
 }
