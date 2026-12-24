@@ -88,6 +88,13 @@ const performanceRoute = createRoute({
   head: () => ({ meta: [{ title: "Performance | Ovaal" }] }),
 })
 
+const branchesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches",
+  component: lazyRouteComponent(() => import("@/pages/Branches"), "Branches"),
+  head: () => ({ meta: [{ title: "Branches | Ovaal" }] }),
+})
+
 const teamRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/team",
@@ -309,6 +316,13 @@ const opsHealthRoute = createRoute({
   }),
 })
 
+const opsBrandsRoute = createRoute({
+  getParentRoute: () => opsLayoutRoute,
+  path: "/ops/brands",
+  component: lazyRouteComponent(() => import("@/pages/OpsBrands"), "OpsBrands"),
+  head: () => ({ meta: [{ title: "Brands | Platform" }, ...noIndexMeta] }),
+})
+
 const opsTeamRoute = createRoute({
   getParentRoute: () => opsLayoutRoute,
   path: "/ops/team",
@@ -376,6 +390,7 @@ export const routeTree = rootRoute.addChildren([
     ordersRoute,
     performanceRoute,
     teamRoute,
+    branchesRoute,
     customersRoute,
     tablesRoute,
     menuRoute,
@@ -396,6 +411,7 @@ export const routeTree = rootRoute.addChildren([
     opsMetricsRoute,
     opsHealthRoute,
     opsTeamRoute,
+    opsBrandsRoute,
     opsPartnersRoute,
     opsSubscriptionsRoute,
     opsSubscriptionTierRoute,

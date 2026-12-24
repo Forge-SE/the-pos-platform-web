@@ -80,6 +80,8 @@ function subscription(changes: Partial<OpsSubscription> = {}): OpsSubscription {
     nextPaymentAt: "2026-06-20T00:00:00Z",
     interval: "monthly",
     price: 60_000,
+    pricePerBranch: 60_000,
+    branchCount: 1,
     standardPrice: 60_000,
     customPrice: null,
     creditBalance: 0,

@@ -806,6 +806,30 @@ const french: Record<string, string> = {
     "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
   "An assistant answers calls and takes orders.":
     "Un assistant répond aux appels et prend les commandes.",
+  "Switch branch": "Changer de succursale",
+  "Open branch": "Ouvrir la succursale",
+  "Current branch": "Succursale actuelle",
+  Branches: "Succursales",
+  Branch: "Succursale",
+  "Branches and staff": "Succursales et personnel",
+  "Add branch": "Ajouter une succursale",
+  "Add a branch for {name}": "Ajouter une succursale pour {name}",
+  "You're here": "Vous êtes ici",
+  "Enter the PIN you use at this branch.":
+    "Saisissez le code PIN que vous utilisez dans cette succursale.",
+  "They sign in there with the PIN they already use.":
+    "Cette personne s'y connecte avec son code PIN habituel.",
+  "Your branches, and who works at each one.":
+    "Vos succursales et les personnes qui y travaillent.",
+  "{count} offline orders on this till haven't been sent. They're sent when you come back to this branch.":
+    "{count} commandes hors ligne de cette caisse n'ont pas été envoyées. Elles le seront à votre retour dans cette succursale.",
+  "{count} branches at {price} each": "{count} succursales à {price} chacune",
+  "{brand} pays for this branch.": "{brand} paie pour cette succursale.",
+  "The plan and bills are managed at {branch}.":
+    "L'abonnement et les factures sont gérés à {branch}.",
+  "Could not switch branch.": "Impossible de changer de succursale.",
+  "Could not load your branches.": "Impossible de charger vos succursales.",
+  "Could not add the branch.": "Impossible d'ajouter la succursale.",
 }
 
 function readLanguage(): Language {

@@ -4,6 +4,7 @@ import {
   GlobeIcon,
   MoonIcon,
   SignOutIcon,
+  StorefrontIcon,
   SunIcon,
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
@@ -24,6 +25,7 @@ export function MobileProfile({
   onSignOut,
   onOpenSettings,
   onOpenPreferences,
+  onSwitchBranch,
 }: {
   profile: AccessTokenProfile
   avatarUrl?: string | null
@@ -32,6 +34,7 @@ export function MobileProfile({
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
+  onSwitchBranch?: () => void
 }) {
   const { t } = useLanguage()
   const { theme, setTheme } = useTheme()
@@ -119,6 +122,23 @@ export function MobileProfile({
           </div>
         </div>
         <div className="mt-4 grid gap-1">
+          {onSwitchBranch && (
+            <Button
+              variant="ghost"
+              className="h-14 justify-start rounded-xl px-3"
+              onClick={() => openSection(onSwitchBranch)}
+            >
+              <StorefrontIcon
+                aria-hidden
+                className="mr-2 size-5 text-muted-foreground"
+              />
+              <span className="flex-1 text-left">{t("Switch branch")}</span>
+              <CaretRightIcon
+                aria-hidden
+                className="size-4 text-muted-foreground"
+              />
+            </Button>
+          )}
           {onOpenPreferences && (
             <Button
               variant="ghost"
