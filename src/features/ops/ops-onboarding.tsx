@@ -195,11 +195,13 @@ export function OpsOnboarding() {
     },
     {
       id: "waitingOn",
-      header: "Stuck on",
+      header: "Status",
       mobileRole: "status",
       cell: (row) =>
         row.waitingOn ? (
-          <StatusBadge tone="warning">{STEPS[row.waitingOn].label}</StatusBadge>
+          <StatusBadge tone="warning">
+            Stuck on: {STEPS[row.waitingOn].label}
+          </StatusBadge>
         ) : (
           <StatusBadge tone="success">Fully onboarded</StatusBadge>
         ),
