@@ -362,6 +362,82 @@ const french: Record<string, string> = {
     "Créez un brouillon, affichez le ticket, puis activez-le pour la caisse.",
   "Add the people who use this till. Each person chooses a PIN the first time they sign in.":
     "Ajoutez les personnes qui utilisent cette caisse. Chacune choisit un code PIN lors de sa première connexion.",
+  "Import a menu": "Importer un menu",
+  "Upload your menu, then check it before anything is saved.":
+    "Envoyez votre menu, puis vérifiez-le avant tout enregistrement.",
+  "Check every item. Nothing is saved until you choose Save to menu.":
+    "Vérifiez chaque article. Rien n’est enregistré avant que vous choisissiez Enregistrer dans le menu.",
+  "A CSV or Excel sheet, a PDF, or a clear photo of a printed menu.":
+    "Une feuille CSV ou Excel, un PDF ou une photo nette d’un menu imprimé.",
+  "A CSV or Excel (.xlsx) sheet.": "Une feuille CSV ou Excel (.xlsx).",
+  "Choose a file": "Choisir un fichier",
+  "Choose another file": "Choisir un autre fichier",
+  "Menu file": "Fichier du menu",
+  "Reading your menu. A long PDF or photo can take a few minutes.":
+    "Lecture de votre menu. Un long PDF ou une photo peut prendre quelques minutes.",
+  "Reading PDFs and photos isn’t set up yet, so use a spreadsheet for now.":
+    "La lecture des PDF et des photos n’est pas encore configurée ; utilisez une feuille de calcul pour le moment.",
+  "Download the spreadsheet template":
+    "Télécharger le modèle de feuille de calcul",
+  "In the Options column, write choices like this: Size (choose 1): Regular, Large +15; Extras (up to 3): Egg +5, Chicken +20":
+    "Dans la colonne Options, écrivez les choix ainsi : Size (choose 1): Regular, Large +15; Extras (up to 3): Egg +5, Chicken +20",
+  "Items already on your menu are updated, not added twice. Items not listed here stay as they are.":
+    "Les articles déjà au menu sont mis à jour, pas ajoutés en double. Les articles absents de cette liste ne changent pas.",
+  "Show all items": "Afficher tous les articles",
+  "Show only items to fix": "Afficher seulement les articles à corriger",
+  "Leave without saving? Your changes will be lost.":
+    "Quitter sans enregistrer ? Vos modifications seront perdues.",
+  "Keep reviewing": "Continuer la vérification",
+  "Discard import": "Abandonner l’importation",
+  "New items:": "Nouveaux articles :",
+  "Updates:": "Mises à jour :",
+  "To fix:": "À corriger :",
+  "Save to menu": "Enregistrer dans le menu",
+  "Menu imported": "Menu importé",
+  "Added:": "Ajoutés :",
+  "Updated:": "Mis à jour :",
+  "Unchanged:": "Inchangés :",
+  "Item name": "Nom de l’article",
+  "Unnamed item": "Article sans nom",
+  Category: "Catégorie",
+  "Price in cedis": "Prix en cedis",
+  Description: "Description",
+  "Leave out": "Ne pas importer",
+  "New item": "Nouvel article",
+  "Updates existing item": "Met à jour un article existant",
+  "Price now:": "Prix actuel :",
+  "Moves from:": "Déplacé depuis :",
+  "New category": "Nouvelle catégorie",
+  Choices: "Choix",
+  "Choice group": "Groupe de choix",
+  "Choice group name": "Nom du groupe de choix",
+  "Pick at least": "Au moins",
+  "and at most": "et au plus",
+  "Remove choice group": "Supprimer le groupe de choix",
+  "Choice name": "Nom du choix",
+  "Extra price in cedis": "Supplément en cedis",
+  "Remove choice": "Supprimer le choix",
+  "Add choice": "Ajouter un choix",
+  "Add choice group": "Ajouter un groupe de choix",
+  "The choices already on this item will be kept.":
+    "Les choix actuels de cet article seront conservés.",
+  "Choose a category.": "Choisissez une catégorie.",
+  "Enter the item name.": "Saisissez le nom de l’article.",
+  "Enter the price in cedis, such as 45.00.":
+    "Saisissez le prix en cedis, par exemple 45.00.",
+  "This item is listed twice in the same category.":
+    "Cet article figure deux fois dans la même catégorie.",
+  "Two choice groups have the same name.":
+    "Deux groupes de choix portent le même nom.",
+  "Name every choice group.": "Nommez chaque groupe de choix.",
+  "Each choice group needs at least one choice.":
+    "Chaque groupe doit contenir au moins un choix.",
+  "Name every choice.": "Nommez chaque choix.",
+  "A choice group lists the same choice twice.":
+    "Un groupe contient deux fois le même choix.",
+  "Check the choice prices.": "Vérifiez les prix des choix.",
+  "Check how many choices customers can pick.":
+    "Vérifiez combien de choix les clients peuvent faire.",
   "Build categories, items, modifier choices, and availability.":
     "Créez des catégories, des articles, des options et gérez leur disponibilité.",
   Counter: "Caisse",

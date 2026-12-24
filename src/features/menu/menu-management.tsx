@@ -14,6 +14,7 @@ import {
   PlusIcon,
   SlidersHorizontalIcon,
   SpinnerGapIcon,
+  UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
@@ -35,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { ImportMenuDialog } from "@/features/menu/import/import-menu-dialog"
 import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { CategoryColors } from "@/features/menu/category-colors"
@@ -87,6 +89,7 @@ export function MenuManagement() {
   const categoryOpen = categoryParam === "new"
   const [colorsParam, setColorsParam] = useUrlState("categoryColors")
   const [editItemParam, setEditItemParam] = useUrlState("editItem")
+  const [importParam, setImportParam] = useUrlState("import")
   const [configMenuOpen, setConfigMenuOpen] = useState(false)
 
   const categories = data?.menuCategories ?? []
@@ -286,6 +289,13 @@ export function MenuManagement() {
                     <PaletteIcon aria-hidden="true" className="size-4" />
                     Category colors
                   </Menu.Item>
+                  <Menu.Item
+                    className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
+                    onClick={() => setImportParam("1")}
+                  >
+                    <UploadSimpleIcon aria-hidden="true" className="size-4" />
+                    {t("Import a menu")}
+                  </Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>
@@ -397,9 +407,19 @@ export function MenuManagement() {
               }
               action={
                 items.length === 0 ? (
-                  <Button size="lg" onClick={openAddModal}>
-                    Add to menu
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button size="lg" onClick={openAddModal}>
+                      Add to menu
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      onClick={() => setImportParam("1")}
+                    >
+                      <UploadSimpleIcon data-icon="inline-start" />
+                      {t("Import a menu")}
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     size="lg"
@@ -564,6 +584,17 @@ export function MenuManagement() {
         </>
       )}
 
+      {importParam === "1" && data && (
+        <ImportMenuDialog
+          categories={categories}
+          items={items}
+          onClose={() => setImportParam(null)}
+          onImported={() => {
+            setImportParam(null)
+            void refetch()
+          }}
+        />
+      )}
       <AddItemModal
         open={modalOpen}
         onOpenChange={(open) => {
