@@ -53,7 +53,7 @@ function Destination({
   }
 
   return (
-    <section className="rounded-md bg-card p-4">
+    <section className="rounded-lg border border-border/70 bg-card p-4">
       {editing ? (
         <form
           onSubmit={(event) => {
@@ -143,7 +143,7 @@ export function PayoutList() {
         onSaved={() => void payouts.status.refetch().catch(() => {})}
       />
       {expected.length > 0 && (
-        <section className="rounded-md bg-card p-4">
+        <section className="rounded-lg border border-border/70 bg-card p-4">
           <h2 className="font-semibold">{t("Still to come")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {t(

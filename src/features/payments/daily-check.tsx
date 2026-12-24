@@ -62,7 +62,7 @@ function Day({ day }: { day: ReconciliationDay }) {
     ["Fees", day.fees],
   ]
   return (
-    <li className="rounded-md bg-card p-4">
+    <li className="rounded-lg border border-border/70 bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">{formatDay(day.date, locale)}</h2>
         {count > 0 ? (
