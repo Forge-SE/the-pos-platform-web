@@ -15,15 +15,20 @@ what is recorded in `package-lock.json`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs for pull requests and pushes to `develop` or
-`main`. It checks formatting, TypeScript, ESLint, tests, and the production
-build. The resulting `dist` directory is retained as a GitHub Actions artifact
-for seven days.
+`.github/workflows/checks.yml` holds the checks, each as its own job so a
+failure is easy to spot: Format, Lint, Types, Test and Build. They run on Linux
+with the Node version in `.nvmrc`. The built `dist` directory is kept as a
+GitHub Actions artifact for seven days.
+
+- Pull requests run them through `ci.yml`.
+- Pushes to `develop` run them in `deploy-staging.yml`, before the deploy.
+- Pushes to `main` run them in `validate-prod.yml`.
 
 Configure branch protection for `develop` and `main` in GitHub:
 
 1. Require a pull request before merging.
-2. Require the `Quality and build` status check.
+2. Require the `Checks / Format`, `Checks / Lint`, `Checks / Types`,
+   `Checks / Test` and `Checks / Build` status checks.
 3. Require the branch to be up to date before merging.
 4. Dismiss stale approvals when new commits are pushed.
 5. Block force pushes and branch deletion.
