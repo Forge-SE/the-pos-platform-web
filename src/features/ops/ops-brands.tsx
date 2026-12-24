@@ -176,7 +176,7 @@ const COPY = {
   remove: {
     title: "Remove this branch",
     description:
-      "Everyone the brand sent there loses access straight away. The branch needs its own plan afterwards.",
+      "Everyone the brand sent there loses access straight away. People who came from this branch lose the brand’s other branches. It needs its own plan afterwards.",
     done: "Remove branch",
   },
 } as const
