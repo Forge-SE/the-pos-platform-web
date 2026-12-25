@@ -1,6 +1,8 @@
 import { gql } from "@apollo/client"
 import type { TypedDocumentNode } from "@apollo/client"
 
+import { deliveryLabel, isOffMenu } from "@/features/delivery/model"
+import type { OrderDelivery } from "@/features/delivery/model"
 import { codeLabel } from "@/features/qr-ordering/labels"
 import type { OrderGuestFields } from "@/features/qr-ordering/operations"
 import type { ActiveStatus, OrderStatus } from "@/features/orders/kitchen-flow"
@@ -96,6 +98,7 @@ export function stationShown<T extends Pick<Station, "id" | "isDefault">>(
 
 interface Item {
   id: string
+  menuItemId?: string | null
   name: string
   quantity: number
   notes: string | null
@@ -107,6 +110,7 @@ interface StationOrder {
   id: string
   ticketNumber: string
   status: OrderStatus
+  delivery?: OrderDelivery | null
   items: Item[]
   stationTickets: StationTicket[]
 }
@@ -192,24 +196,28 @@ export interface BatchLine<T> {
   name: string
   modifiers: string[]
   notes: string | null
+  /** The platform sold it, but it isn't on the restaurant's menu. */
+  offMenu: boolean
   quantity: number
   for: Array<{ order: T; quantity: number }>
 }
 
 /** "6× Club" with who each is for. Different extras or notes stay apart. */
-export function batchLines<T extends { items: Item[] }>(
-  orders: T[]
-): Array<BatchLine<T>> {
+export function batchLines<
+  T extends { items: Item[]; delivery?: OrderDelivery | null },
+>(orders: T[]): Array<BatchLine<T>> {
   const lines = new Map<string, BatchLine<T>>()
   for (const order of orders)
     for (const item of order.items) {
       const modifiers = item.modifiers.map(({ name }) => name).sort()
-      const key = JSON.stringify([item.name, modifiers, item.notes])
+      const offMenu = isOffMenu(order, item)
+      const key = JSON.stringify([item.name, modifiers, item.notes, offMenu])
       const line = lines.get(key) ?? {
         key,
         name: item.name,
         modifiers,
         notes: item.notes,
+        offMenu,
         quantity: 0,
         for: [],
       }
@@ -257,13 +265,23 @@ function careLines(order: { notes: string | null } & OrderGuestFields) {
   ]
 }
 
-const printedPlace = (order: { ticketNumber: string } & OrderGuestFields) =>
-  [order.ticketNumber, order.orderPoint?.label].filter(Boolean).join("  ")
+const OFF_MENU = "    * Not on your menu"
+
+const printedPlace = (
+  order: Pick<StationOrder, "ticketNumber" | "delivery"> & OrderGuestFields
+) =>
+  [
+    order.ticketNumber,
+    order.orderPoint?.label,
+    order.delivery && deliveryLabel(order.delivery),
+  ]
+    .filter(Boolean)
+    .join("  ")
 
 /** A station's ticket as plain text, for a narrow thermal printer. */
 export function ticketText(
   stationName: string,
-  order: Pick<StationOrder, "ticketNumber" | "items"> & {
+  order: Pick<StationOrder, "ticketNumber" | "items" | "delivery"> & {
     notes: string | null
     createdAt: string
   } & OrderGuestFields
@@ -275,6 +293,7 @@ export function ticketText(
     RULE,
     ...order.items.flatMap((item) => [
       `${item.quantity} x ${item.name}`,
+      ...(isOffMenu(order, item) ? [OFF_MENU] : []),
       ...item.modifiers.map(({ name }) => `    + ${name}`),
       ...(item.notes ? [`    ! ${item.notes}`] : []),
     ]),
@@ -287,7 +306,7 @@ export function ticketText(
 export function batchTicketText(
   stationName: string,
   orders: Array<
-    Pick<StationOrder, "ticketNumber" | "items"> & {
+    Pick<StationOrder, "ticketNumber" | "items" | "delivery"> & {
       notes: string | null
       createdAt: string
     } & OrderGuestFields
@@ -302,6 +321,7 @@ export function batchTicketText(
     RULE,
     ...batchLines(orders).flatMap((line) => [
       `${line.quantity} x ${line.name}`,
+      ...(line.offMenu ? [OFF_MENU] : []),
       ...line.modifiers.map((name) => `    + ${name}`),
       ...(line.notes ? [`    ! ${line.notes}`] : []),
       ...line.for.map(

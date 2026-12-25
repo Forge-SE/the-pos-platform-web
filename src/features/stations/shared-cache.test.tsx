@@ -53,6 +53,8 @@ const order = (number: number, status = "NEW", version = 1) => ({
   customerPhone: null,
   status,
   diningType: "DINE_IN",
+  channel: "counter",
+  delivery: null,
   notes: null,
   version,
   createdAt: new Date().toISOString(),
@@ -65,6 +67,7 @@ const order = (number: number, status = "NEW", version = 1) => ({
     {
       __typename: "OrderItem",
       id: `i${number}`,
+      menuItemId: "club",
       name: `Club ${number}`,
       quantity: 1,
       preparationTimeMinutes: null,

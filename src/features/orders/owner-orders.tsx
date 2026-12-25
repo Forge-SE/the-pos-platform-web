@@ -36,6 +36,9 @@ import { formatMoney } from "@/features/menu/model"
 import { OrderAdjustments } from "./order-adjustments"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { DeliveryBadge } from "@/features/delivery/delivery-badge"
+import { ORDER_DELIVERY_FIELDS, deliveryLabel } from "@/features/delivery/model"
+import type { OrderDelivery } from "@/features/delivery/model"
 import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
 import {
@@ -54,6 +57,7 @@ interface OwnerOrder extends PaymentState {
   ticketNumber: string
   status: string
   diningType: DiningType
+  delivery?: OrderDelivery | null
   deliveryAddress: string | null
   subtotal: number
   discount: number
@@ -108,6 +112,7 @@ const RECENT_ORDERS = gql`
       ticketNumber
       status
       diningType
+      ${ORDER_DELIVERY_FIELDS}
       deliveryAddress
       subtotal
       discount
@@ -172,6 +177,7 @@ const paymentLabels: Record<string, string> = {
   MOMO: "Mobile money",
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
+  PLATFORM: "Delivery app",
 }
 
 export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
@@ -470,7 +476,10 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     </button>
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">
-                    {t(diningLabel(order.diningType))}
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {t(diningLabel(order.diningType))}
+                      <DeliveryBadge order={order} />
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge tone={orderStatusTone(order.status)}>
@@ -654,7 +663,15 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     ))}
                   </dl>
                 )}
-                {canAdjust && (
+                {selected.delivery && (
+                  <p className="mt-4 rounded-lg bg-muted/50 p-3 text-sm">
+                    <span className="font-medium">
+                      {deliveryLabel(selected.delivery)}.
+                    </span>{" "}
+                    {t("Cancel or refund this order in the delivery app.")}
+                  </p>
+                )}
+                {canAdjust && !selected.delivery && (
                   <OrderAdjustments
                     key={selected.id}
                     order={selected}

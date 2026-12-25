@@ -1156,6 +1156,57 @@ const french: Record<string, string> = {
   "Switching it off closes every open screen. Switching it on again makes a new link.":
     "La désactivation ferme tous les écrans ouverts. La réactivation crée un nouveau lien.",
   "Add to order": "Ajouter à la commande",
+  Integrations: "Intégrations",
+  "Take orders from delivery apps in Ovaal.":
+    "Recevez les commandes des applis de livraison dans Ovaal.",
+  "Could not load delivery apps.":
+    "Impossible de charger les applis de livraison.",
+  "delivery apps": "applis de livraison",
+  "No delivery app is available yet":
+    "Aucune appli de livraison n’est encore disponible",
+  "Ovaal can’t connect to a delivery app yet. You will link your store here once it can.":
+    "Ovaal ne peut pas encore se connecter à une appli de livraison. Vous pourrez associer votre établissement ici dès que ce sera possible.",
+  "The store was not linked. Start again to allow it.":
+    "L’établissement n’a pas été associé. Recommencez pour l’autoriser.",
+  "Store linked": "Établissement associé",
+  "Store unlinked": "Établissement dissocié",
+  Linked: "Associé",
+  "Not linked": "Non associé",
+  "Link store": "Associer",
+  Unlink: "Dissocier",
+  "Unlink store": "Dissocier l’établissement",
+  "Keep it linked": "Garder associé",
+  "New orders from this app will stop arriving in Ovaal.":
+    "Les nouvelles commandes de cette appli n’arriveront plus dans Ovaal.",
+  "Code from the delivery app": "Code de l’appli de livraison",
+  "Accept orders automatically": "Accepter les commandes automatiquement",
+  "Orders go straight to the kitchen while a shift is open. One that can’t be accepted, such as a sold-out item, waits for you.":
+    "Les commandes vont directement en cuisine tant qu’un service est ouvert. Celle qui ne peut pas être acceptée, par exemple si un article est épuisé, vous attend.",
+  "Time to accept": "Délai pour accepter",
+  "An alarm sounds while an order waits. If nobody accepts it in time, it is rejected on the delivery app.":
+    "Une alarme sonne tant qu’une commande attend. Si personne ne l’accepte à temps, elle est refusée sur l’appli de livraison.",
+  minutes: "minutes",
+  "Not updated on the app": "Pas à jour sur l’appli",
+  "Not on your menu": "Absent de votre menu",
+  "Delivery orders": "Commandes en livraison",
+  "Delivery orders to accept": "Commandes en livraison à accepter",
+  "Delivery app not updated": "Appli de livraison pas à jour",
+  "Silence the alarm": "Couper l’alarme",
+  "Hide delivery orders": "Masquer les commandes en livraison",
+  "Show delivery orders": "Afficher les commandes en livraison",
+  "Time left": "Temps restant",
+  "Paid on the delivery app": "Payé sur l’appli de livraison",
+  "Why reject it?": "Pourquoi la refuser ?",
+  "Too busy": "Trop de commandes",
+  "Sold out": "Épuisé",
+  "Closing soon": "Bientôt fermé",
+  Reject: "Refuser",
+  Accept: "Accepter",
+  "The delivery app doesn’t have this order’s latest status. Carry on, and update it in their app if this stays here.":
+    "L’appli de livraison n’a pas le dernier statut de cette commande. Continuez, et mettez-la à jour dans leur appli si ce message reste affiché.",
+  "Cancel or refund this order in the delivery app.":
+    "Annulez ou remboursez cette commande dans l’appli de livraison.",
+  "Delivery app": "Appli de livraison",
 }
 
 function readLanguage(): Language {

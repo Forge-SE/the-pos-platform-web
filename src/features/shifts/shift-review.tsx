@@ -128,6 +128,7 @@ const methodLabels: Record<string, string> = {
   MOMO: "MoMo",
   MOMO_MANUAL: MANUAL_MOMO_LABEL,
   TRANSFER: "Transfer",
+  PLATFORM: "Delivery app",
 }
 
 function bounds(range: DateRange | undefined) {

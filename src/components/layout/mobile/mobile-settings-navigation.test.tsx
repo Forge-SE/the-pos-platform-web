@@ -58,6 +58,9 @@ vi.mock("@/components/layout/mobile/mobile-bottom-navigation", () => ({
 vi.mock("@/components/layout/notification-button", () => ({
   NotificationButton: () => null,
 }))
+vi.mock("@/features/delivery/delivery-orders", () => ({
+  DeliveryOrders: () => null,
+}))
 vi.mock("@/features/orders/station-alarm", () => ({ StationAlarm: () => null }))
 vi.mock("@/features/orders/payment-alerts", () => ({
   PaymentAlerts: () => null,

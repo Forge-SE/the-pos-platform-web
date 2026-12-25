@@ -17,6 +17,7 @@ import { MobileBottomNavigation } from "@/components/layout/mobile/mobile-bottom
 import { NotificationButton } from "@/components/layout/notification-button"
 import { PaymentAlerts } from "@/features/orders/payment-alerts"
 import { StationAlarm } from "@/features/orders/station-alarm"
+import { DeliveryOrders } from "@/features/delivery/delivery-orders"
 import { ShiftBanner } from "@/components/layout/shift-banner"
 import { OfflineSync } from "@/features/offline/offline-sync"
 import { Sidebar } from "@/components/layout/sidebar"
@@ -71,7 +72,8 @@ export function MainLayout() {
     settingsParam === "payouts" ||
     settingsParam === "voice" ||
     settingsParam === "qr" ||
-    settingsParam === "inventory"
+    settingsParam === "inventory" ||
+    settingsParam === "integrations"
       ? settingsParam
       : "restaurant"
   const settingsOpen =
@@ -84,7 +86,8 @@ export function MainLayout() {
           settingsParam === "payouts" ||
           settingsParam === "voice" ||
           settingsParam === "qr" ||
-          settingsParam === "inventory")))
+          settingsParam === "inventory" ||
+          settingsParam === "integrations")))
 
   useEffect(() => {
     setSettingsDismissed(false)
@@ -323,6 +326,7 @@ export function MainLayout() {
                 settingsParam === "voice" ||
                 settingsParam === "qr" ||
                 settingsParam === "inventory" ||
+                settingsParam === "integrations" ||
                 settingsParam === "preferences"
                   ? settingsParam
                   : "restaurant"
@@ -342,6 +346,7 @@ export function MainLayout() {
           onOpenPreferences={openPreferences}
         />
       )}
+      <DeliveryOrders />
       {settingsOpen && !compact && (
         <RestaurantBranding
           open
@@ -351,6 +356,7 @@ export function MainLayout() {
             settingsParam === "voice" ||
             settingsParam === "qr" ||
             settingsParam === "inventory" ||
+            settingsParam === "integrations" ||
             settingsParam === "restaurant" ||
             settingsParam === "preferences"
               ? settingsParam
