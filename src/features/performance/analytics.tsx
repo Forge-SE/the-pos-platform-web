@@ -1,6 +1,7 @@
 import { Fragment } from "react"
 import type { ReactNode } from "react"
 import { LoadingState } from "@/components/loading-state"
+import { channelLabel } from "@/features/delivery/model"
 import { EmptyState } from "@/components/content-state"
 import { useUrlState } from "@/lib/url-state"
 import { formatMoney } from "./model"
@@ -98,6 +99,15 @@ function Bar({
       />
     </div>
   )
+}
+/** Never shows a commission nobody reported as zero. */
+function commissionNote({
+  platformCommission,
+  commissionUnknown,
+}: OperationsSummary["channels"][number]) {
+  if (platformCommission === null)
+    return commissionUnknown ? " · commission unknown" : ""
+  return ` · ${formatMoney(platformCommission)} commission${commissionUnknown ? `, unknown for ${commissionUnknown}` : ""}`
 }
 export function AnalyticsCards({
   operations,
@@ -260,6 +270,38 @@ export function AnalyticsCards({
                     </span>
                   </div>
                   <Bar thick value={category.revenue} max={total} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NoSales />
+          )}
+        </AnalyticsCard>
+      )}
+      {revenue && (
+        <AnalyticsCard
+          title="Sales by channel"
+          description="Where orders came from: net revenue after refunds, excluding tax and tips, and the commission delivery apps reported."
+        >
+          {operations.channels.length ? (
+            <ul className="divide-y divide-border/60">
+              {operations.channels.map((row) => (
+                <li
+                  key={row.channel}
+                  className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="text-sm font-medium">
+                      {channelLabel(row.channel)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {row.orderCount} orders
+                      {commissionNote(row)}
+                    </p>
+                  </div>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {formatMoney(row.netRevenue)}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -119,6 +119,14 @@ export function CurrentPlan({
             {priceLabel(subscription.price, t("Free"))} /{" "}
             {t(INTERVAL_UNIT[subscription.interval])}
           </p>
+          {subscription.branchCount > 1 && (
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+              {fill(t("{count} branches at {price} each"), {
+                count: String(subscription.branchCount),
+                price: priceLabel(subscription.pricePerBranch, t("Free")),
+              })}
+            </p>
+          )}
           {customPrice && (
             <p className="mt-1 text-sm text-muted-foreground">
               {customPrice.endsAt

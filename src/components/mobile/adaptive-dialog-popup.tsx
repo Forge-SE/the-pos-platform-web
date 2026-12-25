@@ -21,7 +21,7 @@ export function AdaptiveDialogPopup({
   className?: string
   mobileClassName?: string
   /** Set for a drawer, so it slides in from its edge instead of growing. */
-  side?: "right"
+  side?: "left" | "right"
 }) {
   const compact = useMediaQuery("(max-width: 1023px)")
   const reduced = useReducedMotion()
@@ -43,7 +43,11 @@ export function AdaptiveDialogPopup({
     return (
       <Dialog.Popup
         {...props}
-        className={cn(side ? "motion-drawer" : "motion-dialog", className)}
+        className={cn(
+          side ? "motion-drawer" : "motion-dialog",
+          side === "left" && "motion-drawer-left",
+          className
+        )}
       >
         {children}
       </Dialog.Popup>

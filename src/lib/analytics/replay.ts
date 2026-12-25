@@ -104,12 +104,13 @@ export interface ReplayContext {
  * these sessions actually are.
  *
  * - The ops console shows every restaurant's data and is internal: never.
- * - The kitchen display runs all day and replays of it add little: never.
+ * - The kitchen display and the counter's Ready screen run all day, and
+ *   replays of them add little: never.
  * - Data-saver or 2G connections: never.
  */
 export function mayRecord(context: ReplayContext): boolean {
   if (context.opsOnly || context.pathname.startsWith("/ops")) return false
-  if (context.role === "KITCHEN") return false
+  if (context.role === "KITCHEN" || context.pathname === "/ready") return false
   const connection = context.connection
   if (connection?.saveData) return false
   if (connection?.effectiveType && /(^|-)2g$/.test(connection.effectiveType))

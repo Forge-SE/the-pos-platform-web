@@ -2,12 +2,13 @@ import { useQuery } from "@apollo/client/react"
 import { Link } from "@tanstack/react-router"
 
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { opensShifts } from "@/lib/roles"
 import { CURRENT_SHIFT_QUERY } from "@/features/shifts/current-shift"
 import { POLL_INTERVAL } from "@/lib/polling"
 
 export function ShiftBanner() {
   const profile = getAccessTokenProfile()
-  const opensShift = profile?.role === "CASHIER" || profile?.role === "KITCHEN"
+  const opensShift = opensShifts(profile)
   const { data } = useQuery<{ currentShift: { id: string } | null }>(
     CURRENT_SHIFT_QUERY,
     {

@@ -16,13 +16,21 @@ const profile = (role: AccessTokenProfile["role"]): AccessTokenProfile => ({
 
 describe("mobile role navigation", () => {
   it("names the current role-specific screen in the compact header", () => {
-    expect(mobileScreenTitle("/overview", null, "OWNER")).toBe("Overview")
-    expect(mobileScreenTitle("/orders", null, "CASHIER")).toBe("Counter")
-    expect(mobileScreenTitle("/orders", "status", "CASHIER")).toBe(
+    expect(mobileScreenTitle("/overview", null, profile("OWNER"))).toBe(
+      "Overview"
+    )
+    expect(mobileScreenTitle("/orders", null, profile("CASHIER"))).toBe(
+      "Counter"
+    )
+    expect(mobileScreenTitle("/orders", "status", profile("CASHIER"))).toBe(
       "Order status"
     )
-    expect(mobileScreenTitle("/orders", "history", "MANAGER")).toBe("Orders")
-    expect(mobileScreenTitle("/orders", null, "MANAGER")).toBe("Kitchen")
+    expect(mobileScreenTitle("/orders", "history", profile("MANAGER"))).toBe(
+      "Orders"
+    )
+    expect(mobileScreenTitle("/orders", null, profile("MANAGER"))).toBe(
+      "Kitchen"
+    )
   })
   it("distinguishes cashier views on the same route", () => {
     const items = mobileNavigationFor(profile("CASHIER"))
@@ -76,5 +84,46 @@ describe("mobile role navigation", () => {
         permissions: ["INVENTORY_VIEW"],
       }).some((item) => item.to === "/inventory")
     ).toBe(true)
+  })
+
+  it("never lists a section twice for someone with several roles", () => {
+    const mixes: AccessTokenProfile["role"][][] = [
+      ["CASHIER", "KITCHEN"],
+      ["MANAGER", "CASHIER"],
+      ["MANAGER", "KITCHEN"],
+      ["OWNER", "CASHIER"],
+      ["OWNER", "CASHIER", "KITCHEN"],
+    ]
+    for (const roles of mixes) {
+      const person = { ...profile(roles[0]), roles }
+      const labels = [
+        ...mobileNavigationFor(person),
+        ...mobileMoreNavigationFor(person),
+      ].map((item) => item.label)
+      expect(new Set(labels).size).toBe(labels.length)
+      expect(labels.includes("Performance")).toBe(roles[0] !== "CASHIER")
+      expect(labels.filter((label) => /shift/i.test(label))).toHaveLength(1)
+    }
+  })
+
+  it("gives people who sell and cook one orders tab for both sides", () => {
+    const person = {
+      ...profile("CASHIER"),
+      roles: ["CASHIER", "KITCHEN"] as AccessTokenProfile["roles"],
+    }
+    const items = mobileNavigationFor(person)
+    expect(items.map((item) => item.label)).toEqual([
+      "Orders",
+      "History",
+      "Shift",
+    ])
+    for (const desk of [null, "status"])
+      expect(isMobileDestinationActive(items[0], "/orders", desk)).toBe(true)
+    expect(isMobileDestinationActive(items[0], "/orders", "history")).toBe(
+      false
+    )
+    expect(mobileScreenTitle("/orders", "status", person)).toBe(
+      "Order & Kitchen"
+    )
   })
 })

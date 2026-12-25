@@ -11,6 +11,7 @@ import {
   ImageIcon,
   MicrophoneIcon,
   PackageIcon,
+  PlugsConnectedIcon,
   QrCodeIcon,
   SpinnerGapIcon,
   StorefrontIcon,
@@ -24,13 +25,18 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
+import { IntegrationsSettings } from "@/features/delivery/integrations-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { PaymentAlertSettings } from "@/features/payouts/payment-alert-settings"
+import { ReadyScreenSetting } from "@/features/ready-screen/ready-screen-setting"
+import { SmallTeamSetting } from "@/features/staff/small-team-setting"
 import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -84,6 +90,7 @@ type SettingsSection =
   | "payouts"
   | "qr"
   | "inventory"
+  | "integrations"
   | "voice"
   | "preferences"
 
@@ -93,6 +100,7 @@ const sections = [
   { id: "payouts", label: "Payouts", icon: WalletIcon },
   { id: "qr", label: "QR ordering", icon: QrCodeIcon },
   { id: "inventory", label: "Inventory", icon: PackageIcon },
+  { id: "integrations", label: "Integrations", icon: PlugsConnectedIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
   { id: "preferences", label: "Preferences", icon: GlobeIcon },
 ] as const
@@ -135,6 +143,7 @@ export function RestaurantBranding({
       skip:
         section === "preferences" ||
         section === "voice" ||
+        section === "integrations" ||
         section === "inventory",
     }
   )
@@ -194,7 +203,11 @@ export function RestaurantBranding({
       items={
         canOpenRestaurantSettings
           ? sections.filter(
-              (item) => (item.id !== "voice" && item.id !== "qr") || canManage
+              (item) =>
+                (item.id !== "voice" &&
+                  item.id !== "qr" &&
+                  item.id !== "integrations") ||
+                canManage
             )
           : sections.filter((item) => item.id === "preferences")
       }
@@ -357,6 +370,9 @@ export function RestaurantBranding({
                       : "—"}
                   </span>
                 </SettingRow>
+                {canManage && <ReadyScreenSetting />}
+                {profile?.role === "OWNER" && <SmallTeamSetting />}
+                {profile?.role === "OWNER" && <PaymentAlertSettings />}
                 {profile?.role === "OWNER" && has("DAILY_EMAIL") && (
                   <SettingRow
                     title="Sales digest email"
@@ -414,9 +430,9 @@ export function RestaurantBranding({
         ))}
       {section === "qr" &&
         (has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING", "FLOOR_PLAN") ? (
-          <QrOrderingSettings
-            restaurantName={restaurant?.name ?? "Restaurant"}
-          />
+          <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"}>
+            <GuestThemeSetting canManage={canManage} />
+          </QrOrderingSettings>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
         ))}
@@ -426,6 +442,7 @@ export function RestaurantBranding({
         ) : (
           <FeatureLocked feature="INVENTORY" />
         ))}
+      {section === "integrations" && <IntegrationsSettings />}
       {section === "subscription" && (
         <>
           <SettingsHeader

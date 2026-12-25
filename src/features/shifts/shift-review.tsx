@@ -22,6 +22,12 @@ import {
 } from "@/features/orders/labels"
 import { formatMoney } from "@/features/menu/model"
 import { useUrlState } from "@/lib/url-state"
+import {
+  MANUAL_MOMO_LABEL,
+  paymentLabels,
+  showsPayment,
+} from "@/features/orders/payment-state-model"
+import type { PaymentStatus } from "@/features/orders/payment-state-model"
 import { useTablePagination } from "@/lib/table-state"
 
 const SHIFTS_QUERY = gql`
@@ -59,12 +65,13 @@ const SHIFT_REPORT_QUERY = gql`
         diningType
         status
         total
-        paid
+        paymentStatus
       }
       byMethod {
         label
         count
         amount
+        refundedAmount
       }
       byDining {
         label
@@ -110,16 +117,18 @@ interface ShiftReport {
     diningType: string
     status: string
     total: number
-    paid: boolean
+    paymentStatus: PaymentStatus
   }>
-  byMethod: ShiftSlice[]
+  byMethod: Array<ShiftSlice & { refundedAmount: number }>
   byDining: ShiftSlice[]
 }
 
 const methodLabels: Record<string, string> = {
   CASH: "Cash",
   MOMO: "MoMo",
+  MOMO_MANUAL: MANUAL_MOMO_LABEL,
   TRANSFER: "Transfer",
+  PLATFORM: "Delivery app",
 }
 
 function bounds(range: DateRange | undefined) {
@@ -546,7 +555,11 @@ export function ShiftReview() {
                                 </StatusBadge>
                               </td>
                               <td className="py-2.5 pr-3">
-                                {t(order.paid ? "Paid" : "Unpaid")}
+                                {t(
+                                  showsPayment(order)
+                                    ? paymentLabels[order.paymentStatus]
+                                    : "Unpaid"
+                                )}
                               </td>
                               <td className="py-2.5 text-right tabular-nums">
                                 {formatMoney(order.total)}
@@ -569,6 +582,28 @@ export function ShiftReview() {
                           revenue: slice.amount,
                         }))}
                       />
+                      {detail.byMethod.some(
+                        (slice) => slice.refundedAmount > 0
+                      ) && (
+                        <dl className="space-y-2 rounded-xl border border-border/70 p-4 text-sm lg:order-last lg:col-span-2">
+                          {detail.byMethod.map((slice) => (
+                            <div
+                              key={slice.label}
+                              className="flex justify-between gap-3"
+                            >
+                              <dt className="text-muted-foreground">
+                                {t(methodLabels[slice.label] ?? slice.label)} ·{" "}
+                                {t("after refunds")}
+                              </dt>
+                              <dd className="tabular-nums">
+                                {formatMoney(
+                                  slice.amount - slice.refundedAmount
+                                )}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
                       <ShareBars
                         title={t("By dining")}
                         valueLabel={t("Revenue")}

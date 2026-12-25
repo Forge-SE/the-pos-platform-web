@@ -40,6 +40,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { MetricCard } from "@/components/ui/metric-card"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { opensShifts } from "@/lib/roles"
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import { SalesDigestCard } from "@/features/insights/sales-digest"
 import { SalesDigestAction } from "@/features/insights/mobile/sales-digest-action"
@@ -178,7 +179,7 @@ export function Overview() {
   const [retrying, setRetrying] = useState(false)
   const profile = getAccessTokenProfile() as AccessTokenProfile
   const canSeeSales = hasPermission(profile, "REPORTS_VIEW")
-  const opensShift = profile.role === "CASHIER" || profile.role === "KITCHEN"
+  const opensShift = opensShifts(profile)
   const { data, loading, error, refetch, subscribeToMore } =
     useQuery<OperationsData>(OPERATIONS_QUERY, {
       // Fully websocket-driven via subscribeToMore below; no polling.

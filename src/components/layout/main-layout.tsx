@@ -15,7 +15,9 @@ import { useRouterUrlState } from "@/lib/use-router-url-state"
 import { MobileHeader } from "@/components/layout/mobile/mobile-header"
 import { MobileBottomNavigation } from "@/components/layout/mobile/mobile-bottom-navigation"
 import { NotificationButton } from "@/components/layout/notification-button"
+import { PaymentAlerts } from "@/features/orders/payment-alerts"
 import { StationAlarm } from "@/features/orders/station-alarm"
+import { DeliveryOrders } from "@/features/delivery/delivery-orders"
 import { ShiftBanner } from "@/components/layout/shift-banner"
 import { OfflineSync } from "@/features/offline/offline-sync"
 import { Sidebar } from "@/components/layout/sidebar"
@@ -25,7 +27,9 @@ import { BillingBanner } from "@/features/subscriptions/billing-banner"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
-import { clearAuthSession, getAccessTokenProfile } from "@/lib/auth-token"
+import { clearAuthSession } from "@/lib/auth-token"
+import { accessSignature, cooks, hasRole, manages, sells } from "@/lib/roles"
+import { useAccessSync, useSessionProfile } from "@/lib/use-session-profile"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
   APOLLO_UNAUTHENTICATED_EVENT,
@@ -48,7 +52,8 @@ export function MainLayout() {
   const mobileSettingsOpenedHere = useRef(false)
   const [, pushSettingsParam] = useUrlState("settings", "push")
   const [settingsDismissed, setSettingsDismissed] = useState(false)
-  const profile = getAccessTokenProfile()
+  const profile = useSessionProfile()
+  useAccessSync()
   // The only poller of the plan: other screens read it from the cache.
   const { has } = usePlanAccess({ pollInterval: POLL_INTERVAL.STATUS })
   const [fullscreenParam] = useUrlState("fullscreen")
@@ -57,18 +62,18 @@ export function MainLayout() {
   const locked = needed && !has(...needed) ? needed[0] : null
   const [desk] = useUrlState("desk")
   const cashierCounter =
-    profile?.role === "CASHIER" &&
+    sells(profile) &&
     pathname === "/orders" &&
-    desk !== "status" &&
+    (desk !== "status" || cooks(profile)) &&
     desk !== "history"
-  const canOpenSettings =
-    profile?.role === "OWNER" || profile?.role === "MANAGER"
+  const canOpenSettings = manages(profile)
   const settingsSection =
     settingsParam === "subscription" ||
     settingsParam === "payouts" ||
     settingsParam === "voice" ||
     settingsParam === "qr" ||
-    settingsParam === "inventory"
+    settingsParam === "inventory" ||
+    settingsParam === "integrations"
       ? settingsParam
       : "restaurant"
   const settingsOpen =
@@ -81,16 +86,15 @@ export function MainLayout() {
           settingsParam === "payouts" ||
           settingsParam === "voice" ||
           settingsParam === "qr" ||
-          settingsParam === "inventory")))
+          settingsParam === "inventory" ||
+          settingsParam === "integrations")))
 
   useEffect(() => {
     setSettingsDismissed(false)
   }, [pathname])
 
   const fullscreen =
-    (profile?.role === "CASHIER" ||
-      profile?.role === "KITCHEN" ||
-      profile?.role === "MANAGER") &&
+    (sells(profile) || cooks(profile)) &&
     pathname === "/orders" &&
     fullscreenParam === "1"
 
@@ -155,10 +159,12 @@ export function MainLayout() {
       pathname === "/customers" ||
       pathname === "/taxes" ||
       pathname === "/discounts") &&
-    profile.role !== "MANAGER" &&
-    profile.role !== "OWNER" &&
+    !manages(profile) &&
     !(pathname === "/settings" && settingsParam === "preferences")
   ) {
+    return <Navigate to="/overview" replace />
+  }
+  if (pathname === "/payments" && !hasRole(profile, "OWNER")) {
     return <Navigate to="/overview" replace />
   }
   if (profile.role === "OWNER" && onboarding.loading) {
@@ -240,6 +246,7 @@ export function MainLayout() {
         <ShiftBanner />
         <OfflineSync />
       </div>
+      <PaymentAlerts />
       <main
         className={
           fullscreen
@@ -297,7 +304,18 @@ export function MainLayout() {
             inert={compact && settingsOpen ? true : undefined}
             data-motion-page=""
           >
-            {locked ? <FeatureLocked feature={locked} /> : <Outlet />}
+            {locked ? (
+              <FeatureLocked feature={locked} />
+            ) : (
+              // Pages read what someone may do when they open, so reopen them
+              // if that changes. The orders page follows along by itself and
+              // keeps the bag.
+              <Outlet
+                key={
+                  pathname === "/orders" ? "orders" : accessSignature(profile)
+                }
+              />
+            )}
           </div>
           {compact && settingsOpen && (
             <RestaurantBranding
@@ -308,6 +326,7 @@ export function MainLayout() {
                 settingsParam === "voice" ||
                 settingsParam === "qr" ||
                 settingsParam === "inventory" ||
+                settingsParam === "integrations" ||
                 settingsParam === "preferences"
                   ? settingsParam
                   : "restaurant"
@@ -327,6 +346,7 @@ export function MainLayout() {
           onOpenPreferences={openPreferences}
         />
       )}
+      <DeliveryOrders />
       {settingsOpen && !compact && (
         <RestaurantBranding
           open
@@ -336,6 +356,7 @@ export function MainLayout() {
             settingsParam === "voice" ||
             settingsParam === "qr" ||
             settingsParam === "inventory" ||
+            settingsParam === "integrations" ||
             settingsParam === "restaurant" ||
             settingsParam === "preferences"
               ? settingsParam

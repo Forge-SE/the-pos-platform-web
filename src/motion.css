@@ -42,6 +42,11 @@
     translate: 100% 0;
   }
 }
+@keyframes motion-drawer-left {
+  from {
+    translate: -100% 0;
+  }
+}
 @keyframes motion-bump {
   40% {
     scale: 1.18;
@@ -88,8 +93,13 @@
   animation: motion-enter var(--motion-base) var(--motion-ease) backwards;
 }
 /* A number or status that just changed. */
+/* A default only: badges and pills set their own flex display. */
+@layer base {
+  .motion-bump {
+    display: inline-block;
+  }
+}
 .motion-bump {
-  display: inline-block;
   animation: motion-bump var(--motion-base) var(--motion-ease);
 }
 .motion-success {
@@ -127,6 +137,9 @@
   transition-duration: var(--motion-base);
   animation: motion-drawer var(--motion-base) var(--motion-ease) backwards;
 }
+.motion-drawer-left {
+  animation-name: motion-drawer-left;
+}
 .motion-popup {
   transform-origin: var(--transform-origin);
 }
@@ -143,6 +156,9 @@
 .motion-drawer[data-ending-style] {
   translate: 100% 0;
   animation: none;
+}
+.motion-drawer-left[data-ending-style] {
+  translate: -100% 0;
 }
 
 /*

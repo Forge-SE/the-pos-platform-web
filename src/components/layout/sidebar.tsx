@@ -4,12 +4,14 @@ import {
   planShows,
   seesManagementItem,
 } from "./navigation-model"
+import { useState } from "react"
 import { gql } from "@apollo/client"
 import { useQuery } from "@apollo/client/react"
 import type { Icon } from "@phosphor-icons/react"
 import { SidebarIcon } from "@phosphor-icons/react"
 import { Link, useRouterState } from "@tanstack/react-router"
 
+import { BranchSwitcher, useBranches } from "@/features/brands/branch-switcher"
 import { ProfileMenu } from "@/components/layout/profile-menu"
 import { usePlanAccess } from "@/lib/plan-access"
 import { useLanguage } from "@/components/language-provider"
@@ -18,19 +20,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import type { Permission } from "@/lib/permissions"
+import { rolesLabel } from "@/lib/roles"
 
 export {
   primaryNavigationFor,
   managementNavigation,
   seesManagementItem,
 } from "./navigation-model"
-
-const roleLabels: Record<AccessTokenProfile["role"], string> = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
 
 const SIDEBAR_PROFILE_QUERY = gql`
   query SidebarProfile {
@@ -139,6 +135,8 @@ export function Sidebar({
 }) {
   const { t } = useLanguage()
   const { has } = usePlanAccess()
+  const { canSwitch } = useBranches()
+  const [switching, setSwitching] = useState(false)
   const management = managementNavigation.filter(
     (item) =>
       seesManagementItem(profile, item) && planShows(profile, item.to, has)
@@ -190,7 +188,7 @@ export function Sidebar({
       <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto pb-4 [&::-webkit-scrollbar]:hidden">
         <NavigationSection
           label="General"
-          items={primaryNavigationFor(profile.role).filter((item) =>
+          items={primaryNavigationFor(profile).filter((item) =>
             planShows(profile, item.to, has)
           )}
           collapsed={collapsed}
@@ -219,7 +217,7 @@ export function Sidebar({
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold">{profile.name}</p>
               <p className="text-[10px] text-muted-foreground">
-                {t(roleLabels[profile.role])}
+                {rolesLabel(profile, t)}
               </p>
             </div>
           )}
@@ -227,9 +225,11 @@ export function Sidebar({
             onSignOut={onSignOut}
             onOpenSettings={onOpenSettings}
             onOpenPreferences={onOpenPreferences}
+            onSwitchBranch={canSwitch ? () => setSwitching(true) : undefined}
           />
         </div>
       </div>
+      <BranchSwitcher open={switching} onOpenChange={setSwitching} />
     </aside>
   )
 }

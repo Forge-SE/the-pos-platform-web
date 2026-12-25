@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useQuery, useSubscription } from "@apollo/client/react"
 import { BellRingingIcon } from "@phosphor-icons/react"
@@ -8,12 +8,22 @@ import { getAccessTokenProfile } from "@/lib/auth-token"
 import { POLL_INTERVAL } from "@/lib/polling"
 import {
   playStationChime,
+  saveSoundsOn,
+  soundsOn,
   stopStationChime,
+  unlockPaymentChime,
   unlockStationChime,
 } from "@/features/orders/station-chime"
+import {
+  rings,
+  stationFor,
+  ticketStatusAt,
+} from "@/features/orders/station-rules"
+import { STATIONS, stationShown } from "@/features/stations/model"
+import { useScreenStation } from "@/features/stations/station-screen"
 
-const STORAGE_KEY = "pos.station-alarm"
-
+// The kitchen board reads the same cached orders. Every object here needs its
+// id, or these smaller copies replace the board's.
 const ACTIVE_ORDERS = gql`
   query StationAlarmOrders {
     activeOrders {
@@ -21,6 +31,15 @@ const ACTIVE_ORDERS = gql`
       version
       ticketNumber
       status
+      channel
+      createdBy {
+        id
+      }
+      stationTickets {
+        id
+        stationId
+        status
+      }
     }
   }
 `
@@ -32,6 +51,15 @@ const ORDER_CREATED = gql`
       version
       ticketNumber
       status
+      channel
+      createdBy {
+        id
+      }
+      stationTickets {
+        id
+        stationId
+        status
+      }
     }
   }
 `
@@ -43,14 +71,25 @@ const ORDER_CHANGED = gql`
       version
       ticketNumber
       status
+      channel
+      createdBy {
+        id
+      }
+      stationTickets {
+        id
+        stationId
+        status
+      }
     }
   }
 `
 
-type Ticket = { id: string; status: string }
-
-function alertsFor(role: "KITCHEN" | "CASHIER", status: string) {
-  return role === "KITCHEN" ? status === "NEW" : status === "READY"
+type Ticket = {
+  id: string
+  status: string
+  channel?: string
+  createdBy?: { id: string } | null
+  stationTickets?: Array<{ stationId: string; status: string }>
 }
 
 export function StationAlarm({
@@ -60,34 +99,58 @@ export function StationAlarm({
   fullscreen?: boolean
   inline?: boolean
 }) {
-  const role = getAccessTokenProfile()?.role
-  const station = role === "KITCHEN" || role === "CASHIER" ? role : null
-  const [armed, setArmed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "on"
-  )
+  const profile = getAccessTokenProfile()
+  const station = stationFor(profile)
+  const me = profile?.sub
+  const [armed, setArmed] = useState(soundsOn)
   const [pending, setPending] = useState<string[]>([])
   const known = useRef<Map<string, string> | null>(null)
-  const { data } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
+  const screenStation = useScreenStation()
+  // Off the kitchen board, only this notices that the station was removed.
+  const { data: stationList } = useQuery(STATIONS, {
+    skip: station !== "KITCHEN" || !screenStation,
+    pollInterval: POLL_INTERVAL.FALLBACK,
+  })
+  const own =
+    station !== "KITCHEN"
+      ? null
+      : stationList
+        ? (stationShown(stationList.stations, screenStation)?.id ?? null)
+        : screenStation
+  const { data: result } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
     skip: !station,
     // Subscriptions below push changes; this only repairs missed events.
     pollInterval: POLL_INTERVAL.FALLBACK,
   })
 
+  // A station's screen rings for its own tickets, not for every order.
+  const data = useMemo(
+    () =>
+      result && {
+        activeOrders: result.activeOrders.map((order) => ({
+          ...order,
+          status: ticketStatusAt(order, own),
+        })),
+      },
+    [result, own]
+  )
+
   const queued = useRef<Ticket[]>([])
 
-  function absorb(order: Ticket) {
+  function absorb(raw: Ticket) {
     if (!station) return
+    const order = { ...raw, status: ticketStatusAt(raw, own) }
     if (!known.current) {
       queued.current.push(order)
       return
     }
     const previous = known.current.get(order.id)
     known.current.set(order.id, order.status)
-    const hit = alertsFor(station, order.status) && previous !== order.status
+    const hit = rings(station, order, me) && previous !== order.status
     setPending((current) => {
       if (hit)
         return current.includes(order.id) ? current : [...current, order.id]
-      if (!alertsFor(station, order.status)) {
+      if (!rings(station, order, me)) {
         return current.filter((id) => id !== order.id)
       }
       return current
@@ -102,7 +165,7 @@ export function StationAlarm({
       )
       const missed = queued.current.splice(0)
       for (const order of missed) {
-        if (alertsFor(station, order.status)) {
+        if (rings(station, order, me)) {
           setPending((current) =>
             current.includes(order.id) ? current : [...current, order.id]
           )
@@ -120,8 +183,8 @@ export function StationAlarm({
     }
     setPending((current) => {
       const next = current.filter((id) => {
-        const status = known.current?.get(id)
-        return seen.has(id) && status != null && alertsFor(station, status)
+        const order = data.activeOrders.find((entry) => entry.id === id)
+        return order != null && rings(station, order, me)
       })
       if (
         next.length === current.length &&
@@ -131,7 +194,7 @@ export function StationAlarm({
       }
       return next
     })
-  }, [data, station])
+  }, [data, station, me])
 
   useSubscription<{ orderCreated: Ticket }>(ORDER_CREATED, {
     skip: !station,
@@ -164,9 +227,9 @@ export function StationAlarm({
   const label = !armed
     ? "Alarm"
     : ringing
-      ? station === "KITCHEN"
-        ? "New ticket"
-        : "Order ready"
+      ? station === "CASHIER"
+        ? "Order ready"
+        : "New order"
       : "Alarm on"
 
   return (
@@ -186,9 +249,9 @@ export function StationAlarm({
         aria-pressed={armed}
         aria-label={
           !armed
-            ? station === "KITCHEN"
-              ? "Turn on the new-ticket alarm"
-              : "Turn on the order-ready alarm"
+            ? station === "CASHIER"
+              ? "Turn on sounds for ready orders and payments"
+              : "Turn on sounds for new orders and payments"
             : ringing
               ? "Silence the alarm"
               : "Turn the alarm off"
@@ -198,8 +261,9 @@ export function StationAlarm({
         onClick={() => {
           if (!armed) {
             unlockStationChime()
+            unlockPaymentChime()
             playStationChime()
-            localStorage.setItem(STORAGE_KEY, "on")
+            saveSoundsOn(true)
             setArmed(true)
             return
           }
@@ -208,7 +272,7 @@ export function StationAlarm({
             setPending([])
             return
           }
-          localStorage.setItem(STORAGE_KEY, "off")
+          saveSoundsOn(false)
           stopStationChime()
           setArmed(false)
         }}
