@@ -12,6 +12,7 @@ import { MobileScreenHeader } from "@/components/mobile/mobile-screen-header"
 import { Button } from "@/components/ui/button"
 import {
   ListIcon,
+  ListChecksIcon,
   CaretDownIcon,
   HeartbeatIcon,
   ChartLineUpIcon,
@@ -19,6 +20,7 @@ import {
   HandshakeIcon,
   CreditCardIcon,
   StorefrontIcon,
+  TreeStructureIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
@@ -49,6 +51,20 @@ const links = [
     label: "Restaurants",
     to: "/ops",
     icon: StorefrontIcon,
+    exact: true,
+    section: "directory",
+  },
+  {
+    label: "Brands",
+    to: "/ops/brands",
+    icon: TreeStructureIcon,
+    exact: true,
+    section: "directory",
+  },
+  {
+    label: "Onboarding",
+    to: "/ops/onboarding",
+    icon: ListChecksIcon,
     exact: true,
     section: "directory",
   },

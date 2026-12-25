@@ -1,5 +1,6 @@
 import { WalletIcon } from "@phosphor-icons/react"
 import { EmptyState } from "@/components/content-state"
+import { MANUAL_MOMO_LABEL } from "@/features/orders/payment-state-model"
 
 const currency = new Intl.NumberFormat("en-GH", {
   style: "currency",
@@ -13,7 +14,7 @@ function formatMoney(value: number) {
 }
 
 export type PaymentBreakdown = Array<{
-  method: "CASH" | "MOMO" | "TRANSFER"
+  method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
   amount: number
 }>
 
@@ -23,6 +24,11 @@ const paymentMethods = [
     method: "MOMO" as const,
     label: "Mobile money",
     color: "var(--chart-4)",
+  },
+  {
+    method: "MOMO_MANUAL" as const,
+    label: MANUAL_MOMO_LABEL,
+    color: "var(--chart-2)",
   },
   {
     method: "TRANSFER" as const,
@@ -66,7 +72,7 @@ export function PaymentDonut({ breakdown }: { breakdown: PaymentBreakdown }) {
     <div>
       <div
         role="img"
-        aria-label={`Settled sales total ${formatMoney(total)}, split across cash, mobile money, and bank transfer`}
+        aria-label={`Settled sales total ${formatMoney(total)}, split across cash, mobile money, MoMo paid manually, and bank transfer`}
         className="relative mx-auto flex size-44 items-center justify-center rounded-full"
         style={{ background: donutBackground }}
       >
@@ -118,7 +124,7 @@ export function PaymentDonutSkeleton() {
     <div>
       <div className="mx-auto size-44 animate-pulse rounded-full bg-muted/70 motion-reduce:animate-none" />
       <div className="mt-7 space-y-2">
-        {[0, 1, 2].map((item) => (
+        {[0, 1, 2, 3].map((item) => (
           <div
             key={item}
             className="h-10 animate-pulse rounded-md bg-muted/70 motion-reduce:animate-none"

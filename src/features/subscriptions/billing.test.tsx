@@ -61,6 +61,8 @@ function subscription(changes: Partial<Subscription> = {}): Subscription {
     nextPaymentAt: inDays(20),
     interval: "monthly",
     price: 30_000,
+    pricePerBranch: 30_000,
+    branchCount: 1,
     standardPrice: 30_000,
     customPrice: null,
     creditBalance: 0,
@@ -269,6 +271,31 @@ describe("subscription panel", () => {
     ).toBeTruthy()
     expect(state.mutate).toHaveBeenCalledTimes(1)
     expect(window.location.search).toBe("?settings=subscription")
+  })
+
+  it("says who pays for a branch instead of offering it a plan", () => {
+    state.data.MySubscription = { mySubscription: null }
+    state.data.MyBranches = {
+      myBranches: [],
+      myBrand: {
+        name: "James Town Coffee",
+        payingBranchName: "Osu",
+        paysHere: false,
+      },
+    }
+    render(<SubscriptionPanel canManage />)
+    expect(
+      screen.getByText("James Town Coffee pays for this branch.")
+    ).toBeTruthy()
+    expect(screen.queryByText("No plan yet")).toBeNull()
+  })
+
+  it("shows what each branch adds to a brand's price", () => {
+    state.data.MySubscription = {
+      mySubscription: subscription({ price: 90_000, branchCount: 3 }),
+    }
+    render(<SubscriptionPanel canManage />)
+    expect(screen.getByText(/^3 branches at .*300/)).toBeTruthy()
   })
 })
 

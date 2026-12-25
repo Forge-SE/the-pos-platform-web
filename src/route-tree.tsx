@@ -88,6 +88,33 @@ const performanceRoute = createRoute({
   head: () => ({ meta: [{ title: "Performance | Ovaal" }] }),
 })
 
+const branchesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches",
+  component: lazyRouteComponent(() => import("@/pages/Branches"), "Branches"),
+  head: () => ({ meta: [{ title: "Branches | Ovaal" }] }),
+})
+
+const sharedMenuRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches/menu",
+  component: lazyRouteComponent(
+    () => import("@/pages/SharedMenu"),
+    "SharedMenu"
+  ),
+  head: () => ({ meta: [{ title: "Shared menu | Ovaal" }] }),
+})
+
+const branchSalesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/branches/sales",
+  component: lazyRouteComponent(
+    () => import("@/pages/BranchSales"),
+    "BranchSales"
+  ),
+  head: () => ({ meta: [{ title: "Item sales by branch | Ovaal" }] }),
+})
+
 const teamRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/team",
@@ -100,6 +127,13 @@ const customersRoute = createRoute({
   path: "/customers",
   component: lazyRouteComponent(() => import("@/pages/Customers"), "Customers"),
   head: () => ({ meta: [{ title: "Customers | Ovaal" }] }),
+})
+
+const paymentsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/payments",
+  component: lazyRouteComponent(() => import("@/pages/Payments"), "Payments"),
+  head: () => ({ meta: [{ title: "Payments | Ovaal" }] }),
 })
 
 const tablesRoute = createRoute({
@@ -219,6 +253,18 @@ const opsRestaurantsRoute = createRoute({
   }),
 })
 
+const opsOnboardingRoute = createRoute({
+  getParentRoute: () => opsLayoutRoute,
+  path: "/ops/onboarding",
+  component: lazyRouteComponent(
+    () => import("@/pages/OpsOnboarding"),
+    "OpsOnboarding"
+  ),
+  head: () => ({
+    meta: [{ title: "Onboarding | Platform" }, ...noIndexMeta],
+  }),
+})
+
 const opsProvisionRoute = createRoute({
   getParentRoute: () => opsLayoutRoute,
   path: "/ops/new",
@@ -309,6 +355,13 @@ const opsHealthRoute = createRoute({
   }),
 })
 
+const opsBrandsRoute = createRoute({
+  getParentRoute: () => opsLayoutRoute,
+  path: "/ops/brands",
+  component: lazyRouteComponent(() => import("@/pages/OpsBrands"), "OpsBrands"),
+  head: () => ({ meta: [{ title: "Brands | Platform" }, ...noIndexMeta] }),
+})
+
 const opsTeamRoute = createRoute({
   getParentRoute: () => opsLayoutRoute,
   path: "/ops/team",
@@ -390,7 +443,11 @@ export const routeTree = rootRoute.addChildren([
     ordersRoute,
     performanceRoute,
     teamRoute,
+    branchesRoute,
+    sharedMenuRoute,
+    branchSalesRoute,
     customersRoute,
+    paymentsRoute,
     tablesRoute,
     menuRoute,
     inventoryRoute,
@@ -406,10 +463,12 @@ export const routeTree = rootRoute.addChildren([
   opsLayoutRoute.addChildren([
     opsRestaurantsRoute,
     opsRestaurantDetailRoute,
+    opsOnboardingRoute,
     opsProvisionRoute,
     opsMetricsRoute,
     opsHealthRoute,
     opsTeamRoute,
+    opsBrandsRoute,
     opsPartnersRoute,
     opsSubscriptionsRoute,
     opsSubscriptionTierRoute,

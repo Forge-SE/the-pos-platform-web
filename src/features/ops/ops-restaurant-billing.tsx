@@ -391,7 +391,7 @@ function PlanFacts({ subscription }: { subscription: OpsSubscription }) {
     ],
     [
       "Price",
-      `${priceLabel(subscription.price)} / ${INTERVAL_UNIT[subscription.interval]}`,
+      `${priceLabel(subscription.price)} / ${INTERVAL_UNIT[subscription.interval]}${subscription.branchCount > 1 ? ` for ${subscription.branchCount} branches` : ""}`,
     ],
     [
       subscription.cancelAtPeriodEnd ? "Ends" : "Next payment",
@@ -694,7 +694,7 @@ function PriceDialog({
   return (
     <FormDialog
       title="Agreed price"
-      description={`Standard is ${formatMoney(subscription.standardPrice)} / ${INTERVAL_UNIT[subscription.interval]}. The agreed price replaces it from their next payment.`}
+      description={`Standard is ${formatMoney(subscription.standardPrice)} / ${INTERVAL_UNIT[subscription.interval]}. The agreed price replaces it from their next payment.${subscription.branchCount > 1 ? ` Both are for each of the brand's ${subscription.branchCount} branches.` : ""}`}
       save="Save price"
       onClose={onClose}
       onSubmit={async () => {

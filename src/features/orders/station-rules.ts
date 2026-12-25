@@ -27,14 +27,6 @@ export function rings(
   return station === "KITCHEN" || !me || order.createdBy?.id !== me
 }
 
-/** A payment the provider confirmed, not cash someone just put in the drawer. */
-export function paymentConfirmed(order: {
-  paymentStatus: string
-  payment?: { method: string } | null
-}): boolean {
-  return order.paymentStatus === "PAID" && order.payment?.method === "MOMO"
-}
-
 /**
  * The order's status as one station sees it. An order made elsewhere has
  * nothing to ring about; one from before there were stations counts as whole.

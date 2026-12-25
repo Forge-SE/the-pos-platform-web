@@ -41,6 +41,7 @@ import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { CategoryColors } from "@/features/menu/category-colors"
 import { ConfigureOptionsModal } from "@/features/menu/modals/configure-options-modal"
 import { StationSettings } from "@/features/stations/station-settings"
+import { SharedPriceDialog } from "@/features/menu/modals/shared-price-dialog"
 import { EditItemModal } from "@/features/menu/modals/edit-item-modal"
 import {
   COMPLETE_ITEM_IMAGE_UPLOAD,
@@ -57,6 +58,7 @@ import type {
 } from "@/features/menu/model"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { manages } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 
 export function MenuManagement() {
@@ -488,32 +490,34 @@ export function MenuManagement() {
                                   )}
                                 </Badge>
                               </span>
-                              <label
-                                className={`absolute top-2 right-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur transition-opacity hover:bg-black/70 ${busy ? "pointer-events-none opacity-70" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
-                              >
-                                {busy ? (
-                                  <SpinnerGapIcon className="size-3.5 animate-spin" />
-                                ) : (
-                                  <ImageIcon className="size-3.5" />
-                                )}
-                                {uploadState.status === "uploading"
-                                  ? "Uploading…"
-                                  : uploadState.status === "verifying"
-                                    ? "Verifying…"
-                                    : "Change photo"}
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  className="sr-only"
-                                  disabled={busy}
-                                  onChange={(event) => {
-                                    const file = event.target.files?.[0]
-                                    if (file)
-                                      void uploadItemImage(item.id, file)
-                                    event.currentTarget.value = ""
-                                  }}
-                                />
-                              </label>
+                              {!item.shared && (
+                                <label
+                                  className={`absolute top-2 right-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur transition-opacity hover:bg-black/70 ${busy ? "pointer-events-none opacity-70" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
+                                >
+                                  {busy ? (
+                                    <SpinnerGapIcon className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <ImageIcon className="size-3.5" />
+                                  )}
+                                  {uploadState.status === "uploading"
+                                    ? "Uploading…"
+                                    : uploadState.status === "verifying"
+                                      ? "Verifying…"
+                                      : "Change photo"}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="sr-only"
+                                    disabled={busy}
+                                    onChange={(event) => {
+                                      const file = event.target.files?.[0]
+                                      if (file)
+                                        void uploadItemImage(item.id, file)
+                                      event.currentTarget.value = ""
+                                    }}
+                                  />
+                                </label>
+                              )}
                             </div>
                             <div className="p-4">
                               <div className="flex items-start justify-between gap-3">
@@ -527,6 +531,17 @@ export function MenuManagement() {
                               {item.description && (
                                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                                   {item.description}
+                                </p>
+                              )}
+                              {item.shared && (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {t(
+                                    item.hiddenHere
+                                      ? "Shared menu · not sold here"
+                                      : item.ownPrice
+                                        ? "Shared menu · own price"
+                                        : "Shared menu"
+                                  )}
                                 </p>
                               )}
                               <MealPreparationTime
@@ -592,9 +607,18 @@ export function MenuManagement() {
         groups={groups}
         onAddCategory={openCategoryModal}
       />
+      {editingItem?.shared && (
+        <SharedPriceDialog
+          key={editingItem.id}
+          item={editingItem}
+          canHide={manages(profile)}
+          onClose={() => setEditItemParam(null)}
+          onSaved={() => refetch()}
+        />
+      )}
       <EditItemModal
         item={editingItem}
-        open={editItemParam !== null}
+        open={editItemParam !== null && !editingItem?.shared}
         onOpenChange={(open) => {
           if (!open) setEditItemParam(null)
         }}
@@ -624,8 +648,9 @@ export function MenuManagement() {
         onChanged={() => {
           void refetch()
         }}
-        items={items}
-        groups={groups}
+        // What the brand shares is changed on its shared menu.
+        items={items.filter((item) => !item.shared)}
+        groups={groups.filter((group) => !group.shared)}
       />
     </div>
   )
