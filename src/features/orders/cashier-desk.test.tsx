@@ -158,17 +158,15 @@ vi.mock("@apollo/client/react", () => {
 vi.mock("@/components/language-provider", () => ({
   useLanguage: () => ({ t: (text: string) => text }),
 }))
-vi.mock("@/lib/auth-token", () => ({
+vi.mock("@/lib/auth-token", async (original) => ({
+  ...(await original<object>()),
   getAccessTokenProfile: () => ({
+    sub: "cashier",
     role: "CASHIER",
     permissions: calls.permissions,
   }),
 }))
 vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: () => true }))
-vi.mock("@/lib/auth-token", async (original) => ({
-  ...(await original<object>()),
-  getAccessTokenProfile: () => ({ sub: "cashier", role: "CASHIER" }),
-}))
 vi.mock("./cashier-live-orders", () => ({ CashierLiveOrders: () => null }))
 vi.mock("./station-alarm", () => ({ StationAlarm: () => null }))
 vi.mock("./receipt-dialog", () => ({ ReceiptDialog: () => null }))

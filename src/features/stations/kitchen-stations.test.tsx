@@ -30,6 +30,7 @@ vi.mock("@apollo/client/react", () => {
   const mutations = new Map<string, (options?: unknown) => unknown>()
   return {
     useApolloClient: () => ({ cache: { updateQuery: () => undefined } }),
+    useSubscription: () => undefined,
     useQuery: (document: DocumentNode) => ({
       data:
         nameOf(document) === "Stations"
@@ -77,6 +78,8 @@ const order = (number: number, batchId: string | null = null) => ({
   ticketNumber: `T${number}`,
   status: "NEW",
   diningType: "DINE_IN",
+  channel: "counter",
+  paymentStatus: "UNPAID",
   notes: null,
   version: 1,
   createdAt: new Date().toISOString(),

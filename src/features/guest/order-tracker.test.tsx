@@ -27,6 +27,7 @@ const order = (over: Partial<TrackedOrder> = {}): TrackedOrder => ({
   completedAt: null,
   cancelledAt: null,
   estimatedReadyAt: ago(-12),
+  parts: [],
   items: [
     {
       name: "Club",
@@ -136,6 +137,31 @@ describe("order tracker", () => {
     expect(screen.queryByText(/Orders you place here/)).toBeNull()
     rerender(sheet(false))
     expect(screen.getByText(/Orders you place here/)).toBeTruthy()
+  })
+
+  it("shows how far each station's part has got", () => {
+    render(
+      <OrdersSheet
+        open
+        onOpenChange={vi.fn()}
+        orders={[
+          order({
+            parts: [
+              { name: "Drinks", status: "READY" },
+              { name: "Food", status: "NEW" },
+            ],
+          }),
+        ]}
+        now={NOW}
+        currency="GHS"
+        loading={false}
+        error={null}
+      />
+    )
+    expect(screen.getByText("Drinks").parentElement?.textContent).toMatch(
+      /Ready/
+    )
+    expect(screen.getByText("Food")).toBeTruthy()
   })
 
   it("lists live orders with their steps and earlier ones below", () => {

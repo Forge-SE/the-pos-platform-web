@@ -365,6 +365,115 @@ const french: Record<string, string> = {
     "Créez un brouillon, affichez le ticket, puis activez-le pour la caisse.",
   "Add the people who use this till. Each person chooses a PIN the first time they sign in.":
     "Ajoutez les personnes qui utilisent cette caisse. Chacune choisit un code PIN lors de sa première connexion.",
+  "Import a menu": "Importer un menu",
+  "Upload your menu, then check it before anything is saved.":
+    "Envoyez votre menu, puis vérifiez-le avant tout enregistrement.",
+  "Check every item. Nothing is saved until you choose Save to menu.":
+    "Vérifiez chaque article. Rien n’est enregistré avant que vous choisissiez Enregistrer dans le menu.",
+  "A CSV or Excel sheet, a PDF, or a clear photo of a printed menu.":
+    "Une feuille CSV ou Excel, un PDF ou une photo nette d’un menu imprimé.",
+  "A CSV or Excel (.xlsx) sheet.": "Une feuille CSV ou Excel (.xlsx).",
+  "Choose a file": "Choisir un fichier",
+  "Choose another file": "Choisir un autre fichier",
+  "Menu file": "Fichier du menu",
+  "Reading your menu. A long PDF or photo can take a few minutes.":
+    "Lecture de votre menu. Un long PDF ou une photo peut prendre quelques minutes.",
+  "Reading PDFs and photos isn’t set up yet, so use a spreadsheet for now.":
+    "La lecture des PDF et des photos n’est pas encore configurée ; utilisez une feuille de calcul pour le moment.",
+  "Download the spreadsheet template":
+    "Télécharger le modèle de feuille de calcul",
+  "In the Options column, write choices like this: Size (choose 1): Regular, Large +15; Extras (up to 3): Egg +5, Chicken +20":
+    "Dans la colonne Options, écrivez les choix ainsi : Size (choose 1): Regular, Large +15; Extras (up to 3): Egg +5, Chicken +20",
+  "Items already on your menu are updated, not added twice. Items not listed here stay as they are.":
+    "Les articles déjà au menu sont mis à jour, pas ajoutés en double. Les articles absents de cette liste ne changent pas.",
+  "Show all items": "Afficher tous les articles",
+  "Show only items to fix": "Afficher seulement les articles à corriger",
+  "Leave without saving? Your changes will be lost.":
+    "Quitter sans enregistrer ? Vos modifications seront perdues.",
+  "Keep reviewing": "Continuer la vérification",
+  "Discard import": "Abandonner l’importation",
+  "New items:": "Nouveaux articles :",
+  "Updates:": "Mises à jour :",
+  "To fix:": "À corriger :",
+  "Save to menu": "Enregistrer dans le menu",
+  "Menu imported": "Menu importé",
+  "Added:": "Ajoutés :",
+  "Updated:": "Mis à jour :",
+  "Unchanged:": "Inchangés :",
+  "Item name": "Nom de l’article",
+  "Unnamed item": "Article sans nom",
+  Category: "Catégorie",
+  "Price in cedis": "Prix en cedis",
+  Description: "Description",
+  "Leave out": "Ne pas importer",
+  "New item": "Nouvel article",
+  "Updates existing item": "Met à jour un article existant",
+  "Price now:": "Prix actuel :",
+  "Moves from:": "Déplacé depuis :",
+  "Currently unavailable": "Actuellement indisponible",
+  "Go to the first problem": "Aller au premier problème",
+  "New category: it will appear for every restaurant on Ovaal.":
+    "Nouvelle catégorie : elle apparaîtra pour tous les restaurants sur Ovaal.",
+  "On this item now, and switched off when you save:":
+    "Actuellement sur cet article, et désactivé à l’enregistrement :",
+  "PDFs and photos are sent to Anthropic, an outside AI company, to be read. Spreadsheets are not.":
+    "Les PDF et les photos sont envoyés à Anthropic, une société d’IA externe, pour être lus. Pas les feuilles de calcul.",
+  "Enter the extra price of each choice in cedis, or 0 if it’s free.":
+    "Saisissez le supplément de chaque choix en cedis, ou 0 s’il est gratuit.",
+  "A choice group name is longer than 120 characters.":
+    "Le nom d’un groupe de choix dépasse 120 caractères.",
+  "A choice group name can’t start with =, +, - or @.":
+    "Le nom d’un groupe de choix ne peut pas commencer par =, +, - ou @.",
+  "A choice group can have up to 30 choices.":
+    "Un groupe peut contenir jusqu’à 30 choix.",
+  "A choice name is longer than 120 characters.":
+    "Le nom d’un choix dépasse 120 caractères.",
+  "A choice name can’t start with =, +, - or @.":
+    "Le nom d’un choix ne peut pas commencer par =, +, - ou @.",
+  "The category is longer than 120 characters.":
+    "La catégorie dépasse 120 caractères.",
+  "The category can’t start with =, +, - or @.":
+    "La catégorie ne peut pas commencer par =, +, - ou @.",
+  "The item name is longer than 160 characters.":
+    "Le nom de l’article dépasse 160 caractères.",
+  "The item name can’t start with =, +, - or @.":
+    "Le nom de l’article ne peut pas commencer par =, +, - ou @.",
+  "The description is longer than 1000 characters.":
+    "La description dépasse 1000 caractères.",
+  "The description can’t start with =, +, - or @.":
+    "La description ne peut pas commencer par =, +, - ou @.",
+  "The price is too high.": "Le prix est trop élevé.",
+  "An item can have up to 10 choice groups.":
+    "Un article peut avoir jusqu’à 10 groupes de choix.",
+  Choices: "Choix",
+  "Choice group": "Groupe de choix",
+  "Choice group name": "Nom du groupe de choix",
+  "Pick at least": "Au moins",
+  "and at most": "et au plus",
+  "Remove choice group": "Supprimer le groupe de choix",
+  "Choice name": "Nom du choix",
+  "Extra price in cedis": "Supplément en cedis",
+  "Remove choice": "Supprimer le choix",
+  "Add choice": "Ajouter un choix",
+  "Add choice group": "Ajouter un groupe de choix",
+  "The choices already on this item will be kept.":
+    "Les choix actuels de cet article seront conservés.",
+  "Choose a category.": "Choisissez une catégorie.",
+  "Enter the item name.": "Saisissez le nom de l’article.",
+  "Enter the price in cedis, such as 45.00.":
+    "Saisissez le prix en cedis, par exemple 45.00.",
+  "This item is listed twice in the same category.":
+    "Cet article figure deux fois dans la même catégorie.",
+  "Two choice groups have the same name.":
+    "Deux groupes de choix portent le même nom.",
+  "Name every choice group.": "Nommez chaque groupe de choix.",
+  "Each choice group needs at least one choice.":
+    "Chaque groupe doit contenir au moins un choix.",
+  "Name every choice.": "Nommez chaque choix.",
+  "A choice group lists the same choice twice.":
+    "Un groupe contient deux fois le même choix.",
+  "Check how many choices customers can pick.":
+    "Vérifiez combien de choix les clients peuvent faire.",
   "Build categories, items, modifier choices, and availability.":
     "Créez des catégories, des articles, des options et gérez leur disponibilité.",
   Counter: "Caisse",
@@ -1055,16 +1164,12 @@ const french: Record<string, string> = {
   "Off the menu": "Hors carte",
   "own item": "article propre",
   "not sold": "non vendu",
-  Choices: "Choix",
   "Add choices": "Ajouter des choix",
   "Edit {name}": "Modifier {name}",
   "Changes reach every branch. A branch's own price stays as it is.":
     "Les modifications s'appliquent à toutes les succursales. Le prix propre à une succursale ne change pas.",
   "Take off every menu": "Retirer de toutes les cartes",
   "Put back on the menu": "Remettre à la carte",
-  "Item name": "Nom de l'article",
-  Category: "Catégorie",
-  Description: "Description",
   "Shared price (GHS)": "Prix commun (GHS)",
   "Preparation time (minutes)": "Temps de préparation (minutes)",
   "Change photo": "Changer la photo",
@@ -1084,7 +1189,6 @@ const french: Record<string, string> = {
   "Could not save this item.": "Impossible d'enregistrer cet article.",
   "Could not upload the photo.": "Impossible d'envoyer la photo.",
   "Enter an item name.": "Saisissez le nom de l'article.",
-  "Choose a category.": "Choisissez une catégorie.",
   "Use a valid cedi amount with no more than two decimal places.":
     "Saisissez un montant en cedis valide, avec deux décimales au plus.",
   "Enter the preparation time in whole minutes.":
@@ -1092,7 +1196,6 @@ const french: Record<string, string> = {
   "Add shared choices": "Ajouter des choix communs",
   "Changes reach every item and branch that uses them.":
     "Les modifications s'appliquent à tous les articles et succursales qui les utilisent.",
-  "Pick at least": "Choisir au moins",
   "Pick at most": "Choisir au plus",
   "Options and extra price (GHS)": "Options et supplément (GHS)",
   "Option name": "Nom de l'option",

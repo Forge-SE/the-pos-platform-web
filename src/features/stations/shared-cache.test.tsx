@@ -30,6 +30,8 @@ vi.mock("@/lib/auth-token", () => ({
 vi.mock("@/features/orders/station-chime", () => ({
   playPaymentChime: vi.fn(),
   playStationChime: vi.fn(),
+  saveSoundsOn: vi.fn(),
+  soundsOn: () => true,
   stopStationChime: vi.fn(),
   unlockPaymentChime: vi.fn(),
   unlockStationChime: vi.fn(),
@@ -54,6 +56,9 @@ const order = (number: number, status = "NEW", version = 1) => ({
   status,
   diningType: "DINE_IN",
   channel: "counter",
+  paymentStatus: "UNPAID",
+  momoPayment: null,
+  manualMomoPayment: null,
   delivery: null,
   notes: null,
   version,

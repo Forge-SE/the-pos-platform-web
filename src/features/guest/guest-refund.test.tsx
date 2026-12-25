@@ -18,7 +18,9 @@ const runtime = vi.hoisted(() => ({ confirm: vi.fn(), clearCart: vi.fn() }))
 vi.mock("@apollo/client/react", () => ({
   useMutation: () => [runtime.confirm],
   useQuery: (_query: unknown, options: { skip?: boolean }) => ({
-    data: options.skip ? undefined : { myRefundDue: payment },
+    data: options.skip
+      ? undefined
+      : { myRefundDue: payment, guestVenue: { restaurant: { theme: null } } },
   }),
 }))
 vi.mock("@tanstack/react-router", () => ({
