@@ -90,7 +90,7 @@ export function timeLeft(
 ): string | null {
   if (order.status !== "NEW" && order.status !== "PREPARING") return null
   if (!order.estimatedReadyAt) return null
-  const minutes = Math.ceil(
+  const minutes = Math.round(
     (new Date(order.estimatedReadyAt).getTime() - now) / MINUTE
   )
   return minutes > 0 ? `About ${minutes} min` : "Any minute now"
