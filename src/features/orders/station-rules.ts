@@ -26,3 +26,24 @@ export function rings(
   if (order.status !== "NEW") return false
   return station === "KITCHEN" || !me || order.createdBy?.id !== me
 }
+
+/**
+ * The order's status as one station sees it. An order made elsewhere has
+ * nothing to ring about; one from before there were stations counts as whole.
+ */
+export function ticketStatusAt(
+  order: {
+    status: string
+    stationTickets?: Array<{ stationId: string; status: string }>
+  },
+  stationId: string | null
+): string {
+  // A cancelled order keeps its tickets as they were, and must not ring.
+  if (order.status === "CANCELLED" || order.status === "COMPLETED")
+    return order.status
+  if (!stationId || !order.stationTickets?.length) return order.status
+  return (
+    order.stationTickets.find((ticket) => ticket.stationId === stationId)
+      ?.status ?? "ELSEWHERE"
+  )
+}

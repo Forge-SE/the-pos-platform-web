@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useQuery, useSubscription } from "@apollo/client/react"
 import { BellRingingIcon } from "@phosphor-icons/react"
@@ -14,8 +14,16 @@ import {
   unlockPaymentChime,
   unlockStationChime,
 } from "@/features/orders/station-chime"
-import { rings, stationFor } from "@/features/orders/station-rules"
+import {
+  rings,
+  stationFor,
+  ticketStatusAt,
+} from "@/features/orders/station-rules"
+import { STATIONS, stationShown } from "@/features/stations/model"
+import { useScreenStation } from "@/features/stations/station-screen"
 
+// The kitchen board reads the same cached orders. Every object here needs its
+// id, or these smaller copies replace the board's.
 const ACTIVE_ORDERS = gql`
   query StationAlarmOrders {
     activeOrders {
@@ -25,6 +33,11 @@ const ACTIVE_ORDERS = gql`
       status
       createdBy {
         id
+      }
+      stationTickets {
+        id
+        stationId
+        status
       }
     }
   }
@@ -40,6 +53,11 @@ const ORDER_CREATED = gql`
       createdBy {
         id
       }
+      stationTickets {
+        id
+        stationId
+        status
+      }
     }
   }
 `
@@ -54,6 +72,11 @@ const ORDER_CHANGED = gql`
       createdBy {
         id
       }
+      stationTickets {
+        id
+        stationId
+        status
+      }
     }
   }
 `
@@ -62,6 +85,7 @@ type Ticket = {
   id: string
   status: string
   createdBy?: { id: string } | null
+  stationTickets?: Array<{ stationId: string; status: string }>
 }
 
 export function StationAlarm({
@@ -77,16 +101,41 @@ export function StationAlarm({
   const [armed, setArmed] = useState(soundsOn)
   const [pending, setPending] = useState<string[]>([])
   const known = useRef<Map<string, string> | null>(null)
-  const { data } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
+  const screenStation = useScreenStation()
+  // Off the kitchen board, only this notices that the station was removed.
+  const { data: stationList } = useQuery(STATIONS, {
+    skip: station !== "KITCHEN" || !screenStation,
+    pollInterval: POLL_INTERVAL.FALLBACK,
+  })
+  const own =
+    station !== "KITCHEN"
+      ? null
+      : stationList
+        ? (stationShown(stationList.stations, screenStation)?.id ?? null)
+        : screenStation
+  const { data: result } = useQuery<{ activeOrders: Ticket[] }>(ACTIVE_ORDERS, {
     skip: !station,
     // Subscriptions below push changes; this only repairs missed events.
     pollInterval: POLL_INTERVAL.FALLBACK,
   })
 
+  // A station's screen rings for its own tickets, not for every order.
+  const data = useMemo(
+    () =>
+      result && {
+        activeOrders: result.activeOrders.map((order) => ({
+          ...order,
+          status: ticketStatusAt(order, own),
+        })),
+      },
+    [result, own]
+  )
+
   const queued = useRef<Ticket[]>([])
 
-  function absorb(order: Ticket) {
+  function absorb(raw: Ticket) {
     if (!station) return
+    const order = { ...raw, status: ticketStatusAt(raw, own) }
     if (!known.current) {
       queued.current.push(order)
       return

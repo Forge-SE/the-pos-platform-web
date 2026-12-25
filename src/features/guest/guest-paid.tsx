@@ -1,3 +1,4 @@
+import { OrderParts } from "./order-parts"
 import { MotionValue } from "@/components/motion/motion-value"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
@@ -171,6 +172,7 @@ export function GuestPaidScreen({
             <p className="mt-2.5 text-sm text-neutral-500">
               {progressCopy(order).detail}
             </p>
+            <OrderParts order={order} className="mt-3 text-neutral-600" />
             <ul className="mt-4 space-y-1 text-sm text-neutral-600">
               {order.items.map((item, index) => (
                 <li key={index} className="flex justify-between gap-3">

@@ -28,6 +28,7 @@ import {
   ForkKnifeIcon,
   ListBulletsIcon,
   MagnifyingGlassIcon,
+  PrinterIcon,
   SpinnerGapIcon,
   SquaresFourIcon,
   WarningCircleIcon,
@@ -42,9 +43,28 @@ import { diningLabel } from "@/features/orders/labels"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { cooks } from "@/lib/roles"
 import { hasPermission } from "@/lib/permissions"
+import { POLL_INTERVAL } from "@/lib/polling"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 import { uiAction } from "@/lib/analytics/ui-actions"
+import { BatchCard } from "@/features/stations/batch-card"
+import {
+  STATIONS,
+  STATION_TICKET_FIELDS,
+  atStation,
+  batchTicketText,
+  splitBatches,
+  stationShown,
+  ticketText,
+} from "@/features/stations/model"
+import type { AtStation, Batch, StationTicket } from "@/features/stations/model"
+import { printTicket } from "@/features/stations/print-ticket"
+import { StationParts } from "@/features/stations/station-parts"
+import {
+  setScreenStation,
+  useReportScreen,
+  useScreenStation,
+} from "@/features/stations/station-screen"
 import { OrderAgeFilter, useShowStale } from "./order-age-filter"
 import { splitByAge } from "./order-age"
 import {
@@ -82,6 +102,7 @@ interface OrderItem {
   preparationTimeMinutes: number | null
   notes: string | null
   imageUrl?: string | null
+  stationId: string | null
   modifiers: OrderModifier[]
 }
 
@@ -97,7 +118,11 @@ interface KitchenOrder extends OrderGuestFields, PaymentState {
   createdAt: string
   updatedAt: string
   items: OrderItem[]
+  stationTickets: StationTicket[]
 }
+
+/** The whole order, or one station's part of it. */
+type ShownOrder = AtStation<KitchenOrder>
 
 interface ActiveOrdersData {
   activeOrders: KitchenOrder[]
@@ -120,6 +145,8 @@ interface UpdateStatusVariables {
   status: OrderStatus
 }
 
+// `createdBy` is for the alarm: without it, every order added here would send
+// the alarm back to the server for the whole list.
 const ORDER_FIELDS = gql`
   fragment KitchenOrderFields on Order {
     id
@@ -133,7 +160,11 @@ const ORDER_FIELDS = gql`
     createdAt
     updatedAt
     ...OrderPaymentStateFields
+    createdBy {
+      id
+    }
     ${ORDER_GUEST_FIELDS}
+    ${STATION_TICKET_FIELDS}
     items {
       id
       name
@@ -141,6 +172,7 @@ const ORDER_FIELDS = gql`
       preparationTimeMinutes
       notes
       imageUrl
+      stationId
       modifiers {
         id
         name
@@ -180,6 +212,18 @@ const ORDER_STATUS_CHANGED_SUBSCRIPTION = gql`
 const UPDATE_ORDER_STATUS = gql`
   mutation KitchenUpdateOrderStatus($orderId: ID!, $status: OrderStatus!) {
     updateOrderStatus(orderId: $orderId, status: $status) {
+      ...KitchenOrderFields
+    }
+  }
+  ${ORDER_FIELDS}
+`
+
+const UPDATE_STATION_TICKETS = gql`
+  mutation KitchenUpdateStationTickets(
+    $ticketIds: [ID!]!
+    $status: StationTicketStatus!
+  ) {
+    updateStationTickets(ticketIds: $ticketIds, status: $status) {
       ...KitchenOrderFields
     }
   }
@@ -291,6 +335,29 @@ export function KitchenDisplay({
   const [updateStatus] = useMutation<UpdateStatusData, UpdateStatusVariables>(
     UPDATE_ORDER_STATUS
   )
+  const [updateTickets] = useMutation<
+    { updateStationTickets: KitchenOrder[] },
+    { ticketIds: string[]; status: OrderStatus }
+  >(UPDATE_STATION_TICKETS)
+
+  // A cashier follows whole orders; only a working screen belongs to a station.
+  const stationsQuery = useQuery(STATIONS, {
+    skip: readOnly,
+    pollInterval: POLL_INTERVAL.FALLBACK,
+  })
+  const stations = stationsQuery.data?.stations ?? []
+  const screenStation = useScreenStation()
+  const station = stationShown(stations, screenStation)
+  const shownId = station?.id ?? null
+  // This device's station was removed: keep showing orders, and say so.
+  const [moved, setMoved] = useState(false)
+  const removed = Boolean(stationsQuery.data) && shownId !== screenStation
+  if (removed && !moved) setMoved(true)
+  useEffect(() => {
+    if (removed) setScreenStation(shownId)
+  }, [removed, shownId])
+  const { refetch: refetchStations } = stationsQuery
+  useReportScreen(shownId, () => refetchStations().catch(() => undefined))
 
   useLivePayments()
 
@@ -384,8 +451,17 @@ export function KitchenDisplay({
   }, [subscribeToMore])
 
   const { live, stale } = useMemo(
-    () => splitByAge((data?.activeOrders ?? []).filter(isActiveOrder), now),
-    [data?.activeOrders, now]
+    () =>
+      splitByAge(
+        (data?.activeOrders ?? [])
+          .filter(isActiveOrder)
+          .flatMap((order) =>
+            station ? (atStation(order, station) ?? []) : order
+          )
+          .filter(isActiveOrder),
+        now
+      ),
+    [data?.activeOrders, now, station]
   )
   const { showStale, setShowStale } = useShowStale(stale.length)
   const orders = useMemo(() => {
@@ -423,7 +499,45 @@ export function KitchenDisplay({
     [orders]
   )
 
-  async function advance(order: KitchenOrder) {
+  function problem(mutationError: unknown) {
+    setNotice(
+      errorCode(mutationError) === "CONFLICT"
+        ? "That ticket changed on another device. The board has been refreshed with its current status."
+        : "The ticket could not be updated. Check the connection and try again."
+    )
+  }
+
+  /** One station's tickets. The order follows when its last station is done. */
+  async function advanceTickets(
+    key: string,
+    tickets: Array<StationTicket | undefined>
+  ) {
+    const status = tickets[0]?.status
+    if (!canAdvance || !status || status === "READY") return
+    setNotice(null)
+    setPendingOrderId(key)
+    try {
+      await updateTickets({
+        variables: {
+          ticketIds: tickets.flatMap((ticket) => ticket?.id ?? []),
+          status: nextStatus[status],
+        },
+      })
+    } catch (mutationError) {
+      await refetch().catch(() => undefined)
+      problem(mutationError)
+    } finally {
+      setPendingOrderId(null)
+    }
+  }
+
+  async function advance(shown: ShownOrder) {
+    if (shown.stationTicket && shown.status !== "READY") {
+      touchOrder(shown.id)
+      return advanceTickets(shown.id, [shown.stationTicket])
+    }
+    // A station's ticket holds only its own items: work from the whole order.
+    const order = data?.activeOrders.find(({ id }) => id === shown.id) ?? shown
     if (!isActive(order.status) || !canAdvance) return
     const next = nextStatus[order.status]
     const previous = order
@@ -470,11 +584,7 @@ export function KitchenDisplay({
         }
       )
       await refetch()
-      setNotice(
-        errorCode(mutationError) === "CONFLICT"
-          ? "That ticket changed on another device. The board has been refreshed with its current status."
-          : "The ticket could not be updated. Check the connection and try again."
-      )
+      problem(mutationError)
     } finally {
       setPendingOrderId(null)
     }
@@ -485,9 +595,28 @@ export function KitchenDisplay({
     latestAdvance.current = advance
   })
   const onAdvance = useCallback(
-    (order: KitchenOrder) => void latestAdvance.current(order),
+    (order: ShownOrder) => void latestAdvance.current(order),
     []
   )
+  const onAdvanceBatch = (batch: Batch<ShownOrder>) =>
+    void advanceTickets(
+      batch.id,
+      batch.orders.map((order) => order.stationTicket)
+    )
+  const stationName = station?.name
+  const onPrint = useCallback(
+    (order: ShownOrder) =>
+      printTicket(
+        `${stationName ?? "Kitchen"} ${order.ticketNumber}`,
+        ticketText(stationName ?? "Kitchen", order)
+      ),
+    [stationName]
+  )
+  const onPrintBatch = (batch: Batch<ShownOrder>) =>
+    printTicket(
+      `${stationName ?? "Kitchen"} ${batch.orders.length}`,
+      batchTicketText(stationName ?? "Kitchen", batch.orders)
+    )
 
   return (
     <div
@@ -503,7 +632,9 @@ export function KitchenDisplay({
             {t(readOnly ? "Live orders" : "Live kitchen")}
           </div>
           <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-balance sm:text-4xl">
-            {t(readOnly ? "Order status" : "Kitchen display")}
+            {readOnly
+              ? t("Order status")
+              : (station?.name ?? t("Kitchen display"))}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             {t(
@@ -532,6 +663,23 @@ export function KitchenDisplay({
           </Button>
         </div>
       </header>
+
+      {stations.length > 0 && (
+        <div className="mt-5 max-w-2xl">
+          <MobileTabs
+            label="Station"
+            value={station?.id ?? "ALL"}
+            onChange={(id) => {
+              setMoved(false)
+              setScreenStation(id === "ALL" ? null : id)
+            }}
+            items={[
+              { id: "ALL", label: "All stations" },
+              ...stations.map(({ id, name }) => ({ id, label: name })),
+            ]}
+          />
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
         {view === "board" && (
@@ -593,6 +741,27 @@ export function KitchenDisplay({
         </div>
       )}
 
+      {moved && !removed && (
+        <div
+          role="status"
+          className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
+        >
+          <span>
+            {t("The station this screen was showing has been removed.")}{" "}
+            {station
+              ? `${t("It now shows")} ${station.name}.`
+              : t("It now shows every order.")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMoved(false)}
+            className="shrink-0 font-semibold underline underline-offset-4"
+          >
+            {t("Dismiss")}
+          </button>
+        </div>
+      )}
+
       {notice && (
         <div
           role="status"
@@ -634,6 +803,9 @@ export function KitchenDisplay({
           pendingOrderId={pendingOrderId}
           highlightId={highlightId}
           onAdvance={onAdvance}
+          onAdvanceBatch={onAdvanceBatch}
+          onPrint={onPrint}
+          onPrintBatch={onPrintBatch}
         />
       ) : (
         <TableView
@@ -654,10 +826,15 @@ export function KitchenDisplay({
   )
 }
 
-function isActiveOrder(order: KitchenOrder): order is KitchenOrder & {
-  status: ActiveStatus
-} {
+function isActiveOrder<T extends KitchenOrder>(
+  order: T
+): order is T & { status: ActiveStatus } {
   return isActive(order.status)
+}
+
+/** Where to take it: the table, or the order's own number without one. */
+function placeOf(order: KitchenOrder) {
+  return order.orderPoint?.label ?? order.ticketNumber
 }
 
 function ViewButton({
@@ -695,8 +872,11 @@ function BoardView({
   pendingOrderId,
   highlightId,
   onAdvance,
+  onAdvanceBatch,
+  onPrint,
+  onPrintBatch,
 }: {
-  orders: Array<KitchenOrder & { status: ActiveStatus }>
+  orders: Array<ShownOrder & { status: ActiveStatus }>
   counts: Record<ActiveStatus, number>
   loading: boolean
   searching: boolean
@@ -705,7 +885,10 @@ function BoardView({
   readOnly: boolean
   pendingOrderId: string | null
   highlightId: string | null
-  onAdvance: (order: KitchenOrder) => void
+  onAdvance: (order: ShownOrder) => void
+  onAdvanceBatch: (batch: Batch<ShownOrder>) => void
+  onPrint: (order: ShownOrder) => void
+  onPrintBatch: (batch: Batch<ShownOrder>) => void
 }) {
   const boardRef = useRef<HTMLElement>(null)
   useListMotion(boardRef)
@@ -831,18 +1014,32 @@ function BoardView({
                     }
                   />
                 ) : (
-                  columnOrders.map((order) => (
-                    <OrderCard
-                      key={order.id}
-                      order={order}
-                      now={now}
-                      canAdvance={canAdvance}
-                      readOnly={readOnly}
-                      pending={pendingOrderId === order.id}
-                      highlighted={highlightId === order.id}
-                      onAdvance={onAdvance}
-                    />
-                  ))
+                  splitBatches(columnOrders).map((entry) =>
+                    "batch" in entry ? (
+                      <BatchCard
+                        key={entry.batch.id}
+                        batch={entry.batch}
+                        placeOf={placeOf}
+                        canAdvance={canAdvance}
+                        readOnly={readOnly}
+                        pending={pendingOrderId === entry.batch.id}
+                        onAdvance={onAdvanceBatch}
+                        onPrint={onPrintBatch}
+                      />
+                    ) : (
+                      <OrderCard
+                        key={entry.order.id}
+                        order={entry.order}
+                        now={now}
+                        canAdvance={canAdvance}
+                        readOnly={readOnly}
+                        pending={pendingOrderId === entry.order.id}
+                        highlighted={highlightId === entry.order.id}
+                        onAdvance={onAdvance}
+                        onPrint={onPrint}
+                      />
+                    )
+                  )
                 )}
               </div>
             </section>
@@ -861,18 +1058,22 @@ const OrderCard = memo(function OrderCard({
   pending,
   highlighted = false,
   onAdvance,
+  onPrint,
 }: {
-  order: KitchenOrder & { status: ActiveStatus }
+  order: ShownOrder & { status: ActiveStatus }
   now: number
   canAdvance: boolean
   readOnly: boolean
   pending: boolean
   highlighted?: boolean
-  onAdvance: (order: KitchenOrder) => void
+  onAdvance: (order: ShownOrder) => void
+  onPrint: (order: ShownOrder) => void
 }) {
   const minutes = elapsedMinutes(order.createdAt, now)
   const isLate = minutes >= 20
   const ActionIcon = actionIcon[order.status]
+  // Handed over as one: this part is done, another station's isn't.
+  const waiting = order.status === "READY" && order.waitingFor?.length
 
   return (
     <article
@@ -909,6 +1110,9 @@ const OrderCard = memo(function OrderCard({
         </span>
       </div>
 
+      {!order.stationTicket && (
+        <StationParts tickets={order.stationTickets} className="mx-4 mt-3" />
+      )}
       <div className="mx-4 mt-3 border-t border-border/60" />
       <ul className="space-y-4 px-4 py-4">
         {order.items.map((item) => (
@@ -976,15 +1180,26 @@ const OrderCard = memo(function OrderCard({
       )}
 
       {!readOnly && (
-        <div className="border-t border-border/60 p-3">
+        <div className="flex gap-2 border-t border-border/60 p-3">
+          {order.stationTicket && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={`Print ticket ${order.ticketNumber}`}
+              title="Print ticket"
+              onClick={() => onPrint(order)}
+            >
+              <PrinterIcon aria-hidden="true" />
+            </Button>
+          )}
           <Button
-            className="w-full"
+            className="min-w-0 flex-1"
             variant={order.status === "READY" ? "secondary" : "default"}
             onClick={() => onAdvance(order)}
             {...uiAction("kitchen_order_advanced", {
               from_status: order.status,
             })}
-            disabled={!canAdvance || pending}
+            disabled={!canAdvance || pending || Boolean(waiting)}
           >
             {pending ? (
               <SpinnerGapIcon
@@ -995,8 +1210,14 @@ const OrderCard = memo(function OrderCard({
             ) : (
               <ActionIcon aria-hidden="true" data-icon="inline-start" />
             )}
-            {pending ? "Updating…" : actionLabel[order.status]}
-            {!pending && (
+            <span className="truncate">
+              {pending
+                ? "Updating…"
+                : waiting
+                  ? `Waiting for ${order.waitingFor?.join(", ")}`
+                  : actionLabel[order.status]}
+            </span>
+            {!pending && !waiting && (
               <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
             )}
           </Button>
@@ -1019,7 +1240,7 @@ function TableView({
   highlightId,
   onAdvance,
 }: {
-  orders: Array<KitchenOrder & { status: ActiveStatus }>
+  orders: Array<ShownOrder & { status: ActiveStatus }>
   search: string
   onSearchChange: (value: string) => void
   onRefresh: () => void
@@ -1029,7 +1250,7 @@ function TableView({
   readOnly: boolean
   pendingOrderId: string | null
   highlightId: string | null
-  onAdvance: (order: KitchenOrder) => void
+  onAdvance: (order: ShownOrder) => void
 }) {
   const tableRef = useRef<HTMLDivElement>(null)
   useListMotion(tableRef)
@@ -1093,6 +1314,7 @@ function TableView({
           {visible.map((order) => {
             const ActionIcon = actionIcon[order.status]
             const pending = pendingOrderId === order.id
+            const waiting = order.status === "READY" && order.waitingFor?.length
             const highlighted = highlightId === order.id
             return (
               <tr
@@ -1176,7 +1398,7 @@ function TableView({
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={!canAdvance || pending}
+                      disabled={!canAdvance || pending || Boolean(waiting)}
                       onClick={() => onAdvance(order)}
                       {...uiAction("kitchen_order_advanced", {
                         from_status: order.status,
@@ -1194,7 +1416,11 @@ function TableView({
                           data-icon="inline-start"
                         />
                       )}
-                      {pending ? "Updating…" : actionLabel[order.status]}
+                      {pending
+                        ? "Updating…"
+                        : waiting
+                          ? `Waiting for ${order.waitingFor?.join(", ")}`
+                          : actionLabel[order.status]}
                     </Button>
                   </td>
                 )}

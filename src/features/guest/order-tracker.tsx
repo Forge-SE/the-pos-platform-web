@@ -6,6 +6,7 @@ import { MotionValue } from "@/components/motion/motion-value"
 import { GuestError, GuestSheet } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
 import type { TrackedOrder } from "@/features/guest/operations"
+import { OrderParts } from "@/features/guest/order-parts"
 import {
   STEP_COUNT,
   isInProgress,
@@ -233,6 +234,7 @@ export function OrdersSheet({
                 ) : null}
               </div>
               <p className="mt-0.5 text-sm text-neutral-500">{copy.detail}</p>
+              <OrderParts order={order} className="mt-3 text-neutral-600" />
               <OrderTimeline order={order} />
               <OrderItems order={order} currency={currency} />
             </article>
