@@ -75,7 +75,7 @@ export function SlideToPay({
     <div
       ref={track}
       className={cn(
-        "relative h-14 w-full overflow-hidden rounded-full bg-neutral-900 text-white select-none",
+        "relative h-14 w-full overflow-hidden rounded-full bg-guest-accent text-guest-on-accent select-none",
         disabled && "opacity-50",
         className
       )}
@@ -83,7 +83,7 @@ export function SlideToPay({
       <motion.div
         aria-hidden
         style={{ width: fill }}
-        className="absolute inset-y-0 left-0 rounded-full bg-white/15"
+        className="absolute inset-y-0 left-0 rounded-full bg-guest-on-accent/15"
       />
       <motion.span
         aria-hidden
@@ -111,7 +111,7 @@ export function SlideToPay({
             confirm()
           }
         }}
-        className="absolute top-1 left-1 grid size-12 cursor-grab touch-none place-items-center rounded-full bg-white text-neutral-900 shadow-md outline-none focus-visible:ring-4 focus-visible:ring-white/40 active:cursor-grabbing disabled:cursor-default"
+        className="absolute top-1 left-1 grid size-12 cursor-grab touch-none place-items-center rounded-full bg-guest-on-accent text-guest-accent shadow-md outline-none focus-visible:ring-4 focus-visible:ring-guest-on-accent/40 active:cursor-grabbing disabled:cursor-default"
       >
         {busy ? (
           <CircleNotchIcon
