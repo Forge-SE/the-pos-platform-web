@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client"
+import type { GuestTheme } from "@/features/guest/guest-theme"
 import type { TypedDocumentNode } from "@apollo/client"
 
 import {
@@ -84,6 +85,14 @@ export interface GuestOrder {
   paid: boolean
   createdAt: string
   items: GuestOrderItem[]
+}
+/** An order with the time of each step, for the progress timeline. */
+export interface TrackedOrder extends GuestOrder {
+  preparingAt: string | null
+  readyAt: string | null
+  completedAt: string | null
+  cancelledAt: string | null
+  estimatedReadyAt: string | null
 }
 export interface GuestBill {
   orders: { order: GuestOrder; paid: number; remaining: number }[]
@@ -212,6 +221,41 @@ export const GUEST_MENU: TypedDocumentNode<
           }
         }
       }
+    }
+  }
+`
+
+/** Apart from GUEST_VENUE so an older API still serves the menu. */
+export const GUEST_THEME: TypedDocumentNode<
+  {
+    guestVenue: { restaurant: { slug: string; theme: GuestTheme | null } }
+  },
+  { slug: string }
+> = gql`
+  query GuestTheme($slug: String!) {
+    guestVenue(slug: $slug) {
+      restaurant {
+        slug
+        theme {
+          preset
+          accent
+          layout
+          corners
+          font
+        }
+      }
+    }
+  }
+`
+
+export const MY_RECENT_ORDERS: TypedDocumentNode<
+  { myRecentOrders: TrackedOrder[] },
+  { slug: string }
+> = gql`
+  query MyRecentOrders($slug: String!) {
+    myRecentOrders(slug: $slug) {
+      ${ORDER_FIELDS}
+      preparingAt readyAt completedAt cancelledAt estimatedReadyAt
     }
   }
 `

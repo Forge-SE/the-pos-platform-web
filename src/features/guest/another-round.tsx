@@ -40,7 +40,7 @@ export function AnotherRound({
         }}
         className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition active:scale-[0.99] disabled:opacity-60"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-900 text-white">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-guest-accent text-guest-on-accent">
           <ArrowCounterClockwiseIcon weight="bold" className="size-[18px]" />
         </span>
         <span className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export function AnotherRound({
         />
       </button>
       {missing.length > 0 ? (
-        <p className="border-t border-neutral-100 px-4 py-2.5 text-sm text-amber-800">
+        <p className="border-t border-neutral-100 px-4 py-2.5 text-sm text-neutral-700">
           Not available now: {missing.join(", ")}
         </p>
       ) : null}
