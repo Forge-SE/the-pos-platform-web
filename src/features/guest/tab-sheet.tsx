@@ -171,7 +171,7 @@ export function TabSheet({
                 className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none focus:border-neutral-900"
               />
               {cashAmount && cashAmount < remaining ? (
-                <p className="text-sm text-amber-700">
+                <p className="text-sm font-medium text-neutral-700">
                   That's less than what's due.
                 </p>
               ) : null}
@@ -370,8 +370,11 @@ export function TabSheet({
               </div>
             </dl>
             {remaining === 0 ? (
-              <p className="flex items-center justify-center gap-2 font-semibold text-emerald-700">
-                <CheckCircleIcon weight="fill" className="size-5" />
+              <p className="flex items-center justify-center gap-2 font-semibold text-neutral-900">
+                <CheckCircleIcon
+                  weight="fill"
+                  className="size-5 text-emerald-500"
+                />
                 All paid. Thank you!
               </p>
             ) : null}

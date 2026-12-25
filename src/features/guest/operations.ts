@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client"
+import type { GuestTheme } from "@/features/guest/guest-theme"
 import type { TypedDocumentNode } from "@apollo/client"
 
 import {
@@ -218,6 +219,29 @@ export const GUEST_MENU: TypedDocumentNode<
             priceDelta
             imageUrl
           }
+        }
+      }
+    }
+  }
+`
+
+/** Apart from GUEST_VENUE so an older API still serves the menu. */
+export const GUEST_THEME: TypedDocumentNode<
+  {
+    guestVenue: { restaurant: { slug: string; theme: GuestTheme | null } }
+  },
+  { slug: string }
+> = gql`
+  query GuestTheme($slug: String!) {
+    guestVenue(slug: $slug) {
+      restaurant {
+        slug
+        theme {
+          preset
+          accent
+          layout
+          corners
+          font
         }
       }
     }

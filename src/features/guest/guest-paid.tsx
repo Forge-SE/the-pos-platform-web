@@ -18,6 +18,7 @@ import {
   MY_GUEST_ORDER,
 } from "@/features/guest/operations"
 import type { GuestPayment } from "@/features/guest/operations"
+import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { recallPointToken } from "@/features/guest/use-guest-session"
 
 const CHECK_EVERY_MS = 3_000
@@ -39,6 +40,7 @@ export function GuestPaidScreen({
   const [attempts, setAttempts] = useState(0)
   const [confirm] = useMutation(CONFIRM_GUEST_PAYMENT)
   const token = recallPointToken(slug)
+  useGuestTheme(slug)
 
   useEffect(() => {
     if (!reference) return
@@ -76,7 +78,7 @@ export function GuestPaidScreen({
       to="/r/$slug"
       params={{ slug }}
       search={token ? { t: token } : {}}
-      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-neutral-900 px-5 text-[15px] font-semibold text-white transition active:scale-[0.98]"
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-guest-accent px-5 text-[15px] font-semibold text-guest-on-accent transition active:scale-[0.98]"
     >
       Back to the menu
     </Link>
