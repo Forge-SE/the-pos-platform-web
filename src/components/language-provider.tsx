@@ -165,7 +165,9 @@ const french: Record<string, string> = {
     "Impossible de connecter ce compte Paystack",
   Connected: "Connecté",
   "key ending": "clé se terminant par",
-  Collections: "Encaissements",
+  "Taken through Paystack": "Encaissé via Paystack",
+  "Paystack stops unregistered (Starter) accounts at GHS 30,000. If yours is one, register your business with Paystack to keep taking mobile money. Registered accounts can ignore this.":
+    "Paystack bloque les comptes non enregistrés (Starter) à 30 000 GHS. Si c’est votre cas, enregistrez votre entreprise auprès de Paystack pour continuer à accepter le mobile money. Les comptes enregistrés peuvent ignorer ce message.",
   "Couldn’t load the subscription.": "Impossible de charger l’abonnement.",
   "No subscription tiers are available yet.":
     "Aucune formule d’abonnement disponible pour le moment.",
@@ -446,6 +448,66 @@ const french: Record<string, string> = {
   Payment: "Paiement",
   Total: "Total",
   Unpaid: "Impayée",
+  "Paid (manual)": "Payé (manuel)",
+  "MoMo · Paid (manual)": "MoMo · Payé (manuel)",
+  "MoMo to our number": "MoMo sur notre numéro",
+  "Last 4 characters of the transaction ID (optional)":
+    "4 derniers caractères de l’ID de transaction (facultatif)",
+  "has arrived on the restaurant’s number.":
+    "est bien arrivé sur le numéro du restaurant.",
+  "The order will show as Paid (manual), because no provider confirms it.":
+    "La commande s’affichera « Payé (manuel) », car aucun opérateur ne la confirme.",
+  "Choose the network the money came from.":
+    "Choisissez le réseau d’où vient l’argent.",
+  "Enter the last 4 characters of the transaction ID, or leave it empty.":
+    "Saisissez les 4 derniers caractères de l’ID de transaction, ou laissez vide.",
+  "Transaction ID ends in": "ID de transaction finissant par",
+  "Recorded at": "Enregistrée le",
+  "Recorded by": "Enregistrée par",
+  "after refunds": "après remboursements",
+  "Not in the drawer": "Hors du tiroir-caisse",
+  "Check these against your MoMo and bank messages. Don’t count them as cash.":
+    "Vérifiez ces montants avec vos messages MoMo et bancaires. Ne les comptez pas en espèces.",
+  refunded: "remboursés",
+  "Awaiting payment": "En attente de paiement",
+  Refunded: "Remboursée",
+  Reference: "Référence",
+  Amount: "Montant",
+  "Try again in a moment.": "Réessayez dans un instant.",
+  "Filter by payment": "Filtrer par paiement",
+  "All payments": "Tous les paiements",
+  "Transaction ID": "ID de transaction",
+  "Paid at": "Payée le",
+  "Paid from": "Payée depuis",
+  "Mobile money payment": "Paiement mobile money",
+  "Check payment": "Vérifier le paiement",
+  "Payment received": "Paiement reçu",
+  "The payment failed": "Le paiement a échoué",
+  "No payment yet": "Pas encore de paiement",
+  "The provider has not confirmed a payment.":
+    "L’opérateur n’a confirmé aucun paiement.",
+  "Couldn’t check the payment": "Impossible de vérifier le paiement",
+  Order: "Commande",
+  "Payments received": "Paiements reçus",
+  "Loading…": "Chargement…",
+  "Dismiss payment alert": "Fermer l’alerte de paiement",
+  "Payment texts": "SMS de paiement",
+  "Get an SMS when a mobile money or QR payment is confirmed. Texts cost money: each person on the list gets one for every payment at or above the minimum.":
+    "Recevez un SMS quand un paiement mobile money ou QR est confirmé. Les SMS sont payants : chaque personne de la liste en reçoit un pour chaque paiement égal ou supérieur au minimum.",
+  "Could not load payment texts.": "Impossible de charger les SMS de paiement.",
+  "Who gets a text": "Qui reçoit un SMS",
+  "Add person": "Ajouter une personne",
+  "Minimum payment (GHS)": "Paiement minimum (GHS)",
+  "Leave empty to be texted about every payment.":
+    "Laissez vide pour recevoir un SMS à chaque paiement.",
+  "Payment texts saved": "SMS de paiement enregistrés",
+  "Enter the minimum in cedis, for example 50 or 50.00.":
+    "Saisissez le minimum en cedis, par exemple 50 ou 50.00.",
+  "Add at least one person to text.":
+    "Ajoutez au moins une personne à prévenir.",
+  "That number is already on the list.": "Ce numéro est déjà dans la liste.",
+  "Enter a Ghana mobile number, for example 024 123 4567.":
+    "Saisissez un numéro mobile ghanéen, par exemple 024 123 4567.",
   Tip: "Pourboire",
   Note: "Note",
   live: "en cours",
@@ -807,6 +869,264 @@ const french: Record<string, string> = {
     "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
   "An assistant answers calls and takes orders.":
     "Un assistant répond aux appels et prend les commandes.",
+  "Every payment, what Paystack paid out, and whether the two agree.":
+    "Chaque paiement, ce que Paystack a versé, et si les deux concordent.",
+  "Payments views": "Vues des paiements",
+  "Daily check": "Contrôle quotidien",
+  "Search reference, ticket, or amount":
+    "Rechercher une référence, un ticket ou un montant",
+  "Filter by method": "Filtrer par moyen de paiement",
+  "All methods": "Tous les moyens",
+  "Could not load payments.": "Impossible de charger les paiements.",
+  "No payments match these filters.":
+    "Aucun paiement ne correspond à ces filtres.",
+  "No payments yet. They appear here as orders are paid.":
+    "Aucun paiement pour l’instant. Ils apparaissent ici dès que les commandes sont payées.",
+  "No order": "Aucune commande",
+  "Ends in": "Se termine par",
+  "Needs a refund": "À rembourser",
+  "Payment receipt": "Reçu de paiement",
+  "Part of a payment of": "Partie d’un paiement de",
+  "Other deductions": "Autres déductions",
+  "Receipt copied": "Reçu copié",
+  "Couldn’t copy the receipt": "Impossible de copier le reçu",
+  "Share receipt": "Partager le reçu",
+  "Copy receipt": "Copier le reçu",
+  "Close receipt": "Fermer le reçu",
+  "The network can look this payment up by its transaction ID.":
+    "L’opérateur peut retrouver ce paiement grâce à son identifiant de transaction.",
+  "Paystack can look this payment up by its reference.":
+    "Paystack peut retrouver ce paiement grâce à sa référence.",
+  "This money came in after the order was cancelled or already paid. Refund it from Paystack.":
+    "Cet argent est arrivé après l’annulation ou le paiement de la commande. Remboursez-le depuis Paystack.",
+  payouts: "les versements",
+  "Could not load payouts.": "Impossible de charger les versements.",
+  "Connect Paystack to see payouts":
+    "Connectez Paystack pour voir les versements",
+  "Payouts are read from your restaurant’s own Paystack account.":
+    "Les versements sont lus depuis le compte Paystack de votre restaurant.",
+  "Open payout settings": "Ouvrir les paramètres de versement",
+  "Reading payouts from Paystack…": "Lecture des versements depuis Paystack…",
+  "Last read from Paystack": "Dernière lecture depuis Paystack :",
+  "Payouts have not been read yet.": "Les versements n’ont pas encore été lus.",
+  "Read again": "Relire",
+  "Couldn’t read payouts from Paystack.":
+    "Impossible de lire les versements depuis Paystack.",
+  "Paystack is connected with a test key, so no real money is taken or paid out.":
+    "Paystack est connecté avec une clé de test : aucun argent réel n’est encaissé ni versé.",
+  "Paid out": "Versé",
+  "On its way": "En cours",
+  Expected: "Prévu",
+  "Couldn’t save where payouts go":
+    "Impossible d’enregistrer la destination des versements",
+  "Bank or wallet payouts go to":
+    "Banque ou portefeuille recevant les versements",
+  "Copy it from your Paystack settings. Use only the last 4 digits, for example GCB Bank ending 1234.":
+    "Copiez-la depuis vos paramètres Paystack. N’indiquez que les 4 derniers chiffres, par exemple GCB Bank se terminant par 1234.",
+  "Not added yet": "Pas encore indiqué",
+  "Paystack doesn’t share this with Ovaal, so this is what you wrote. Changing it here doesn’t change it on Paystack.":
+    "Paystack ne transmet pas cette information à Ovaal : c’est ce que vous avez saisi. La modifier ici ne la modifie pas chez Paystack.",
+  "Still to come": "À venir",
+  "Paystack pays out on the next working day. Its fees come off these amounts, and public holidays can add a day.":
+    "Paystack verse le jour ouvré suivant. Ses frais sont déduits de ces montants, et les jours fériés peuvent ajouter un jour.",
+  "No payouts in the last 60 days.": "Aucun versement ces 60 derniers jours.",
+  "Customers paid": "Payé par les clients",
+  Fees: "Frais",
+  "Paid into": "Versé sur",
+  Payout: "Versement",
+  "Paid, but not in any payout yet": "Payé, mais dans aucun versement",
+  "The payout holding this payment failed":
+    "Le versement contenant ce paiement a échoué",
+  "The payout has a different amount":
+    "Le versement indique un montant différent",
+  "In a payout, but not on any order":
+    "Dans un versement, mais sur aucune commande",
+  "Paid on orders": "Payé sur les commandes",
+  Settled: "Réglé",
+  "to check": "à vérifier",
+  "Awaiting payout": "En attente de versement",
+  Matches: "Concorde",
+  "MoMo and QR payments from the last 30 days, by the day customers paid, against what Paystack paid out for them. Cash, transfers and MoMo to your own number never go through Paystack.":
+    "Paiements MoMo et QR des 30 derniers jours, par jour de paiement, comparés à ce que Paystack a versé. Les espèces, les virements et le MoMo envoyé à votre numéro ne passent jamais par Paystack.",
+  "No MoMo or QR payments in the last 30 days.":
+    "Aucun paiement MoMo ou QR ces 30 derniers jours.",
+  Payments: "Paiements",
+  Time: "Heure",
+  Method: "Moyen",
+  Date: "Date",
+  Receipt: "Reçu",
+  Edit: "Modifier",
+  Add: "Ajouter",
+  "AT payments are temporarily unavailable, please use MTN, Telecel or cash":
+    "Les paiements AT sont temporairement indisponibles, utilisez MTN, Telecel ou les espèces",
+  "AT codes don’t always arrive. If this one doesn’t, choose Later, then use MTN, Telecel or cash.":
+    "Les codes AT n’arrivent pas toujours. Si celui-ci n’arrive pas, choisissez Later, puis utilisez MTN, Telecel ou les espèces.",
+  Stations: "Postes",
+  Station: "Poste",
+  stations: "les postes",
+  "All stations": "Tous les postes",
+  "orders together": "commandes ensemble",
+  Gathering: "Regroupement",
+  "Start all": "Tout commencer",
+  "Mark all ready": "Tout marquer prêt",
+  "Print these orders together": "Imprimer ces commandes ensemble",
+  "The station this screen was showing has been removed.":
+    "Le poste affiché sur cet écran a été supprimé.",
+  "It now shows": "Il affiche maintenant",
+  "It now shows every order.": "Il affiche maintenant toutes les commandes.",
+  Dismiss: "Fermer",
+  "Updating…": "Mise à jour…",
+  Off: "Désactivé",
+  "30 seconds": "30 secondes",
+  "1 minute": "1 minute",
+  "2 minutes": "2 minutes",
+  "5 minutes": "5 minutes",
+  "Station saved": "Poste enregistré",
+  "Station removed": "Poste supprimé",
+  "Station name": "Nom du poste",
+  "What guests see (optional)": "Ce que voient les clients (facultatif)",
+  "Makes everything else": "Prépare tout le reste",
+  "Items with no station come here. One station always does this, so nothing is missed.":
+    "Les articles sans poste arrivent ici. Un poste le fait toujours, pour que rien ne soit oublié.",
+  "Categories made here": "Catégories préparées ici",
+  "Send particular items here, whatever their category":
+    "Envoyer ici certains articles, quelle que soit leur catégorie",
+  "Items made here": "Articles préparés ici",
+  "Search menu items": "Rechercher des articles du menu",
+  "Make several orders together": "Préparer plusieurs commandes ensemble",
+  "Orders that arrive within this time are gathered into one ticket, such as 6× Club for three tables.":
+    "Les commandes reçues pendant ce délai sont regroupées sur un seul ticket, par exemple 6× Club pour trois tables.",
+  "Remove station": "Supprimer le poste",
+  "Add station": "Ajouter un poste",
+  "Send drinks to the bar and food to the kitchen. Each station gets a screen with only its own items.":
+    "Envoyez les boissons au bar et les plats en cuisine. Chaque poste a un écran avec ses seuls articles.",
+  "Could not load stations.": "Impossible de charger les postes.",
+  "Everything goes to one kitchen screen.":
+    "Tout arrive sur un seul écran de cuisine.",
+  "Add your kitchen first, then the bar. The first station makes everything until you say otherwise.":
+    "Ajoutez d’abord la cuisine, puis le bar. Le premier poste prépare tout jusqu’à nouvel ordre.",
+  "Everything else": "Tout le reste",
+  "No categories chosen": "Aucune catégorie choisie",
+  "Switch branch": "Changer de succursale",
+  "Open branch": "Ouvrir la succursale",
+  "Current branch": "Succursale actuelle",
+  Branches: "Succursales",
+  Branch: "Succursale",
+  "Branches and staff": "Succursales et personnel",
+  "Add branch": "Ajouter une succursale",
+  "Add a branch for {name}": "Ajouter une succursale pour {name}",
+  "You're here": "Vous êtes ici",
+  "Enter the PIN you use at this branch.":
+    "Saisissez le code PIN que vous utilisez dans cette succursale.",
+  "They sign in there with the PIN they already use.":
+    "Cette personne s'y connecte avec son code PIN habituel.",
+  "Your branches, and who works at each one.":
+    "Vos succursales et les personnes qui y travaillent.",
+  "{count} offline orders on this till haven't been sent. They're sent when you come back to this branch.":
+    "{count} commandes hors ligne de cette caisse n'ont pas été envoyées. Elles le seront à votre retour dans cette succursale.",
+  "{count} branches at {price} each": "{count} succursales à {price} chacune",
+  "{brand} pays for this branch.": "{brand} paie pour cette succursale.",
+  "The plan and bills are managed at {branch}.":
+    "L'abonnement et les factures sont gérés à {branch}.",
+  "Could not switch branch.": "Impossible de changer de succursale.",
+  "Could not load your branches.": "Impossible de charger vos succursales.",
+  "Could not add the branch.": "Impossible d'ajouter la succursale.",
+  "Shared menu": "Carte commune",
+  "Item sales by branch": "Ventes d'articles par succursale",
+  "One menu for every branch. Each branch can set its own price, or not sell an item.":
+    "Une seule carte pour toutes les succursales. Chacune peut fixer son propre prix ou ne pas vendre un article.",
+  "Could not load the shared menu.": "Impossible de charger la carte commune.",
+  "Share items from this branch": "Partager des articles de cette succursale",
+  "Every branch gets them, with their choices and at the same price.":
+    "Toutes les succursales les reçoivent, avec leurs choix et au même prix.",
+  Share: "Partager",
+  "Could not share these items.": "Impossible de partager ces articles.",
+  "Could not load this branch's menu.":
+    "Impossible de charger la carte de cette succursale.",
+  "Everything this branch sells is already shared.":
+    "Tout ce que vend cette succursale est déjà partagé.",
+  "Choose all": "Tout sélectionner",
+  "Clear all": "Tout désélectionner",
+  "Add item": "Ajouter un article",
+  "Add a shared item": "Ajouter un article commun",
+  "Nothing is shared yet": "Rien n'est encore partagé",
+  "Start with items this branch already sells. Each branch's own menu stays as it is.":
+    "Commencez par des articles que cette succursale vend déjà. La carte propre à chaque succursale ne change pas.",
+  "Off the menu": "Hors carte",
+  "own item": "article propre",
+  "not sold": "non vendu",
+  Choices: "Choix",
+  "Add choices": "Ajouter des choix",
+  "Edit {name}": "Modifier {name}",
+  "Changes reach every branch. A branch's own price stays as it is.":
+    "Les modifications s'appliquent à toutes les succursales. Le prix propre à une succursale ne change pas.",
+  "Take off every menu": "Retirer de toutes les cartes",
+  "Put back on the menu": "Remettre à la carte",
+  "Item name": "Nom de l'article",
+  Category: "Catégorie",
+  Description: "Description",
+  "Shared price (GHS)": "Prix commun (GHS)",
+  "Preparation time (minutes)": "Temps de préparation (minutes)",
+  "Change photo": "Changer la photo",
+  "Add a photo": "Ajouter une photo",
+  "At each branch": "Dans chaque succursale",
+  "Leave a price empty to follow the shared price, {price}.":
+    "Laissez un prix vide pour suivre le prix commun, {price}.",
+  "Price at {branch} (GHS)": "Prix à {branch} (GHS)",
+  "Sell at {branch}": "Vendre à {branch}",
+  "Sold here": "Vendu ici",
+  "Not sold here": "Non vendu ici",
+  "Sold out there now": "Épuisé là-bas en ce moment",
+  "Use the shared item": "Utiliser l'article commun",
+  "This branch has its own item with this name. It can follow the shared one and keep its price.":
+    "Cette succursale a son propre article de ce nom. Il peut suivre l'article commun et garder son prix.",
+  "Could not save this branch.": "Impossible d'enregistrer cette succursale.",
+  "Could not save this item.": "Impossible d'enregistrer cet article.",
+  "Could not upload the photo.": "Impossible d'envoyer la photo.",
+  "Enter an item name.": "Saisissez le nom de l'article.",
+  "Choose a category.": "Choisissez une catégorie.",
+  "Use a valid cedi amount with no more than two decimal places.":
+    "Saisissez un montant en cedis valide, avec deux décimales au plus.",
+  "Enter the preparation time in whole minutes.":
+    "Saisissez le temps de préparation en minutes entières.",
+  "Add shared choices": "Ajouter des choix communs",
+  "Changes reach every item and branch that uses them.":
+    "Les modifications s'appliquent à tous les articles et succursales qui les utilisent.",
+  "Pick at least": "Choisir au moins",
+  "Pick at most": "Choisir au plus",
+  "Options and extra price (GHS)": "Options et supplément (GHS)",
+  "Option name": "Nom de l'option",
+  "Extra price (GHS)": "Supplément (GHS)",
+  "Add option": "Ajouter une option",
+  "Enter a name for the choices.": "Saisissez un nom pour ces choix.",
+  "Enter a name for every option.": "Saisissez un nom pour chaque option.",
+  "Check how many options guests can pick.":
+    "Vérifiez le nombre d'options que les clients peuvent choisir.",
+  "Use an extra price like 5.00, or 0.00 when it is included.":
+    "Saisissez un supplément comme 5.00, ou 0.00 s'il est inclus.",
+  "Could not save these choices.": "Impossible d'enregistrer ces choix.",
+  "What each branch sold, side by side. Before discounts, taxes and refunds.":
+    "Ce que chaque succursale a vendu, côte à côte. Avant remises, taxes et remboursements.",
+  Show: "Afficher",
+  "Number sold": "Quantité vendue",
+  "Sales value": "Montant des ventes",
+  "Someone else changed this while you had it open. What you typed is still here.":
+    "Quelqu'un d'autre a modifié ceci pendant que vous l'aviez ouvert. Ce que vous avez saisi est toujours là.",
+  "Now saved": "Enregistré actuellement",
+  "Keep what I typed": "Garder ma saisie",
+  "Use the latest": "Utiliser la dernière version",
+  "Could not load item sales.": "Impossible de charger les ventes d'articles.",
+  "No sales in these dates": "Aucune vente à ces dates",
+  "Try a longer range.": "Essayez une période plus longue.",
+  Item: "Article",
+  "This item comes from your brand's shared menu. You can change its price here, or stop selling it.":
+    "Cet article vient de la carte commune de votre marque. Vous pouvez modifier son prix ici ou cesser de le vendre.",
+  "Price at this branch (GHS)": "Prix dans cette succursale (GHS)",
+  "Sell this item at this branch": "Vendre cet article dans cette succursale",
+  "Shared menu · not sold here": "Carte commune · non vendu ici",
+  "Shared menu · own price": "Carte commune · prix propre",
+  "This comes from your brand’s shared menu. Only its price and availability can change here.":
+    "Ceci vient de la carte commune de votre marque. Seuls le prix et la disponibilité peuvent être modifiés ici.",
 }
 
 function readLanguage(): Language {

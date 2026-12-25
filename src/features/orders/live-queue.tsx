@@ -30,13 +30,17 @@ import {
   nextStatus,
 } from "./kitchen-flow"
 import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
+import { queueFor, sourceLabel } from "./live-queue-model"
+import type { QueueFilter } from "./live-queue-model"
 import {
-  paymentLabels,
-  paymentTones,
-  queueFor,
-  sourceLabel,
-} from "./live-queue-model"
-import type { PaymentStatus, QueueFilter } from "./live-queue-model"
+  CheckPaymentButton,
+  ManualMomoDetails,
+  MomoProofDetails,
+  PAYMENT_STATE_FIELDS,
+  PaymentBadge,
+} from "./payment-state"
+import { isPaid } from "./payment-state-model"
+import type { PaymentState } from "./payment-state-model"
 import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
 import { OrderAgeFilter, useShowStale } from "./order-age-filter"
@@ -54,13 +58,12 @@ import { uiAction } from "@/lib/analytics/ui-actions"
 import { hasPermission } from "@/lib/permissions"
 import { cooks } from "@/lib/roles"
 
-interface QueueOrder extends OrderGuestFields {
+interface QueueOrder extends OrderGuestFields, PaymentState {
   id: string
   ticketNumber: string
   customerName: string | null
   customerPhone: string | null
   deliveryAddress: string | null
-  channel: string
   status: OrderStatus
   diningType: string
   notes: string | null
@@ -68,7 +71,6 @@ interface QueueOrder extends OrderGuestFields {
   version: number
   createdAt: string
   updatedAt: string
-  paymentStatus: PaymentStatus
   momoAttempt: MomoRetryAttempt | null
   items: Array<{
     id: string
@@ -88,7 +90,6 @@ const QUEUE_FIELDS = gql`
     customerName
     customerPhone
     deliveryAddress
-    channel
     status
     diningType
     notes
@@ -96,7 +97,7 @@ const QUEUE_FIELDS = gql`
     version
     createdAt
     updatedAt
-    paymentStatus
+    ...OrderPaymentStateFields
     momoAttempt {
       ...MomoRetryAttemptFields
     }
@@ -113,6 +114,7 @@ const QUEUE_FIELDS = gql`
     }
   }
   ${MOMO_ATTEMPT_FIELDS}
+  ${PAYMENT_STATE_FIELDS}
 `
 
 const QUEUE_QUERY = gql`
@@ -188,7 +190,7 @@ export function LiveQueue({
   const { data, loading, error, refetch, subscribeToMore } =
     useQuery<QueueData>(QUEUE_QUERY, {
       // Kept current by the subscriptions below. The slow poll covers a live
-      // connection that dropped, so a paid order never stays "Pending".
+      // connection that dropped, so a paid order never stays "Awaiting payment".
       pollInterval: POLL_INTERVAL.FALLBACK,
       fetchPolicy: "cache-and-network",
     })
@@ -266,7 +268,7 @@ export function LiveQueue({
 
   function tap(order: ActiveOrder) {
     // Handing over an order nobody paid for is allowed, but never by accident.
-    if (order.status === "READY" && order.paymentStatus !== "PAID")
+    if (order.status === "READY" && !isPaid(order.paymentStatus))
       setUnpaid(order)
     else void advance(order)
   }
@@ -456,9 +458,7 @@ const QueueCard = memo(function QueueCard({
           <StatusBadge tone={orderStatusTone(order.status)}>
             {statusLabels[order.status]}
           </StatusBadge>
-          <StatusBadge tone={paymentTones[order.paymentStatus]}>
-            {paymentLabels[order.paymentStatus]}
-          </StatusBadge>
+          <PaymentBadge order={order} />
         </div>
       </div>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
@@ -506,6 +506,15 @@ const QueueCard = memo(function QueueCard({
             .filter(Boolean)
             .join(" · ")}
         </p>
+      )}
+      <MomoProofDetails proof={order.momoPayment} className="mt-2" />
+      <ManualMomoDetails payment={order.manualMomoPayment} className="mt-2" />
+      {!momo && (
+        <CheckPaymentButton
+          order={order}
+          onChecked={onRefresh}
+          className="mt-3"
+        />
       )}
       {momo && canPay && (
         <div className="mt-3 border-t border-border/60 pt-3">
