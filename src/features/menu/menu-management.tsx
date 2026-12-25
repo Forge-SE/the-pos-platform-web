@@ -5,6 +5,7 @@ import { Navigate } from "@tanstack/react-router"
 import { Menu } from "@base-ui/react/menu"
 import {
   CaretDownIcon,
+  CookingPotIcon,
   FolderPlusIcon,
   ForkKnifeIcon,
   ImageIcon,
@@ -39,6 +40,7 @@ import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { CategoryColors } from "@/features/menu/category-colors"
 import { ConfigureOptionsModal } from "@/features/menu/modals/configure-options-modal"
+import { StationSettings } from "@/features/stations/station-settings"
 import { SharedPriceDialog } from "@/features/menu/modals/shared-price-dialog"
 import { EditItemModal } from "@/features/menu/modals/edit-item-modal"
 import {
@@ -88,6 +90,7 @@ export function MenuManagement() {
   const [categoryParam, setCategoryParam] = useUrlState("category")
   const categoryOpen = categoryParam === "new"
   const [colorsParam, setColorsParam] = useUrlState("categoryColors")
+  const [stationsParam, setStationsParam] = useUrlState("stations")
   const [editItemParam, setEditItemParam] = useUrlState("editItem")
   const [configMenuOpen, setConfigMenuOpen] = useState(false)
 
@@ -288,6 +291,13 @@ export function MenuManagement() {
                     <PaletteIcon aria-hidden="true" className="size-4" />
                     Category colors
                   </Menu.Item>
+                  <Menu.Item
+                    className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
+                    onClick={() => setStationsParam("1")}
+                  >
+                    <CookingPotIcon aria-hidden="true" className="size-4" />
+                    Stations
+                  </Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>
@@ -302,6 +312,12 @@ export function MenuManagement() {
         </div>
       </div>
 
+      <StationSettings
+        categories={categories}
+        items={items}
+        open={stationsParam === "1"}
+        onOpenChange={(open) => setStationsParam(open ? "1" : null)}
+      />
       <CategoryColors
         categories={categories}
         open={colorsParam === "1"}

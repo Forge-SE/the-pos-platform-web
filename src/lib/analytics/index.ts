@@ -152,6 +152,8 @@ export const KILL_SWITCHES = {
   offlineOrders: "offline-orders-disabled",
   /** Keeps queued offline orders on the device instead of syncing them. */
   offlineSync: "offline-sync-paused",
+  /** Stops the till offering AT mobile money. The API refuses it too. */
+  atMomo: "at-momo-disabled",
 } as const
 
 export type KillSwitch = (typeof KILL_SWITCHES)[keyof typeof KILL_SWITCHES]

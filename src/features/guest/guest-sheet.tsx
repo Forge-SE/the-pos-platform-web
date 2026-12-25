@@ -80,7 +80,7 @@ export function GuestButton({
       type="button"
       className={cn(
         "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
-        variant === "primary" && "bg-neutral-900 text-white",
+        variant === "primary" && "bg-guest-accent text-guest-on-accent",
         variant === "secondary" &&
           "border border-neutral-200 bg-white text-neutral-900",
         variant === "ghost" && "text-neutral-700",

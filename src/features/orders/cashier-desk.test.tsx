@@ -15,6 +15,7 @@ import { CashierDesk } from "./cashier-desk"
 
 const calls = vi.hoisted(() => ({
   mutations: [] as Array<{ name: string; input: Record<string, unknown> }>,
+  permissions: ["PAYMENTS_RECORD"],
   /** What the server charges for a gizzard; the till may show an older price. */
   serverPrice: 2500,
 }))
@@ -116,6 +117,12 @@ vi.mock("@apollo/client/react", () => {
 vi.mock("@/components/language-provider", () => ({
   useLanguage: () => ({ t: (text: string) => text }),
 }))
+vi.mock("@/lib/auth-token", () => ({
+  getAccessTokenProfile: () => ({
+    role: "CASHIER",
+    permissions: calls.permissions,
+  }),
+}))
 vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: () => true }))
 vi.mock("./cashier-live-orders", () => ({ CashierLiveOrders: () => null }))
 vi.mock("./station-alarm", () => ({ StationAlarm: () => null }))
@@ -124,6 +131,7 @@ vi.mock("./customer-lookup", () => ({ CustomerLookup: () => null }))
 
 beforeEach(() => {
   calls.mutations = []
+  calls.permissions = ["PAYMENTS_RECORD"]
   calls.serverPrice = 2500
   localStorage.clear()
 })
@@ -211,6 +219,35 @@ it("puts a dine-in order on the chosen table, for that sale only", async () => {
     expect(
       calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
     ).not.toHaveProperty("tableId")
+  )
+})
+
+it("records MoMo sent to the restaurant's number, for staff allowed to", async () => {
+  const { unmount } = render(<CashierDesk />)
+  await openBagWithGizzard()
+  expect(
+    screen.queryByRole("button", { name: "MoMo to our number" })
+  ).toBeNull()
+  unmount()
+
+  calls.permissions = ["PAYMENTS_RECORD", "PAYMENTS_RECORD_MANUAL"]
+  render(<CashierDesk />)
+  await openBagWithGizzard()
+  fireEvent.click(button("MoMo to our number"))
+  const place = () => button("Place order · MoMo to our number")
+  expect(place().hasAttribute("disabled")).toBe(true)
+  fireEvent.click(screen.getByRole("checkbox", { name: /has arrived/ }))
+  fireEvent.click(place())
+  expect((await screen.findByRole("alert")).textContent).toContain("network")
+  expect(calls.mutations).toEqual([])
+
+  fireEvent.click(button("Telecel"))
+  fireEvent.click(place())
+  await waitFor(() =>
+    expect(calls.mutations.at(-1)).toMatchObject({
+      name: "RecordManualMomoPayment",
+      input: { orderId: "o1", amount: 2500, network: "VODAFONE" },
+    })
   )
 })
 
