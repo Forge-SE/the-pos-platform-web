@@ -14,6 +14,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { useCart } from "@/features/guest/cart"
+import { AnotherRound } from "@/features/guest/another-round"
 import { AccountSheet } from "@/features/guest/account-sheet"
 import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
@@ -27,11 +28,14 @@ import {
   badgeFor,
 } from "@/features/guest/menu-cards"
 import { formatMoney } from "@/features/guest/money"
+import { DRINKS, buildRound } from "@/features/guest/round"
 import {
   GUEST_MENU,
+  GUEST_TRENDING,
   GUEST_VENUE,
   MY_GUEST_ORDER,
   MY_GUEST_ORDERS,
+  MY_LAST_ROUND,
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
@@ -42,8 +46,6 @@ import {
   useGuestSession,
 } from "@/features/guest/use-guest-session"
 
-const DRINKS =
-  /drink|beverage|cocktail|juice|smoothie|beer|wine|coffee|tea|soda/i
 const lastOrderKey = (slug: string) => `ovaal.guest.lastOrder.${slug}`
 
 export function rememberLastOrder(slug: string, orderId: string) {
@@ -95,6 +97,13 @@ export function GuestVenueScreen({
   const pastOrders = useQuery(MY_GUEST_ORDERS, {
     variables: { limit: 20 },
     skip: !session,
+  })
+  // Both are extras: if either fails, the menu simply shows without it.
+  const trendingQuery = useQuery(GUEST_TRENDING, { variables: { slug } })
+  const lastRound = useQuery(MY_LAST_ROUND, {
+    variables: { slug, token: token ?? "" },
+    skip: !session || !token,
+    fetchPolicy: "cache-and-network",
   })
   const lastOrder = useQuery(MY_GUEST_ORDER, {
     variables: { id: lastOrderId ?? "" },
@@ -161,6 +170,33 @@ export function GuestVenueScreen({
         null,
     }
   }, [menu, reorderNames])
+
+  const trending = useMemo(() => {
+    const byId = new Map(menu?.items.map((item) => [item.id, item]))
+    return (trendingQuery.data?.guestTrendingItemIds ?? []).flatMap(
+      (id) => byId.get(id) ?? []
+    )
+  }, [menu, trendingQuery.data])
+
+  const round = lastRound.data?.myLastRound
+  const again = useMemo(
+    () => (round && menu ? buildRound(round, menu) : null),
+    [round, menu]
+  )
+
+  /** Checks stock first: the page may have been open since the last round. */
+  const reviewRound = async () => {
+    if (!round || !again) return
+    const current = await menuQuery
+      .refetch()
+      .then(({ data }) => data?.guestMenu)
+      .catch(() => undefined)
+    const latest = current ? buildRound(round, current) : again
+    // Something has just sold out: the card now says what, so let them see it.
+    if (latest.missing.length > again.missing.length) return
+    for (const line of latest.lines) cart.add(line)
+    setCartOpen(true)
+  }
 
   const hasName = Boolean(session?.account.displayName?.trim())
   /** Asks for the guest's name once (no sign-up, no text message), then `then`. */
@@ -361,33 +397,45 @@ export function GuestVenueScreen({
           </div>
         ) : null}
 
+        {again && canOrder && cart.count === 0 ? (
+          <AnotherRound
+            lines={again.lines}
+            missing={again.missing}
+            onReview={reviewRound}
+          />
+        ) : null}
+
         {menuQuery.error && !menu ? (
           <Notice>{errorMessage(menuQuery.error)}</Notice>
         ) : null}
 
-        {featured && featured.items.length > 0 ? (
-          <section className="mt-6">
-            <h2 className="mb-3 font-heading text-lg font-bold">
-              {featured.title}
-            </h2>
-            <div className="guest-scroll-row -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
-              {featured.items.map((item, index) => (
-                <FeaturedCard
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  badge={badgeFor(item, reorderNames)}
-                  currency={currency}
-                  onOpen={() => setOpenItem(item)}
-                  canOrder={canOrder}
-                  onQuickAdd={
-                    canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {[featured, { title: "Trending now", items: trending }].map((rail) =>
+          rail && rail.items.length > 0 ? (
+            <section key={rail.title} className="mt-6">
+              <h2 className="mb-3 font-heading text-lg font-bold">
+                {rail.title}
+              </h2>
+              <div className="guest-scroll-row -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
+                {rail.items.map((item, index) => (
+                  <FeaturedCard
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    badge={badgeFor(item, reorderNames)}
+                    currency={currency}
+                    onOpen={() => setOpenItem(item)}
+                    canOrder={canOrder}
+                    onQuickAdd={
+                      canOrder && canQuickAdd(item)
+                        ? () => quickAdd(item)
+                        : null
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null
+        )}
 
         {categories.length > 0 ? (
           <section className="mt-8">
@@ -521,6 +569,9 @@ export function GuestVenueScreen({
             setCartOpen(false)
             setTabOpen(true)
             void pastOrders.refetch()
+            void lastRound.refetch()
+            // Shows what has just sold out before another round is offered.
+            void menuQuery.refetch()
           }}
         />
       ) : null}

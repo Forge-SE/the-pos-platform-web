@@ -100,6 +100,19 @@ export interface GuestServiceRequest {
   changeDue: number | null
   createdAt: string
 }
+/** The guest's last order on this visit, with the ids to order it again. */
+export interface GuestRound {
+  orderId: string
+  orderedAt: string
+  lines: {
+    menuItemId: string | null
+    name: string
+    quantity: number
+    modifierOptionIds: string[]
+    optionsRemoved: boolean
+    notes: string | null
+  }[]
+}
 export interface GuestPricedCart {
   lines: {
     menuItemId: string
@@ -198,6 +211,35 @@ export const GUEST_MENU: TypedDocumentNode<
             imageUrl
           }
         }
+      }
+    }
+  }
+`
+
+export const GUEST_TRENDING: TypedDocumentNode<
+  { guestTrendingItemIds: string[] },
+  { slug: string }
+> = gql`
+  query GuestTrending($slug: String!) {
+    guestTrendingItemIds(slug: $slug)
+  }
+`
+
+export const MY_LAST_ROUND: TypedDocumentNode<
+  { myLastRound: GuestRound | null },
+  { slug: string; token: string }
+> = gql`
+  query MyLastRound($slug: String!, $token: String!) {
+    myLastRound(slug: $slug, token: $token) {
+      orderId
+      orderedAt
+      lines {
+        menuItemId
+        name
+        quantity
+        modifierOptionIds
+        optionsRemoved
+        notes
       }
     }
   }
