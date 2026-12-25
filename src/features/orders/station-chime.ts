@@ -1,3 +1,14 @@
+const STORAGE_KEY = "pos.station-alarm"
+
+/** One switch, the alarm button, covers order and payment sounds. */
+export function soundsOn() {
+  return localStorage.getItem(STORAGE_KEY) === "on"
+}
+
+export function saveSoundsOn(on: boolean) {
+  localStorage.setItem(STORAGE_KEY, on ? "on" : "off")
+}
+
 const ALARM_AUDIO_URL = "/universfield-digital-alarm-clock-151927.mp3"
 const ALARM_DURATION_MS = 3000
 let audio: HTMLAudioElement | null = null

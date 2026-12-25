@@ -15,7 +15,9 @@ import { useRouterUrlState } from "@/lib/use-router-url-state"
 import { MobileHeader } from "@/components/layout/mobile/mobile-header"
 import { MobileBottomNavigation } from "@/components/layout/mobile/mobile-bottom-navigation"
 import { NotificationButton } from "@/components/layout/notification-button"
+import { PaymentAlerts } from "@/features/orders/payment-alerts"
 import { StationAlarm } from "@/features/orders/station-alarm"
+import { DeliveryOrders } from "@/features/delivery/delivery-orders"
 import { ShiftBanner } from "@/components/layout/shift-banner"
 import { OfflineSync } from "@/features/offline/offline-sync"
 import { Sidebar } from "@/components/layout/sidebar"
@@ -26,7 +28,7 @@ import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
 import { clearAuthSession } from "@/lib/auth-token"
-import { accessSignature, cooks, manages, sells } from "@/lib/roles"
+import { accessSignature, cooks, hasRole, manages, sells } from "@/lib/roles"
 import { useAccessSync, useSessionProfile } from "@/lib/use-session-profile"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
@@ -70,7 +72,8 @@ export function MainLayout() {
     settingsParam === "payouts" ||
     settingsParam === "voice" ||
     settingsParam === "qr" ||
-    settingsParam === "inventory"
+    settingsParam === "inventory" ||
+    settingsParam === "integrations"
       ? settingsParam
       : "restaurant"
   const settingsOpen =
@@ -83,7 +86,8 @@ export function MainLayout() {
           settingsParam === "payouts" ||
           settingsParam === "voice" ||
           settingsParam === "qr" ||
-          settingsParam === "inventory")))
+          settingsParam === "inventory" ||
+          settingsParam === "integrations")))
 
   useEffect(() => {
     setSettingsDismissed(false)
@@ -158,6 +162,9 @@ export function MainLayout() {
     !manages(profile) &&
     !(pathname === "/settings" && settingsParam === "preferences")
   ) {
+    return <Navigate to="/overview" replace />
+  }
+  if (pathname === "/payments" && !hasRole(profile, "OWNER")) {
     return <Navigate to="/overview" replace />
   }
   if (profile.role === "OWNER" && onboarding.loading) {
@@ -239,6 +246,7 @@ export function MainLayout() {
         <ShiftBanner />
         <OfflineSync />
       </div>
+      <PaymentAlerts />
       <main
         className={
           fullscreen
@@ -318,6 +326,7 @@ export function MainLayout() {
                 settingsParam === "voice" ||
                 settingsParam === "qr" ||
                 settingsParam === "inventory" ||
+                settingsParam === "integrations" ||
                 settingsParam === "preferences"
                   ? settingsParam
                   : "restaurant"
@@ -337,6 +346,7 @@ export function MainLayout() {
           onOpenPreferences={openPreferences}
         />
       )}
+      <DeliveryOrders />
       {settingsOpen && !compact && (
         <RestaurantBranding
           open
@@ -346,6 +356,7 @@ export function MainLayout() {
             settingsParam === "voice" ||
             settingsParam === "qr" ||
             settingsParam === "inventory" ||
+            settingsParam === "integrations" ||
             settingsParam === "restaurant" ||
             settingsParam === "preferences"
               ? settingsParam

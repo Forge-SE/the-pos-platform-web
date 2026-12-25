@@ -21,6 +21,7 @@ const ORDER_STATUS: Record<string, string> = {
 const METHOD: Record<string, string> = {
   CASH: "Cash",
   MOMO: "MoMo",
+  MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
 }
 

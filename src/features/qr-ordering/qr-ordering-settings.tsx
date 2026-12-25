@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import type { FormEvent } from "react"
+import type { FormEvent, ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
   ArrowsClockwiseIcon,
@@ -92,8 +92,11 @@ async function copyText(text: string, what: string) {
 
 export function QrOrderingSettings({
   restaurantName,
+  children,
 }: {
   restaurantName: string
+  /** Shown between the switches and the codes. */
+  children?: ReactNode
 }) {
   const { has } = usePlanAccess()
   const settingsQuery = useQuery(GUEST_ORDERING_SETTINGS)
@@ -206,6 +209,8 @@ export function QrOrderingSettings({
             )}
           </>
         )}
+
+        {children}
 
         <section aria-labelledby="qr-codes-heading" className="py-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

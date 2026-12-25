@@ -31,6 +31,7 @@ const operations: OperationsSummary = {
   ],
   categories: [{ name: "Mains", quantity: 2, revenue: 10000, orderCount: 1 }],
   diningTypes: [{ label: "TAKEAWAY", count: 1, amount: 10000 }],
+  channels: [],
   staff: [
     {
       id: "staff",
@@ -57,6 +58,45 @@ const operations: OperationsSummary = {
   },
 }
 describe("live analytics cards", () => {
+  it("splits sales by channel and never shows an unknown commission as zero", () => {
+    const row = { orderCount: 2, netRevenue: 10000 }
+    render(
+      <AnalyticsCards
+        operations={{
+          ...operations,
+          channels: [
+            {
+              ...row,
+              channel: "delivery:some_app",
+              platformCommission: 2600,
+              commissionUnknown: 1,
+            },
+            {
+              ...row,
+              channel: "delivery:other",
+              platformCommission: null,
+              commissionUnknown: 2,
+            },
+            {
+              ...row,
+              channel: "counter",
+              platformCommission: null,
+              commissionUnknown: 0,
+            },
+          ],
+        }}
+        sales={sales}
+        loading={false}
+        tab="revenue"
+      />
+    )
+    const text = (name: string) =>
+      screen.getByText(name).closest("li")!.textContent
+    expect(text("Some app")).toMatch(/26\.00 commission, unknown for 1/)
+    expect(text("Other")).toMatch(/commission unknown/)
+    expect(text("Till")).not.toMatch(/commission/)
+  })
+
   it("keeps the preview curve and functional day/week/month controls with real totals", () => {
     const trend = [
       { date: "2026-10-01", netRevenue: 500, orderCount: 1 },
