@@ -89,6 +89,7 @@ export function GuestVenueScreen({
   const sections = useRef(new Map<string, HTMLElement>())
   const [menuAt, setMenuAt] = useState(openCategory)
   const homeScroll = useRef(0)
+  const leftHome = useRef(false)
 
   // The menu page is a step in the browser's history, so the phone's own back
   // button returns to the front page instead of leaving the restaurant.
@@ -109,8 +110,13 @@ export function GuestVenueScreen({
     setMenuAt(categoryId)
   }
   useLayoutEffect(() => {
-    if (menuAt === null && homeScroll.current > 0)
+    // The router turns off the browser's own scroll restoring, so the top of
+    // the page has to be restored too. Nothing moves when the page first opens.
+    if (menuAt !== null) leftHome.current = true
+    else if (leftHome.current) {
+      leftHome.current = false
       window.scrollTo({ top: homeScroll.current, behavior: "instant" })
+    }
   }, [menuAt])
 
   useEffect(() => rememberPointToken(slug, token), [slug, token])
