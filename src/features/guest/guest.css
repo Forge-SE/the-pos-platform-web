@@ -1,5 +1,10 @@
 /* Guest ordering: a light, restaurant-branded look that ignores the staff
    app's dark mode. */
+:root {
+  --guest-accent: #171717;
+  --guest-on-accent: #ffffff;
+}
+
 .guest-app {
   color-scheme: light;
   font-family: var(--font-sans);

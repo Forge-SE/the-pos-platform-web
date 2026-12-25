@@ -319,7 +319,7 @@ export function TabSheet({
                           ? "bg-emerald-100 text-emerald-800"
                           : order.status === "CANCELLED"
                             ? "bg-neutral-100 text-neutral-500"
-                            : "bg-violet-100 text-violet-800"
+                            : "bg-neutral-100 text-neutral-800"
                       )}
                     >
                       <MotionValue

@@ -10,9 +10,9 @@ import {
 
 import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
-import { rememberLastOrder } from "@/features/guest/guest-venue"
-import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
 import { formatMoney } from "@/features/guest/money"
+import { progressCopy } from "@/features/guest/order-progress"
+import { ProgressBar } from "@/features/guest/order-tracker"
 import {
   CONFIRM_GUEST_PAYMENT,
   MY_GUEST_ORDER,
@@ -56,8 +56,6 @@ export function GuestPaidScreen({
               data.confirmGuestPayment.scope === "CHECKOUT"
             )
               clearStoredCart(slug)
-            if (data.confirmGuestPayment.orderId)
-              rememberLastOrder(slug, data.confirmGuestPayment.orderId)
           })
           .catch((failure: unknown) => setError(errorMessage(failure)))
           .finally(() => setAttempts((count) => count + 1))
@@ -148,8 +146,12 @@ export function GuestPaidScreen({
                 #{order.ticketNumber}
               </span>
             </div>
-            <p className="mt-2 rounded-full bg-violet-100 px-3 py-1 text-center text-sm font-semibold text-violet-800">
-              <MotionValue value={ORDER_STATUS_LABEL[order.status]} />
+            <p className="mt-3 mb-3 font-heading text-xl font-bold">
+              <MotionValue value={progressCopy(order).title} />
+            </p>
+            <ProgressBar order={order} />
+            <p className="mt-2.5 text-sm text-neutral-500">
+              {progressCopy(order).detail}
             </p>
             <ul className="mt-4 space-y-1 text-sm text-neutral-600">
               {order.items.map((item, index) => (

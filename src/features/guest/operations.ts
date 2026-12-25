@@ -85,6 +85,14 @@ export interface GuestOrder {
   createdAt: string
   items: GuestOrderItem[]
 }
+/** An order with the time of each step, for the progress timeline. */
+export interface TrackedOrder extends GuestOrder {
+  preparingAt: string | null
+  readyAt: string | null
+  completedAt: string | null
+  cancelledAt: string | null
+  estimatedReadyAt: string | null
+}
 export interface GuestBill {
   orders: { order: GuestOrder; paid: number; remaining: number }[]
   total: number
@@ -212,6 +220,18 @@ export const GUEST_MENU: TypedDocumentNode<
           }
         }
       }
+    }
+  }
+`
+
+export const MY_RECENT_ORDERS: TypedDocumentNode<
+  { myRecentOrders: TrackedOrder[] },
+  { slug: string }
+> = gql`
+  query MyRecentOrders($slug: String!) {
+    myRecentOrders(slug: $slug) {
+      ${ORDER_FIELDS}
+      preparingAt readyAt completedAt cancelledAt estimatedReadyAt
     }
   }
 `

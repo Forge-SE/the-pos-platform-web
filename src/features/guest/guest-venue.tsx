@@ -8,6 +8,7 @@ import {
   ForkKnifeIcon,
   QrCodeIcon,
   ReceiptIcon,
+  ClockCounterClockwiseIcon,
   UserIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react"
@@ -20,7 +21,6 @@ import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { ItemSheet } from "@/features/guest/item-sheet"
-import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
 import {
   CategoryTile,
   FeaturedCard,
@@ -28,14 +28,20 @@ import {
   badgeFor,
 } from "@/features/guest/menu-cards"
 import { formatMoney } from "@/features/guest/money"
+import { isInProgress, ordersToShow } from "@/features/guest/order-progress"
+import {
+  OrderStatusCard,
+  OrdersSheet,
+  useNow,
+} from "@/features/guest/order-tracker"
 import { DRINKS, buildRound } from "@/features/guest/round"
 import {
   GUEST_MENU,
   GUEST_TRENDING,
   GUEST_VENUE,
-  MY_GUEST_ORDER,
   MY_GUEST_ORDERS,
   MY_LAST_ROUND,
+  MY_RECENT_ORDERS,
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
@@ -46,23 +52,7 @@ import {
   useGuestSession,
 } from "@/features/guest/use-guest-session"
 
-const lastOrderKey = (slug: string) => `ovaal.guest.lastOrder.${slug}`
-
-export function rememberLastOrder(slug: string, orderId: string) {
-  try {
-    window.sessionStorage.setItem(lastOrderKey(slug), orderId)
-  } catch {
-    // Not critical: the order still shows on the tab.
-  }
-}
-
-function recallLastOrder(slug: string): string | null {
-  try {
-    return window.sessionStorage.getItem(lastOrderKey(slug))
-  } catch {
-    return null
-  }
-}
+const ORDER_POLL_MS = 10_000
 
 const canQuickAdd = (item: GuestMenuItem) =>
   item.available &&
@@ -87,7 +77,8 @@ export function GuestVenueScreen({
     then?: () => void
   } | null>(null)
   const [diningType, setDiningType] = useState<DiningType>("DINE_IN")
-  const [lastOrderId, setLastOrderId] = useState(() => recallLastOrder(slug))
+  const [ordersOpen, setOrdersOpen] = useState(false)
+  const now = useNow()
   const sections = useRef(new Map<string, HTMLElement>())
 
   useEffect(() => rememberPointToken(slug, token), [slug, token])
@@ -105,11 +96,19 @@ export function GuestVenueScreen({
     skip: !session || !token,
     fetchPolicy: "cache-and-network",
   })
-  const lastOrder = useQuery(MY_GUEST_ORDER, {
-    variables: { id: lastOrderId ?? "" },
-    skip: !session || !lastOrderId,
-    pollInterval: 15_000,
+  const recentOrders = useQuery(MY_RECENT_ORDERS, {
+    variables: { slug },
+    skip: !session,
+    fetchPolicy: "cache-and-network",
   })
+  const orders = recentOrders.data?.myRecentOrders ?? []
+  const following = orders.some((order) => isInProgress(order, now))
+  const { startPolling, stopPolling } = recentOrders
+  useEffect(() => {
+    if (!following) return
+    startPolling(ORDER_POLL_MS)
+    return stopPolling
+  }, [following, startPolling, stopPolling])
   const [startVisit, visitState] = useMutation(START_TABLE_VISIT)
 
   const venue = venueQuery.data?.guestVenue
@@ -256,9 +255,6 @@ export function GuestVenueScreen({
 
   // The restaurant's own cover photo, or a dish from the menu until it sets one.
   const cover = venue.restaurant.coverUrl ?? hero
-  const order = lastOrder.data?.myGuestOrder
-  const showOrderBanner =
-    order && order.status !== "COMPLETED" && order.status !== "CANCELLED"
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-lg bg-white pb-32 shadow-sm">
@@ -335,6 +331,19 @@ export function GuestVenueScreen({
               ) : null}
             </div>
           </div>
+          {orders.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Your orders"
+              onClick={() => setOrdersOpen(true)}
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-800 transition active:scale-95"
+            >
+              <ClockCounterClockwiseIcon
+                weight="bold"
+                className="size-[18px]"
+              />
+            </button>
+          ) : null}
           <button
             type="button"
             aria-label={session ? "Your profile" : "Add your name"}
@@ -373,29 +382,11 @@ export function GuestVenueScreen({
           </Notice>
         ) : null}
 
-        {showOrderBanner ? (
-          <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-left">
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-violet-600" />
-            </span>
-            <span className="flex-1 text-sm">
-              <span className="font-semibold text-violet-900">
-                Order #{order.ticketNumber}
-              </span>
-              <span className="block text-violet-700">
-                {ORDER_STATUS_LABEL[order.status]}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="text-xs font-semibold text-violet-700"
-              onClick={() => setLastOrderId(null)}
-            >
-              Hide
-            </button>
-          </div>
-        ) : null}
+        <OrderStatusCard
+          orders={ordersToShow(orders, now)}
+          now={now}
+          onOpen={() => setOrdersOpen(true)}
+        />
 
         {again && canOrder && cart.count === 0 ? (
           <AnotherRound
@@ -536,6 +527,18 @@ export function GuestVenueScreen({
         ) : null}
       </div>
 
+      <OrdersSheet
+        open={ordersOpen}
+        onOpenChange={setOrdersOpen}
+        orders={orders}
+        now={now}
+        currency={currency}
+        error={
+          recentOrders.error && orders.length === 0
+            ? errorMessage(recentOrders.error)
+            : null
+        }
+      />
       <ItemSheet
         item={openItem}
         currency={currency}
@@ -563,11 +566,10 @@ export function GuestVenueScreen({
             })
           }}
           onEditProfile={() => setAccountOpen(true)}
-          onPlaced={(placed) => {
-            rememberLastOrder(slug, placed.id)
-            setLastOrderId(placed.id)
+          onPlaced={() => {
             setCartOpen(false)
-            setTabOpen(true)
+            setOrdersOpen(true)
+            void recentOrders.refetch()
             void pastOrders.refetch()
             void lastRound.refetch()
             // Shows what has just sold out before another round is offered.
