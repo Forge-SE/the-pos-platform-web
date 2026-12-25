@@ -14,9 +14,7 @@ import packageJson from "./package.json" with { type: "json" }
 // no source maps. The maps are deleted after upload, so they are never served.
 const posthogPersonalApiKey = process.env.POSTHOG_PERSONAL_API_KEY
 const releaseCommit = (
-  process.env.VERCEL_GIT_COMMIT_SHA ??
-  process.env.RAILWAY_GIT_COMMIT_SHA ??
-  process.env.GITHUB_SHA
+  process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA
 )?.slice(0, 7)
 
 /**
