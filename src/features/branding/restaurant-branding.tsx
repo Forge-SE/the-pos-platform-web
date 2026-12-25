@@ -24,6 +24,7 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
@@ -416,9 +417,12 @@ export function RestaurantBranding({
         ))}
       {section === "qr" &&
         (has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING", "FLOOR_PLAN") ? (
-          <QrOrderingSettings
-            restaurantName={restaurant?.name ?? "Restaurant"}
-          />
+          <>
+            <GuestThemeSetting canManage={canManage} />
+            <QrOrderingSettings
+              restaurantName={restaurant?.name ?? "Restaurant"}
+            />
+          </>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
         ))}

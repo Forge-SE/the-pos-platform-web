@@ -24,7 +24,7 @@ import { ItemSheet } from "@/features/guest/item-sheet"
 import {
   CategoryTile,
   FeaturedCard,
-  ItemRow,
+  ItemList,
   badgeFor,
 } from "@/features/guest/menu-cards"
 import { formatMoney } from "@/features/guest/money"
@@ -46,6 +46,7 @@ import {
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
+import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { TabSheet } from "@/features/guest/tab-sheet"
 import {
   rememberPointToken,
@@ -79,6 +80,7 @@ export function GuestVenueScreen({
   const [diningType, setDiningType] = useState<DiningType>("DINE_IN")
   const [ordersOpen, setOrdersOpen] = useState(false)
   const now = useNow()
+  const { theme, ready: themeReady } = useGuestTheme(slug)
   const sections = useRef(new Map<string, HTMLElement>())
 
   useEffect(() => rememberPointToken(slug, token), [slug, token])
@@ -234,7 +236,7 @@ export function GuestVenueScreen({
       />
     )
 
-  if (!venue)
+  if (!venue || !themeReady)
     return (
       <div className="mx-auto min-h-dvh max-w-lg animate-pulse bg-white">
         <div className="h-56 bg-neutral-200" />
@@ -258,7 +260,7 @@ export function GuestVenueScreen({
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-lg bg-white pb-32 shadow-sm">
-      <header className="relative h-56 overflow-hidden bg-neutral-800">
+      <header className="relative h-56 overflow-hidden bg-zinc-900">
         {cover ? (
           <img
             src={cover}
@@ -356,7 +358,7 @@ export function GuestVenueScreen({
             className={cn(
               "grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95",
               session
-                ? "bg-neutral-900 text-white"
+                ? "bg-guest-accent text-guest-on-accent"
                 : "bg-neutral-100 text-neutral-800"
             )}
           >
@@ -481,21 +483,17 @@ export function GuestVenueScreen({
             className="mt-8 scroll-mt-4"
           >
             <h2 className="font-heading text-lg font-bold">{category.name}</h2>
-            <div className="divide-y divide-neutral-100">
-              {(itemsByCategory.get(category.id) ?? []).map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  currency={currency}
-                  badge={badgeFor(item, reorderNames)}
-                  onOpen={() => setOpenItem(item)}
-                  canOrder={canOrder}
-                  onQuickAdd={
-                    canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
-                  }
-                />
-              ))}
-            </div>
+            <ItemList
+              items={itemsByCategory.get(category.id) ?? []}
+              theme={theme}
+              currency={currency}
+              canOrder={canOrder}
+              badgeOf={(item) => badgeFor(item, reorderNames)}
+              onOpen={setOpenItem}
+              onQuickAdd={(item) =>
+                canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
+              }
+            />
           </section>
         ))}
       </main>
@@ -505,9 +503,9 @@ export function GuestVenueScreen({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="motion-enter pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-neutral-900 px-5 text-white shadow-xl transition active:scale-[0.98]"
+            className="motion-enter pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-guest-accent px-5 text-guest-on-accent shadow-xl transition active:scale-[0.98]"
           >
-            <span className="grid size-7 place-items-center rounded-full bg-white text-sm font-bold text-neutral-900">
+            <span className="grid size-7 place-items-center rounded-full bg-guest-on-accent text-sm font-bold text-guest-accent">
               <MotionValue value={cart.count} />
             </span>
             <span className="flex-1 text-left font-semibold">View order</span>

@@ -4,22 +4,26 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react"
 
+import type { CSSProperties, KeyboardEvent } from "react"
+
 import { cn } from "@/lib/utils"
+import type { ResolvedTheme } from "@/features/guest/guest-theme"
 import { formatMoney } from "@/features/guest/money"
 import type {
   GuestMenuCategory,
   GuestMenuItem,
 } from "@/features/guest/operations"
 
-const TINTS = [
-  "bg-teal-100",
-  "bg-amber-100",
-  "bg-rose-100",
-  "bg-violet-100",
-  "bg-sky-100",
-  "bg-lime-100",
-]
-export const tintFor = (index: number) => TINTS[index % TINTS.length]
+const TINTS = ["#ccfbf1", "#fef3c7", "#ffe4e6", "#ede9fe", "#e0f2fe", "#ecfccb"]
+
+/** The colour behind an item, from the restaurant's theme when it sets one. */
+function tintStyle(index: number): CSSProperties {
+  const slot = index % TINTS.length
+  return {
+    backgroundColor: `var(--guest-tint-${slot + 1}, ${TINTS[slot]})`,
+    color: `var(--guest-tint-ink-${slot + 1}, #171717)`,
+  }
+}
 
 export type ItemBadge = "reorder" | "quick" | null
 
@@ -44,7 +48,7 @@ function Badge({ badge }: { badge: ItemBadge }) {
     )
   if (badge === "quick")
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-1 text-[11px] font-semibold text-violet-800 shadow-sm">
+      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
         <LightningIcon weight="fill" className="size-3" />
         Quick
       </span>
@@ -115,10 +119,10 @@ export function FeaturedCard({
           if (event.key === "Enter" || event.key === " ") onOpen()
         }}
         className={cn(
-          "relative aspect-square overflow-hidden rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
-          tintFor(index),
+          "relative aspect-square overflow-hidden rounded-[var(--guest-card-radius)] outline-none focus-visible:ring-2 focus-visible:ring-neutral-900",
           !item.available && "opacity-50"
         )}
+        style={tintStyle(index)}
       >
         {item.imageUrl ? (
           <img
@@ -128,7 +132,7 @@ export function FeaturedCard({
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-4xl font-bold text-black/15">
+          <span className="grid size-full place-items-center font-heading text-4xl font-bold opacity-20">
             {item.name.charAt(0)}
           </span>
         )}
@@ -174,15 +178,13 @@ export function CategoryTile({
   return (
     <button type="button" onClick={onOpen} className="text-left">
       <div
-        className={cn(
-          "relative aspect-[4/3] overflow-hidden rounded-[12px]",
-          tintFor(index + 2)
-        )}
-        style={
-          category.color && images.length === 0
+        className="relative aspect-[4/3] overflow-hidden rounded-[var(--guest-card-radius)]"
+        style={{
+          ...tintStyle(index + 2),
+          ...(category.color && images.length === 0
             ? { backgroundColor: category.color }
-            : undefined
-        }
+            : {}),
+        }}
       >
         {images.length >= 4 ? (
           <div className="grid size-full grid-cols-2 gap-0.5">
@@ -204,7 +206,7 @@ export function CategoryTile({
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-5xl font-bold text-black/15">
+          <span className="grid size-full place-items-center font-heading text-5xl font-bold opacity-20">
             {category.name.charAt(0)}
           </span>
         )}
@@ -224,14 +226,7 @@ export function ItemRow({
   onOpen,
   canOrder,
   onQuickAdd,
-}: {
-  item: GuestMenuItem
-  currency: string
-  badge: ItemBadge
-  onOpen: () => void
-  canOrder: boolean
-  onQuickAdd: (() => void) | null
-}) {
+}: Omit<ItemProps, "index">) {
   return (
     <div
       role="button"
@@ -264,7 +259,7 @@ export function ItemRow({
         </p>
       </div>
       {item.imageUrl ? (
-        <div className="relative size-24 shrink-0 overflow-hidden rounded-[10px] bg-neutral-100">
+        <div className="relative size-24 shrink-0 overflow-hidden rounded-[calc(var(--guest-card-radius)*0.8)] bg-neutral-100">
           <img
             src={item.imageUrl}
             alt=""
@@ -285,6 +280,251 @@ export function ItemRow({
           className="shrink-0 self-center"
         />
       ) : null}
+    </div>
+  )
+}
+
+interface ItemProps {
+  item: GuestMenuItem
+  index: number
+  currency: string
+  badge: ItemBadge
+  onOpen: () => void
+  canOrder: boolean
+  onQuickAdd: (() => void) | null
+}
+
+const openOn = (onOpen: () => void) => ({
+  role: "button",
+  tabIndex: 0,
+  onClick: onOpen,
+  onKeyDown: (event: KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") onOpen()
+  },
+})
+
+function ItemPicture({ item, index }: { item: GuestMenuItem; index: number }) {
+  return item.imageUrl ? (
+    <img
+      src={item.imageUrl}
+      alt=""
+      loading="lazy"
+      className="size-full object-cover"
+    />
+  ) : (
+    <span
+      style={tintStyle(index)}
+      className="grid size-full place-items-center font-heading text-5xl font-bold"
+    >
+      <span className="opacity-25">{item.name.charAt(0)}</span>
+    </span>
+  )
+}
+
+/** A wide card with the photo on alternating sides (Midnight). */
+function WideCard({
+  item,
+  index,
+  currency,
+  badge,
+  onOpen,
+  canOrder,
+  onQuickAdd,
+}: ItemProps) {
+  return (
+    <div
+      {...openOn(onOpen)}
+      className={cn(
+        "guest-card flex min-h-32 overflow-hidden rounded-[var(--guest-card-radius)] bg-white outline-none focus-visible:ring-2 focus-visible:ring-guest-accent",
+        index % 2 === 1 && "flex-row-reverse",
+        !item.available && "opacity-50"
+      )}
+    >
+      <div className="w-32 shrink-0 overflow-hidden rounded-[var(--guest-card-radius)]">
+        <ItemPicture item={item} index={index} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-3.5">
+        <p className="leading-tight font-semibold">{item.name}</p>
+        {item.description ? (
+          <p className="mt-1 line-clamp-2 text-sm leading-snug text-neutral-500">
+            {item.description}
+          </p>
+        ) : null}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+          <span className="text-sm">
+            <span className="font-semibold">
+              {formatMoney(item.price, currency)}
+            </span>
+            <span className="block text-xs text-neutral-500">
+              {item.available
+                ? badge === "reorder"
+                  ? "Ordered before"
+                  : item.preparationTimeMinutes
+                    ? `${item.preparationTimeMinutes} min`
+                    : null
+                : "Sold out"}
+            </span>
+          </span>
+          {canOrder && item.available ? (
+            <QuickAdd
+              label={plusLabel(item.name, onQuickAdd)}
+              onClick={onQuickAdd ?? onOpen}
+              className="shrink-0 bg-guest-accent text-guest-on-accent"
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** A photo-first card, two to a row. */
+function GridCard({
+  item,
+  index,
+  currency,
+  badge,
+  onOpen,
+  canOrder,
+  onQuickAdd,
+}: ItemProps) {
+  return (
+    <div
+      {...openOn(onOpen)}
+      className={cn(
+        "guest-card flex flex-col rounded-[var(--guest-card-radius)] bg-white p-2 outline-none focus-visible:ring-2 focus-visible:ring-guest-accent",
+        !item.available && "opacity-50"
+      )}
+    >
+      <div className="relative aspect-square overflow-hidden rounded-[calc(var(--guest-card-radius)*0.75)]">
+        <ItemPicture item={item} index={index} />
+        {badge && item.available ? (
+          <span className="absolute top-2 left-2">
+            <Badge badge={badge} />
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-2.5 line-clamp-2 px-1.5 text-[15px] leading-tight font-semibold">
+        {item.name}
+      </p>
+      <div className="mt-auto flex items-center justify-between gap-2 px-1.5 pt-1.5 pb-1">
+        <span className="text-sm text-neutral-600">
+          {item.available ? formatMoney(item.price, currency) : "Sold out"}
+        </span>
+        {canOrder && item.available ? (
+          <QuickAdd
+            label={plusLabel(item.name, onQuickAdd)}
+            onClick={onQuickAdd ?? onOpen}
+            className="shrink-0 bg-guest-accent text-guest-on-accent"
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** A tall block of colour with the name in large type, in two offset columns. */
+function PosterCard({
+  item,
+  index,
+  currency,
+  onOpen,
+  canOrder,
+  onQuickAdd,
+}: ItemProps) {
+  return (
+    <div
+      {...openOn(onOpen)}
+      style={tintStyle(index)}
+      className={cn(
+        "flex flex-col rounded-[var(--guest-card-radius)] p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-guest-accent",
+        index % 2 === 1 && "translate-y-6",
+        !item.available && "opacity-50"
+      )}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold">
+        <span>
+          {item.available ? formatMoney(item.price, currency) : "Sold out"}
+        </span>
+        {item.preparationTimeMinutes ? (
+          <span className="rounded-full border border-current px-1.5 py-px">
+            {item.preparationTimeMinutes} min
+          </span>
+        ) : null}
+      </div>
+      <div className="relative aspect-square overflow-hidden rounded-[var(--guest-card-radius)] bg-black/10">
+        {item.imageUrl ? (
+          <ItemPicture item={item} index={index} />
+        ) : (
+          <span className="grid size-full place-items-center font-heading text-7xl opacity-30">
+            {item.name.charAt(0)}
+          </span>
+        )}
+        {canOrder && item.available ? (
+          <QuickAdd
+            label={plusLabel(item.name, onQuickAdd)}
+            onClick={onQuickAdd ?? onOpen}
+          />
+        ) : null}
+      </div>
+      <p className="mt-2 line-clamp-3 font-heading text-xl leading-[1.05] break-words">
+        {item.name}
+      </p>
+    </div>
+  )
+}
+
+/** One category's items, arranged the way the restaurant's theme asks. */
+export function ItemList({
+  items,
+  theme,
+  currency,
+  canOrder,
+  badgeOf,
+  onOpen,
+  onQuickAdd,
+}: {
+  items: GuestMenuItem[]
+  theme: Pick<ResolvedTheme, "layout" | "cards">
+  currency: string
+  canOrder: boolean
+  badgeOf: (item: GuestMenuItem) => ItemBadge
+  onOpen: (item: GuestMenuItem) => void
+  /** Null when the item needs choices first. */
+  onQuickAdd: (item: GuestMenuItem) => (() => void) | null
+}) {
+  const Item =
+    theme.layout === "GRID"
+      ? GridCard
+      : theme.layout === "POSTER"
+        ? PosterCard
+        : theme.cards
+          ? WideCard
+          : ItemRow
+  return (
+    <div
+      className={
+        theme.layout === "GRID"
+          ? "mt-3 grid grid-cols-2 gap-3"
+          : theme.layout === "POSTER"
+            ? "mt-3 grid grid-cols-2 gap-2.5 pb-6"
+            : theme.cards
+              ? "mt-3 space-y-2.5"
+              : "divide-y divide-neutral-100"
+      }
+    >
+      {items.map((item, index) => (
+        <Item
+          key={item.id}
+          item={item}
+          index={index}
+          currency={currency}
+          badge={badgeOf(item)}
+          onOpen={() => onOpen(item)}
+          canOrder={canOrder}
+          onQuickAdd={onQuickAdd(item)}
+        />
+      ))}
     </div>
   )
 }
