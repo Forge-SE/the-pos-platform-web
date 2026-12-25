@@ -25,6 +25,18 @@ export function useScreenStation() {
   )
 }
 
+const CUPS_KEY = "pos.station-cups"
+
+/** Whether this device shows large names and options, for a barista. */
+export function savedCupView() {
+  return localStorage.getItem(CUPS_KEY) === "1"
+}
+
+export function saveCupView(on: boolean) {
+  if (on) localStorage.setItem(CUPS_KEY, "1")
+  else localStorage.removeItem(CUPS_KEY)
+}
+
 /**
  * Tells the API this station has a screen open, so staff hear about it when
  * the screen goes quiet. Leaving the screen on purpose says so. `onMissing`

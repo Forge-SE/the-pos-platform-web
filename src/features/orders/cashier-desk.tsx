@@ -71,6 +71,13 @@ import { useRetryKey } from "@/lib/retry-key"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { CashierLiveOrders } from "./cashier-live-orders"
 import { StationAlarm } from "./station-alarm"
+import {
+  QuickOptions,
+  hasQuickOptions,
+  startingSelection,
+  toggleOption,
+} from "./quick-options"
+import type { Selection } from "./quick-options"
 import { ReceiptDialog } from "./receipt-dialog"
 
 interface ModifierOption {
@@ -305,7 +312,12 @@ export function CashierDesk({
 
   const [categoryId, setCategoryId] = useState("all")
   const [search, setSearch] = useState("")
-  const [customizing, setCustomizing] = useState<CounterItem | null>(null)
+  const [customizing, setCustomizing] = useState<{
+    item: CounterItem
+    selection?: Selection
+  } | null>(null)
+  // Changing it clears the options tapped on the tiles.
+  const [tilesKey, setTilesKey] = useState(0)
   const [bagOpen, setBagOpen] = useState(false)
   const [lines, setLines] = useState<BagLine[]>([])
   const [diningType, setDiningType] = useState<DiningType>("TAKEAWAY")
@@ -498,6 +510,7 @@ export function CashierDesk({
 
   /** Nothing from one customer's sale may carry over to the next. */
   function startNextSale() {
+    setTilesKey((key) => key + 1)
     setLines([])
     setTableId(null)
     setCustomerName("")
@@ -1039,7 +1052,10 @@ export function CashierDesk({
                     key={item.id}
                     className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card"
                   >
-                    <div className="relative aspect-video shrink-0 overflow-hidden bg-muted">
+                    <div
+                      // Shorter above option buttons, to keep Add in reach.
+                      className={`relative shrink-0 overflow-hidden bg-muted ${hasQuickOptions(item.modifierGroups) ? "h-20" : "aspect-video"}`}
+                    >
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -1076,33 +1092,44 @@ export function CashierDesk({
                         <p className="text-lg font-semibold tabular-nums">
                           {formatMoney(item.price)}
                         </p>
-                        <Button
-                          className="h-11 w-full px-5"
-                          onClick={() =>
-                            // Nothing to choose: add it straight away.
-                            item.modifierGroups.length === 0
-                              ? addLine(item, [], "")
-                              : setCustomizing(item)
-                          }
-                          {...uiAction(
-                            item.modifierGroups.length === 0
-                              ? "item_added_to_order"
-                              : "menu_item_opened"
-                          )}
-                        >
-                          <PlusIcon
-                            aria-hidden="true"
-                            data-icon="inline-start"
+                        {hasQuickOptions(item.modifierGroups) ? (
+                          <QuickOptions
+                            key={tilesKey}
+                            item={item}
+                            onAdd={(optionIds) => addLine(item, optionIds, "")}
+                            onMore={(selection) =>
+                              setCustomizing({ item, selection })
+                            }
                           />
-                          {item.modifierGroups.length === 0
-                            ? "Add to order"
-                            : "Choose options"}
-                        </Button>
+                        ) : (
+                          <Button
+                            className="h-11 w-full px-5"
+                            onClick={() =>
+                              // Nothing to choose: add it straight away.
+                              item.modifierGroups.length === 0
+                                ? addLine(item, [], "")
+                                : setCustomizing({ item })
+                            }
+                            {...uiAction(
+                              item.modifierGroups.length === 0
+                                ? "item_added_to_order"
+                                : "menu_item_opened"
+                            )}
+                          >
+                            <PlusIcon
+                              aria-hidden="true"
+                              data-icon="inline-start"
+                            />
+                            {item.modifierGroups.length === 0
+                              ? "Add to order"
+                              : "Choose options"}
+                          </Button>
+                        )}
                         {item.modifierGroups.length === 0 && (
                           <Button
                             variant="ghost"
                             className="-mt-1 h-11 w-full text-sm"
-                            onClick={() => setCustomizing(item)}
+                            onClick={() => setCustomizing({ item })}
                             {...uiAction("menu_item_opened")}
                           >
                             Add with a kitchen note
@@ -1119,9 +1146,13 @@ export function CashierDesk({
 
         {customizing && active && (
           <CustomizeDialog
-            item={customizing}
+            item={customizing.item}
+            selection={customizing.selection}
             onClose={() => setCustomizing(null)}
-            onAdd={(optionIds, notes) => addLine(customizing, optionIds, notes)}
+            onAdd={(optionIds, notes) => {
+              addLine(customizing.item, optionIds, notes)
+              setTilesKey((key) => key + 1)
+            }}
           />
         )}
 
@@ -1208,29 +1239,20 @@ export function CashierDesk({
 
 function CustomizeDialog({
   item,
+  selection,
   onClose,
   onAdd,
 }: {
   item: CounterItem
+  /** What was already chosen on the tile. */
+  selection?: Selection
   onClose: () => void
   onAdd: (optionIds: string[], notes: string) => void
 }) {
   const [kitchenNotes, setKitchenNotes] = useState("")
-  const [selected, setSelected] = useState<Record<string, string[]>>(() => {
-    const initial: Record<string, string[]> = {}
-    for (const group of item.modifierGroups) {
-      if (
-        group.minSelections >= 1 &&
-        group.maxSelections <= 1 &&
-        group.options[0]
-      ) {
-        initial[group.id] = [group.options[0].id]
-      } else {
-        initial[group.id] = []
-      }
-    }
-    return initial
-  })
+  const [selected, setSelected] = useState<Selection>(
+    () => selection ?? startingSelection(item.modifierGroups)
+  )
 
   const optionIds = Object.values(selected).flat()
   const unit = item.price + optionPrice(item, optionIds)
@@ -1239,19 +1261,10 @@ function CustomizeDialog({
   )
 
   function toggle(group: ModifierGroup, optionId: string) {
-    setSelected((current) => {
-      const chosen = current[group.id] ?? []
-      if (group.maxSelections <= 1)
-        return { ...current, [group.id]: [optionId] }
-      if (chosen.includes(optionId)) {
-        return {
-          ...current,
-          [group.id]: chosen.filter((id) => id !== optionId),
-        }
-      }
-      if (chosen.length >= group.maxSelections) return current
-      return { ...current, [group.id]: [...chosen, optionId] }
-    })
+    setSelected((current) => ({
+      ...current,
+      [group.id]: toggleOption(group, current[group.id] ?? [], optionId),
+    }))
   }
 
   return (

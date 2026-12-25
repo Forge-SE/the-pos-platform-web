@@ -141,7 +141,8 @@ export interface GuestPricedCart {
 export interface GuestPayment {
   id: string
   scope: "CHECKOUT" | "TAB"
-  status: "PENDING" | "SUCCESS" | "FAILED"
+  /** REFUND_DUE: paid, but the order could not be placed. */
+  status: "PENDING" | "SUCCESS" | "FAILED" | "REFUND_DUE"
   amount: number
   currency: string
   reference: string
@@ -539,6 +540,15 @@ export const START_WALK_IN_CHECKOUT: TypedDocumentNode<
 > = gql`
   mutation StartWalkInCheckout($input: StartWalkInCheckoutInput!) {
     startWalkInCheckout(input: $input) { ${PAYMENT_FIELDS} }
+  }
+`
+
+export const MY_REFUND_DUE: TypedDocumentNode<
+  { myRefundDue: GuestPayment | null },
+  { slug: string }
+> = gql`
+  query MyRefundDue($slug: String!) {
+    myRefundDue(slug: $slug) { ${PAYMENT_FIELDS} }
   }
 `
 

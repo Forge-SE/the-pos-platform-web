@@ -44,6 +44,7 @@ import {
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
+import { RefundNotice } from "@/features/guest/refund-notice"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { TabSheet } from "@/features/guest/tab-sheet"
@@ -459,6 +460,8 @@ export function GuestVenueScreen({
                 Not taking phone orders right now. You can still browse.
               </Notice>
             ) : null}
+
+            {session ? <RefundNotice slug={slug} /> : null}
 
             <OrderStatusCard
               orders={ordersToShow(orders, now)}

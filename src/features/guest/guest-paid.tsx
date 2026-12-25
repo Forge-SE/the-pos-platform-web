@@ -6,12 +6,14 @@ import { Link } from "@tanstack/react-router"
 import {
   CheckCircleIcon,
   CircleNotchIcon,
+  WarningCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react"
 
 import { AtNotice } from "@/features/guest/at-notice"
 import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
+import { REFUND_TITLE, refundText } from "@/features/guest/refund-notice"
 import { formatMoney } from "@/features/guest/money"
 import { progressCopy } from "@/features/guest/order-progress"
 import { ProgressBar } from "@/features/guest/order-tracker"
@@ -25,7 +27,10 @@ import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { recallPointToken } from "@/features/guest/use-guest-session"
 
 const CHECK_EVERY_MS = 3_000
-const GIVE_UP_AFTER = 20
+const SLOW_AFTER = 20
+/** Then less often: a refused order is settled a few minutes after paying. */
+const CHECK_SLOWLY_EVERY_MS = 15_000
+const GIVE_UP_AFTER = 80
 
 /**
  * Where Paystack sends the guest back. Confirms the payment with the API
@@ -57,7 +62,8 @@ export function GuestPaidScreen({
             setPayment(data.confirmGuestPayment)
             // The cart was paid for: don't offer the same items again.
             if (
-              data.confirmGuestPayment.status === "SUCCESS" &&
+              (data.confirmGuestPayment.status === "SUCCESS" ||
+                data.confirmGuestPayment.status === "REFUND_DUE") &&
               data.confirmGuestPayment.scope === "CHECKOUT"
             )
               clearStoredCart(slug)
@@ -65,7 +71,11 @@ export function GuestPaidScreen({
           .catch((failure: unknown) => setError(errorMessage(failure)))
           .finally(() => setAttempts((count) => count + 1))
       },
-      attempts === 0 ? 0 : CHECK_EVERY_MS
+      attempts === 0
+        ? 0
+        : attempts < SLOW_AFTER
+          ? CHECK_EVERY_MS
+          : CHECK_SLOWLY_EVERY_MS
     )
     return () => clearTimeout(timer)
   }, [reference, payment, attempts, confirm, slug])
@@ -93,9 +103,11 @@ export function GuestPaidScreen({
       ? "paid"
       : payment?.status === "FAILED"
         ? "failed"
-        : attempts >= GIVE_UP_AFTER || (error && attempts >= 3)
-          ? "slow"
-          : "checking"
+        : payment?.status === "REFUND_DUE"
+          ? "refund"
+          : attempts >= SLOW_AFTER || (error && attempts >= 3)
+            ? "slow"
+            : "checking"
 
   // An AT payer whose code never came ends up here.
   const venue = useQuery(GUEST_VENUE, {
@@ -111,6 +123,8 @@ export function GuestPaidScreen({
             weight="fill"
             className="motion-success size-16 text-emerald-500"
           />
+        ) : status === "refund" ? (
+          <WarningCircleIcon weight="fill" className="size-16 text-amber-500" />
         ) : status === "failed" || status === "missing" ? (
           <XCircleIcon
             weight="fill"
@@ -125,13 +139,15 @@ export function GuestPaidScreen({
         >
           {status === "paid"
             ? "Payment received"
-            : status === "failed"
-              ? "Payment didn't go through"
-              : status === "missing"
-                ? "No payment to check"
-                : status === "slow"
-                  ? "Still waiting for Paystack"
-                  : "Confirming your payment…"}
+            : status === "refund"
+              ? REFUND_TITLE
+              : status === "failed"
+                ? "Payment didn't go through"
+                : status === "missing"
+                  ? "No payment to check"
+                  : status === "slow"
+                    ? "Still confirming your payment"
+                    : "Confirming your payment…"}
         </h1>
         <p className="mt-2 text-neutral-500">
           {status === "paid" && payment
@@ -140,13 +156,15 @@ export function GuestPaidScreen({
                   ? "Your order is with the kitchen."
                   : "Thanks, your table's tab is updated."
               }`
-            : status === "failed"
-              ? "You haven't been charged. Go back and try again."
-              : status === "slow"
-                ? "If you approved the prompt on your phone, it will come through shortly. Staff can see it too."
-                : status === "missing"
-                  ? "Open the menu and try again."
-                  : "Approve the prompt on your phone if you haven't yet."}
+            : status === "refund" && payment
+              ? refundText(payment)
+              : status === "failed"
+                ? "You haven't been charged. Go back and try again."
+                : status === "slow"
+                  ? "If you approved the prompt on your phone, don't pay again. Keep this page open, or ask staff."
+                  : status === "missing"
+                    ? "Open the menu and try again."
+                    : "Approve the prompt on your phone if you haven't yet."}
         </p>
 
         {(status === "failed" || status === "slow") && venue?.atMomoPaused ? (

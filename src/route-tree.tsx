@@ -420,7 +420,21 @@ const guestPaidRoute = createRoute({
   head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
 })
 
+const readyScreenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ready",
+  validateSearch: (search: Record<string, unknown>): { t?: string } => ({
+    t: typeof search.t === "string" && search.t ? search.t : undefined,
+  }),
+  component: lazyRouteComponent(
+    () => import("@/pages/ReadyScreen"),
+    "ReadyScreen"
+  ),
+  head: () => ({ meta: [{ title: "Ready to collect" }, ...noIndexMeta] }),
+})
+
 export const routeTree = rootRoute.addChildren([
+  readyScreenRoute,
   guestOrderRoute,
   guestPaidRoute,
   loginRoute,

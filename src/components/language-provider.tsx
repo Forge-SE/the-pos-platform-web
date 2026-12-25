@@ -1127,6 +1127,35 @@ const french: Record<string, string> = {
   "Shared menu · own price": "Carte commune · prix propre",
   "This comes from your brand’s shared menu. Only its price and availability can change here.":
     "Ceci vient de la carte commune de votre marque. Seuls le prix et la disponibilité peuvent être modifiés ici.",
+  "Add with a kitchen note": "Ajouter avec une note pour la cuisine",
+  "Large text": "Grand texte",
+  "To make": "À préparer",
+  "Nothing to make.": "Rien à préparer.",
+  "New orders appear here, oldest first.":
+    "Les nouvelles commandes s’affichent ici, la plus ancienne en premier.",
+  "Ready to collect": "Prêtes à retirer",
+  Collected: "Remise",
+  "Waiting for": "En attente de",
+  Start: "Commencer",
+  "Mark ready": "Marquer prête",
+  "Order note": "Note de la commande",
+  "Nothing is ready yet.": "Rien n’est prêt pour l’instant.",
+  "Connecting…": "Connexion…",
+  "This screen is switched off": "Cet écran est désactivé",
+  "Ask a manager for a new link in Settings.":
+    "Demandez un nouveau lien à un responsable, dans les paramètres.",
+  "Ready screen": "Écran « Prêt »",
+  "A counter screen with the first names of customers whose orders are ready. Names leave when collected, or after 15 minutes. Open the link on that screen; nobody needs to sign in.":
+    "Un écran au comptoir avec les prénoms des clients dont la commande est prête. Un prénom disparaît au retrait, ou après 15 minutes. Ouvrez le lien sur cet écran, sans connexion.",
+  "Open screen": "Ouvrir l’écran",
+  "Copy link": "Copier le lien",
+  "Link copied": "Lien copié",
+  "Could not copy the link": "Impossible de copier le lien",
+  "Could not change the Ready screen.":
+    "Impossible de modifier l’écran « Prêt ».",
+  "Switching it off closes every open screen. Switching it on again makes a new link.":
+    "La désactivation ferme tous les écrans ouverts. La réactivation crée un nouveau lien.",
+  "Add to order": "Ajouter à la commande",
 }
 
 function readLanguage(): Language {
