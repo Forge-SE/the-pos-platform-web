@@ -178,6 +178,7 @@ export function mobileScreenTitle(
     "/team": "Team",
     "/branches": "Branches",
     "/customers": "Customers",
+    "/payments": "Payments",
     "/taxes": "Taxes",
     "/discounts": "Discounts",
     "/settings": "Settings",

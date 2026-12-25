@@ -109,6 +109,13 @@ const customersRoute = createRoute({
   head: () => ({ meta: [{ title: "Customers | Ovaal" }] }),
 })
 
+const paymentsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/payments",
+  component: lazyRouteComponent(() => import("@/pages/Payments"), "Payments"),
+  head: () => ({ meta: [{ title: "Payments | Ovaal" }] }),
+})
+
 const tablesRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/tables",
@@ -392,6 +399,7 @@ export const routeTree = rootRoute.addChildren([
     teamRoute,
     branchesRoute,
     customersRoute,
+    paymentsRoute,
     tablesRoute,
     menuRoute,
     inventoryRoute,

@@ -8,7 +8,7 @@ export interface ActiveOrder {
   total: number
   createdAt: string
   updatedAt: string
-  payment: { method: "CASH" | "MOMO" | "TRANSFER" } | null
+  payment: { method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" } | null
   items: Array<{
     id: string
     name: string
@@ -23,7 +23,7 @@ export interface SalesData {
     totalSales: number
     orderCount: number
     paymentBreakdown: Array<{
-      method: "CASH" | "MOMO" | "TRANSFER"
+      method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
       amount: number
     }>
   }
@@ -46,6 +46,7 @@ export const paymentLabels: Record<
 > = {
   CASH: "Cash",
   MOMO: "Mobile money",
+  MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
 }
 

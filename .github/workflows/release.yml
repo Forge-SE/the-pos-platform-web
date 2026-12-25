@@ -1,6 +1,6 @@
 name: Release
 
-# Every production deploy is a push to main (Railway deploys main), so every
+# Every production release is a push to main, so every
 # push to main cuts a release: version bump + CHANGELOG.md commit, an annotated
 # vX.Y.Z tag and a GitHub Release. Run it by hand to force a bump or version.
 on:
