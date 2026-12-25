@@ -193,7 +193,7 @@ export function GuestVenueScreen({
       .catch(() => undefined)
     const latest = current ? buildRound(round, current) : again
     // Something has just sold out: the card now says what, so let them see it.
-    if (latest.missing.length > again.missing.length) return
+    if (latest.missing.some((name) => !again.missing.includes(name))) return
     for (const line of latest.lines) cart.add(line)
     setCartOpen(true)
   }
