@@ -29,7 +29,7 @@ function compactCedis(pesewas: number) {
   return `GHS ${Math.round(cedis)}`
 }
 
-function dayLabel(day: string) {
+export function dayLabel(day: string) {
   const date = new Date(`${day}T00:00:00.000Z`)
   return new Intl.DateTimeFormat("en-GH", {
     day: "numeric",
@@ -231,21 +231,22 @@ export function ShareBars({
   rows,
   valueLabel,
   countLabel = "orders",
+  emptyTitle = "Nothing in this range.",
+  emptyDescription = "Choose a different date range or adjust the filters.",
 }: {
   title: string
   rows: SharePoint[]
   valueLabel: string
   countLabel?: string
+  emptyTitle?: string
+  emptyDescription?: string
 }) {
   const max = Math.max(1, ...rows.map((row) => row.revenue))
   return (
     <figure className="rounded-xl border border-border/70 bg-card p-4 sm:p-5">
       <figcaption className="text-sm font-semibold">{title}</figcaption>
       {rows.length === 0 ? (
-        <EmptyState
-          title="Nothing in this range."
-          description="Choose a different date range or adjust the filters."
-        />
+        <EmptyState title={emptyTitle} description={emptyDescription} />
       ) : (
         <ul className="mt-4 space-y-3" aria-label={title}>
           {rows.map((row, index) => (
