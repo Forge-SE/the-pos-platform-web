@@ -253,6 +253,18 @@ const opsRestaurantsRoute = createRoute({
   }),
 })
 
+const opsOnboardingRoute = createRoute({
+  getParentRoute: () => opsLayoutRoute,
+  path: "/ops/onboarding",
+  component: lazyRouteComponent(
+    () => import("@/pages/OpsOnboarding"),
+    "OpsOnboarding"
+  ),
+  head: () => ({
+    meta: [{ title: "Onboarding | Platform" }, ...noIndexMeta],
+  }),
+})
+
 const opsProvisionRoute = createRoute({
   getParentRoute: () => opsLayoutRoute,
   path: "/ops/new",
@@ -437,6 +449,7 @@ export const routeTree = rootRoute.addChildren([
   opsLayoutRoute.addChildren([
     opsRestaurantsRoute,
     opsRestaurantDetailRoute,
+    opsOnboardingRoute,
     opsProvisionRoute,
     opsMetricsRoute,
     opsHealthRoute,

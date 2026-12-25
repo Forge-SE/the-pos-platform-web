@@ -12,6 +12,7 @@ import { MobileScreenHeader } from "@/components/mobile/mobile-screen-header"
 import { Button } from "@/components/ui/button"
 import {
   ListIcon,
+  ListChecksIcon,
   CaretDownIcon,
   HeartbeatIcon,
   ChartLineUpIcon,
@@ -57,6 +58,13 @@ const links = [
     label: "Brands",
     to: "/ops/brands",
     icon: TreeStructureIcon,
+    exact: true,
+    section: "directory",
+  },
+  {
+    label: "Onboarding",
+    to: "/ops/onboarding",
+    icon: ListChecksIcon,
     exact: true,
     section: "directory",
   },
