@@ -12,6 +12,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
+import { AtNotice } from "@/features/guest/at-notice"
 import {
   GuestButton,
   GuestError,
@@ -204,6 +205,9 @@ export function TabSheet({
           ) : (
             <div className="space-y-2">
               <GuestError message={error} />
+              {venue.onlinePaymentAllowed && venue.atMomoPaused ? (
+                <AtNotice cashAllowed={venue.cashAllowed} />
+              ) : null}
               {venue.onlinePaymentAllowed ? (
                 <SlideToPay
                   label={`Slide to pay ${formatMoney(remaining, currency)}`}

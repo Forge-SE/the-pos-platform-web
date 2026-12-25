@@ -12,6 +12,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
+import { AtNotice } from "@/features/guest/at-notice"
 import { MAX_NOTE_LENGTH, toCartInput } from "@/features/guest/cart"
 import type { Cart } from "@/features/guest/cart"
 import {
@@ -138,6 +139,9 @@ export function CartSheet({
         cart.lines.length > 0 ? (
           <div className="space-y-2">
             <GuestError message={error} />
+            {walkIn && venue.acceptingOrders && venue.atMomoPaused ? (
+              <AtNotice cashAllowed={false} />
+            ) : null}
             {walkIn && session && venue.acceptingOrders ? (
               <SlideToPay
                 label={`Slide to pay ${formatMoney(total, currency)}`}

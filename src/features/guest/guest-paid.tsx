@@ -8,6 +8,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react"
 
+import { AtNotice } from "@/features/guest/at-notice"
 import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
@@ -15,6 +16,7 @@ import { progressCopy } from "@/features/guest/order-progress"
 import { ProgressBar } from "@/features/guest/order-tracker"
 import {
   CONFIRM_GUEST_PAYMENT,
+  GUEST_VENUE,
   MY_GUEST_ORDER,
 } from "@/features/guest/operations"
 import type { GuestPayment } from "@/features/guest/operations"
@@ -94,6 +96,12 @@ export function GuestPaidScreen({
           ? "slow"
           : "checking"
 
+  // An AT payer whose code never came ends up here.
+  const venue = useQuery(GUEST_VENUE, {
+    variables: { slug, token },
+    skip: status !== "failed" && status !== "slow",
+  }).data?.guestVenue
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-white px-6 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="flex flex-1 flex-col items-center text-center">
@@ -139,6 +147,14 @@ export function GuestPaidScreen({
                   ? "Open the menu and try again."
                   : "Approve the prompt on your phone if you haven't yet."}
         </p>
+
+        {(status === "failed" || status === "slow") && venue?.atMomoPaused ? (
+          <div className="mt-5 w-full">
+            <AtNotice
+              cashAllowed={venue.cashAllowed && venue.point?.kind === "TABLE"}
+            />
+          </div>
+        ) : null}
 
         {order ? (
           <div className="motion-enter mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
