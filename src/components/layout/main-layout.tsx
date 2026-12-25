@@ -15,6 +15,7 @@ import { useRouterUrlState } from "@/lib/use-router-url-state"
 import { MobileHeader } from "@/components/layout/mobile/mobile-header"
 import { MobileBottomNavigation } from "@/components/layout/mobile/mobile-bottom-navigation"
 import { NotificationButton } from "@/components/layout/notification-button"
+import { PaymentAlerts } from "@/features/orders/payment-alerts"
 import { StationAlarm } from "@/features/orders/station-alarm"
 import { ShiftBanner } from "@/components/layout/shift-banner"
 import { OfflineSync } from "@/features/offline/offline-sync"
@@ -26,7 +27,7 @@ import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
 import { clearAuthSession } from "@/lib/auth-token"
-import { accessSignature, cooks, manages, sells } from "@/lib/roles"
+import { accessSignature, cooks, hasRole, manages, sells } from "@/lib/roles"
 import { useAccessSync, useSessionProfile } from "@/lib/use-session-profile"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
@@ -160,6 +161,9 @@ export function MainLayout() {
   ) {
     return <Navigate to="/overview" replace />
   }
+  if (pathname === "/payments" && !hasRole(profile, "OWNER")) {
+    return <Navigate to="/overview" replace />
+  }
   if (profile.role === "OWNER" && onboarding.loading) {
     return <main className="min-h-svh bg-background" />
   }
@@ -239,6 +243,7 @@ export function MainLayout() {
         <ShiftBanner />
         <OfflineSync />
       </div>
+      <PaymentAlerts />
       <main
         className={
           fullscreen

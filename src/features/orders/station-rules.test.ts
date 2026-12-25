@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 
-import { paymentConfirmed, rings, stationFor } from "./station-rules"
+import { rings, stationFor } from "./station-rules"
 
 it("keeps today's alarms for people with one job", () => {
   expect(stationFor({ role: "KITCHEN" })).toBe("KITCHEN")
@@ -20,11 +20,4 @@ it("rings for new orders someone else brought in when you do both", () => {
   expect(rings("BOTH", mine, "me")).toBe(false)
   expect(rings("BOTH", { ...mine, createdBy: { id: "qr" } }, "me")).toBe(true)
   expect(rings("BOTH", { status: "READY" }, "me")).toBe(false)
-})
-
-it("sounds only for payments the provider confirmed", () => {
-  const paid = { paymentStatus: "PAID", payment: { method: "MOMO" } }
-  expect(paymentConfirmed(paid)).toBe(true)
-  expect(paymentConfirmed({ ...paid, payment: { method: "CASH" } })).toBe(false)
-  expect(paymentConfirmed({ ...paid, paymentStatus: "PENDING" })).toBe(false)
 })

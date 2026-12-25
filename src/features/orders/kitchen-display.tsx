@@ -78,6 +78,15 @@ import {
   nextStatus,
 } from "./kitchen-flow"
 import type { ActiveStatus, OrderStatus } from "./kitchen-flow"
+import {
+  CheckPaymentButton,
+  ManualMomoDetails,
+  MomoProofDetails,
+  PAYMENT_STATE_FIELDS,
+  PaymentBadge,
+  useLivePayments,
+} from "./payment-state"
+import type { PaymentState } from "./payment-state-model"
 
 type ViewMode = "board" | "table"
 
@@ -97,7 +106,7 @@ interface OrderItem {
   modifiers: OrderModifier[]
 }
 
-interface KitchenOrder extends OrderGuestFields {
+interface KitchenOrder extends OrderGuestFields, PaymentState {
   id: string
   customerName?: string | null
   customerPhone?: string | null
@@ -150,6 +159,7 @@ const ORDER_FIELDS = gql`
     version
     createdAt
     updatedAt
+    ...OrderPaymentStateFields
     createdBy {
       id
     }
@@ -169,6 +179,7 @@ const ORDER_FIELDS = gql`
       }
     }
   }
+  ${PAYMENT_STATE_FIELDS}
 `
 
 const ACTIVE_ORDERS_QUERY = gql`
@@ -347,6 +358,8 @@ export function KitchenDisplay({
   }, [removed, shownId])
   const { refetch: refetchStations } = stationsQuery
   useReportScreen(shownId, () => refetchStations().catch(() => undefined))
+
+  useLivePayments()
 
   // Local clock for "Xm ago" labels only — not server polling.
   useEffect(() => {
@@ -1078,6 +1091,7 @@ const OrderCard = memo(function OrderCard({
               {order.ticketNumber}
             </p>
             <StatusPill status={order.status} />
+            <PaymentBadge order={order} />
           </div>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {diningLabel(order.diningType)}
@@ -1135,6 +1149,13 @@ const OrderCard = memo(function OrderCard({
         ))}
       </ul>
 
+      {(order.momoPayment || order.paymentStatus !== "PAID") && (
+        <div className="mx-4 mb-3 empty:hidden">
+          <MomoProofDetails proof={order.momoPayment} />
+          <ManualMomoDetails payment={order.manualMomoPayment} />
+          <CheckPaymentButton order={order} />
+        </div>
+      )}
       <OrderGuestDetails order={order} className="mx-4 mb-3" />
       {(order.customerName || order.customerPhone) && (
         <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
@@ -1363,7 +1384,11 @@ function TableView({
                   )}
                 </td>
                 <td className="px-4 py-4">
-                  <StatusPill status={order.status} />
+                  <div className="flex flex-col items-start gap-1.5">
+                    <StatusPill status={order.status} />
+                    <PaymentBadge order={order} />
+                    <CheckPaymentButton order={order} />
+                  </div>
                 </td>
                 <td className="px-4 py-4 text-muted-foreground tabular-nums">
                   {elapsedLabel(order.createdAt, now)}
