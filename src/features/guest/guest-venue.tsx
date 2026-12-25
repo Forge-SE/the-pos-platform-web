@@ -78,6 +78,7 @@ export function GuestVenueScreen({
   } | null>(null)
   const [diningType, setDiningType] = useState<DiningType>("DINE_IN")
   const [ordersOpen, setOrdersOpen] = useState(false)
+  const [gettingOrder, setGettingOrder] = useState(false)
   const now = useNow()
   const sections = useRef(new Map<string, HTMLElement>())
 
@@ -533,6 +534,7 @@ export function GuestVenueScreen({
         orders={orders}
         now={now}
         currency={currency}
+        loading={gettingOrder || (recentOrders.loading && orders.length === 0)}
         error={
           recentOrders.error && orders.length === 0
             ? errorMessage(recentOrders.error)
@@ -569,7 +571,11 @@ export function GuestVenueScreen({
           onPlaced={() => {
             setCartOpen(false)
             setOrdersOpen(true)
-            void recentOrders.refetch()
+            setGettingOrder(true)
+            void recentOrders
+              .refetch()
+              .catch(() => undefined)
+              .finally(() => setGettingOrder(false))
             void pastOrders.refetch()
             void lastRound.refetch()
             // Shows what has just sold out before another round is offered.

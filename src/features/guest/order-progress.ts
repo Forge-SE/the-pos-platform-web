@@ -104,10 +104,16 @@ export const isInProgress = (order: TrackedOrder, now: number) =>
   order.status !== "CANCELLED" &&
   isWithin(order.createdAt, ACTIVE_MS, now)
 
-/** What the menu's status card shows: orders in progress, or one that just finished. */
+/**
+ * What the menu's status card shows: orders in progress, ones that are ready
+ * first so a newer order can't hide them, or one that just finished.
+ */
 export function ordersToShow(orders: TrackedOrder[], now: number) {
   const active = orders.filter((order) => isInProgress(order, now))
-  if (active.length > 0) return active
+  if (active.length > 0)
+    return active.sort(
+      (a, b) => Number(b.status === "READY") - Number(a.status === "READY")
+    )
   return orders
     .filter((order) =>
       isWithin(order.completedAt ?? order.cancelledAt, FINISHED_MS, now)
