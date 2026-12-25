@@ -10,11 +10,13 @@ import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
 import {
   canCheckPayment,
+  isPaid,
   paymentLabels,
   paymentTones,
   showsPayment,
 } from "./payment-state-model"
 import type {
+  ManualMomo,
   MomoProof,
   PaymentState,
   PaymentStatus,
@@ -31,6 +33,13 @@ export const PAYMENT_STATE_FIELDS = gql`
       amount
       paidAt
       payerPhone
+    }
+    manualMomoPayment {
+      network
+      transactionIdSuffix
+      amount
+      recordedAt
+      recordedBy
     }
   }
 `
@@ -88,31 +97,75 @@ export function MomoProofDetails({
 }) {
   const { t, locale } = useLanguage()
   if (!proof) return null
-  const rows = [
-    [t("Network"), proof.network ? networkNames[proof.network] : null],
-    [
-      t(proof.transactionId ? "Transaction ID" : "Reference"),
-      proof.transactionId ?? proof.reference,
-    ],
-    [t("Amount"), formatMoney(proof.amount)],
-    [
-      t("Paid at"),
-      new Date(proof.paidAt).toLocaleString(locale, {
-        timeZone: "Africa/Accra",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }),
-    ],
-    [t("Paid from"), proof.payerPhone],
-  ].filter((row): row is [string, string] => Boolean(row[1]))
+  return (
+    <PaymentDetails
+      label={t("Mobile money payment")}
+      className={className}
+      rows={[
+        [t("Network"), proof.network ? networkNames[proof.network] : null],
+        [
+          t(proof.transactionId ? "Transaction ID" : "Reference"),
+          proof.transactionId ?? proof.reference,
+        ],
+        [t("Amount"), formatMoney(proof.amount)],
+        [t("Paid at"), formatPaidAt(proof.paidAt, locale)],
+        [t("Paid from"), proof.payerPhone],
+      ]}
+    />
+  )
+}
+
+/** Who vouched for a manual payment, and what to look for on the wallet. */
+export function ManualMomoDetails({
+  payment,
+  className = "",
+}: {
+  payment: ManualMomo | null | undefined
+  className?: string
+}) {
+  const { t, locale } = useLanguage()
+  if (!payment) return null
+  return (
+    <PaymentDetails
+      label={t("MoMo to our number")}
+      className={className}
+      rows={[
+        [t("Network"), networkNames[payment.network]],
+        [t("Transaction ID ends in"), payment.transactionIdSuffix],
+        [t("Amount"), formatMoney(payment.amount)],
+        [t("Recorded at"), formatPaidAt(payment.recordedAt, locale)],
+        [t("Recorded by"), payment.recordedBy],
+      ]}
+    />
+  )
+}
+
+function formatPaidAt(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
+    timeZone: "Africa/Accra",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
+function PaymentDetails({
+  label: title,
+  rows,
+  className,
+}: {
+  label: string
+  rows: Array<[string, string | null]>
+  className: string
+}) {
+  const shown = rows.filter((row): row is [string, string] => Boolean(row[1]))
   return (
     <dl
-      aria-label={t("Mobile money payment")}
+      aria-label={title}
       className={`grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-xs ${className}`}
     >
-      {rows.map(([label, value]) => (
+      {shown.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
           <dd className="ph-mask text-right font-medium break-all tabular-nums">
@@ -148,7 +201,7 @@ export function CheckPaymentButton({
     try {
       const result = await check({ variables: { orderId: order.id } })
       const status = result.data?.checkOrderPayment.paymentStatus
-      if (status === "PAID")
+      if (status && isPaid(status))
         toast({ title: t("Payment received"), status: "success" })
       else if (status === "FAILED")
         toast({ title: t("The payment failed"), status: "error" })

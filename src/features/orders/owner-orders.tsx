@@ -41,6 +41,7 @@ import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
 import {
   CheckPaymentButton,
+  ManualMomoDetails,
   MomoProofDetails,
   PAYMENT_STATE_FIELDS,
   PaymentBadge,
@@ -170,6 +171,7 @@ const ORDER_CREATORS = gql`
 const paymentLabels: Record<string, string> = {
   CASH: "Cash",
   MOMO: "Mobile money",
+  MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
 }
 
@@ -672,6 +674,10 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                     )}
                     <MomoProofDetails
                       proof={selectedLive.momoPayment}
+                      className="w-full"
+                    />
+                    <ManualMomoDetails
+                      payment={selectedLive.manualMomoPayment}
                       className="w-full"
                     />
                   </div>
