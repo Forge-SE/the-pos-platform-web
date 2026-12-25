@@ -26,11 +26,3 @@ export function rings(
   if (order.status !== "NEW") return false
   return station === "KITCHEN" || !me || order.createdBy?.id !== me
 }
-
-/** A payment the provider confirmed, not cash someone just put in the drawer. */
-export function paymentConfirmed(order: {
-  paymentStatus: string
-  payment?: { method: string } | null
-}): boolean {
-  return order.paymentStatus === "PAID" && order.payment?.method === "MOMO"
-}

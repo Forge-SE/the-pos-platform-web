@@ -6,10 +6,19 @@ import { Dialog } from "@base-ui/react/dialog"
 import { DownloadSimpleIcon, XIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import { getAccessTokenProfile } from "@/lib/auth-token"
 
 const ACCOUNTANT_EXPORT = gql`
-  query AccountantSalesExport($from: String!, $to: String!) {
-    accountantExport(from: $from, to: $to) {
+  query AccountantSalesExport(
+    $from: String!
+    $to: String!
+    $includeCustomerContacts: Boolean
+  ) {
+    accountantExport(
+      from: $from
+      to: $to
+      includeCustomerContacts: $includeCustomerContacts
+    ) {
       dailyCsv
       ordersCsv
       itemsCsv
@@ -46,6 +55,8 @@ export function AccountantExport({ from, to }: { from: string; to: string }) {
   const [open, setOpen] = useState(false)
   const [pack, setPack] = useState<ExportPack | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [contacts, setContacts] = useState(false)
+  const isOwner = getAccessTokenProfile()?.role === "OWNER"
   const [load, { loading }] = useLazyQuery<{ accountantExport: ExportPack }>(
     ACCOUNTANT_EXPORT,
     {
@@ -53,12 +64,15 @@ export function AccountantExport({ from, to }: { from: string; to: string }) {
     }
   )
 
-  async function prepare() {
+  async function prepare(includeCustomerContacts = false) {
     setOpen(true)
+    setContacts(includeCustomerContacts)
     setPack(null)
     setError(null)
     try {
-      const result = await load({ variables: { from, to } })
+      const result = await load({
+        variables: { from, to, includeCustomerContacts },
+      })
       if (!result.data?.accountantExport)
         throw new Error("Export data was empty")
       setPack(result.data.accountantExport)
@@ -141,6 +155,23 @@ export function AccountantExport({ from, to }: { from: string; to: string }) {
               Payments and refunds reflect records available when you prepare
               this export. Download each CSV for your accountant.
             </p>
+            {isOwner && (
+              <label className="mt-4 flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={contacts}
+                  disabled={loading}
+                  onChange={(event) => void prepare(event.target.checked)}
+                  className="mt-0.5 size-4 accent-primary"
+                />
+                <span>
+                  Include customer names and phone numbers
+                  <span className="block text-xs text-muted-foreground">
+                    Adds them to the order ledger. Every export is logged.
+                  </span>
+                </span>
+              </label>
+            )}
             {loading && (
               <p role="status" className="mt-5 text-sm">
                 Preparing files…

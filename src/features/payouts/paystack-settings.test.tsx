@@ -18,6 +18,7 @@ const runtime = vi.hoisted(() => {
   }
   return {
     settings,
+    collected: 0,
     mutations: vi.fn(),
     queries: vi.fn(),
     toast: vi.fn(),
@@ -35,6 +36,13 @@ vi.mock("@apollo/client/react", () => ({
         doc.definitions[0].name?.value === "PaystackSettings"
           ? { paystackSettings: runtime.settings }
           : {
+              restaurantPaystackKey: {
+                connected: true,
+                domain: "live",
+                secretLast4: "ab12",
+                collectedPesewas: runtime.collected,
+                capPesewas: 3_000_000,
+              },
               paystackBanks: [
                 { name: "Saved bank", code: "001", type: "ghipss" },
               ],
@@ -148,5 +156,14 @@ describe("restaurant Paystack settings", () => {
       screen.getByRole("button", { name: "Link existing subaccount" })
     )
     expect(screen.getByLabelText("Paystack subaccount code")).toBeTruthy()
+  })
+  it("warns about the Starter limit only once it is close", () => {
+    runtime.collected = 2_000_000
+    const { rerender } = render(<PaystackSettings embedded />)
+    expect(screen.getByText(/Taken through Paystack/)).toBeTruthy()
+    expect(screen.queryByText(/unregistered \(Starter\)/)).toBeNull()
+    runtime.collected = 2_100_000
+    rerender(<PaystackSettings embedded />)
+    expect(screen.getByText(/unregistered \(Starter\)/)).toBeTruthy()
   })
 })

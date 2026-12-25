@@ -24,6 +24,7 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
@@ -31,6 +32,7 @@ import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { PaymentAlertSettings } from "@/features/payouts/payment-alert-settings"
 import { SmallTeamSetting } from "@/features/staff/small-team-setting"
 import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
@@ -359,6 +361,7 @@ export function RestaurantBranding({
                   </span>
                 </SettingRow>
                 {profile?.role === "OWNER" && <SmallTeamSetting />}
+                {profile?.role === "OWNER" && <PaymentAlertSettings />}
                 {profile?.role === "OWNER" && has("DAILY_EMAIL") && (
                   <SettingRow
                     title="Sales digest email"
@@ -416,9 +419,9 @@ export function RestaurantBranding({
         ))}
       {section === "qr" &&
         (has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING", "FLOOR_PLAN") ? (
-          <QrOrderingSettings
-            restaurantName={restaurant?.name ?? "Restaurant"}
-          />
+          <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"}>
+            <GuestThemeSetting canManage={canManage} />
+          </QrOrderingSettings>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
         ))}

@@ -17,6 +17,7 @@ vi.mock("@apollo/client/react", () => ({
     subscribeToMore: () => () => undefined,
   }),
   useMutation: () => [runtime.advance, { loading: false }],
+  useSubscription: () => ({}),
 }))
 vi.mock("@/lib/auth-token", () => ({
   getAccessTokenProfile: () => ({
@@ -86,7 +87,7 @@ it("offers a payment check while a MoMo prompt is waiting", () => {
     order("3", { paymentStatus: "PENDING", momoAttempt: { id: "m" } }),
   ]
   render(<LiveQueue />)
-  expect(screen.getByText("Pending")).toBeTruthy()
+  expect(screen.getByText("Awaiting payment")).toBeTruthy()
   expect(screen.getByText("Check payment")).toBeTruthy()
   expect(screen.queryByRole("button", { name: /Take payment/ })).toBeNull()
 })

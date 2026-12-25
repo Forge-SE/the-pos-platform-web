@@ -13,10 +13,21 @@ import {
   formatMoney,
   mutationMessage,
 } from "@/features/menu/model"
+import {
+  AT_PAUSED_MESSAGE,
+  AtPausedNote,
+  useAtPaused,
+} from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
+import {
+  ManualMomoFields,
+  canRecordManualMomo,
+  useManualMomo,
+} from "@/features/orders/manual-momo"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 import { uiAction } from "@/lib/analytics/ui-actions"
+import { getAccessTokenProfile } from "@/lib/auth-token"
 import { usePlanAccess } from "@/lib/plan-access"
 import { useRetryKey } from "@/lib/retry-key"
 
@@ -42,13 +53,14 @@ const INITIATE_MOMO = gql`
   }
 `
 
-type Method = "CASH" | "TRANSFER" | "MOMO"
+type Method = "CASH" | "TRANSFER" | "MOMO" | "MOMO_MANUAL"
 type Network = "MTN" | "VODAFONE" | "AIRTELTIGO"
 
 const methods: { id: Method; label: string }[] = [
   { id: "CASH", label: "Cash" },
   { id: "TRANSFER", label: "Transfer" },
   { id: "MOMO", label: "MoMo" },
+  { id: "MOMO_MANUAL", label: "MoMo to our number" },
 ]
 const networks: { id: Network; label: string }[] = [
   { id: "MTN", label: "MTN" },
@@ -76,6 +88,7 @@ export function TakePaymentDialog({
 }) {
   const { t } = useLanguage()
   const { has } = usePlanAccess()
+  const atPaused = useAtPaused()
   const [method, setMethod] = useState<Method>("CASH")
   const [tender, setTender] = useState("")
   const [confirmed, setConfirmed] = useState(false)
@@ -91,7 +104,13 @@ export function TakePaymentDialog({
   const [charge, { loading: charging }] = useMutation<{
     initiateMomoPayment: MomoResult
   }>(INITIATE_MOMO)
-  const loading = recording || charging
+  const manual = useManualMomo()
+  const loading = recording || charging || manual.loading
+  const offered = methods.filter(
+    ({ id }) =>
+      (id !== "MOMO" || has("TILL_MOMO")) &&
+      (id !== "MOMO_MANUAL" || canRecordManualMomo(getAccessTokenProfile()))
+  )
 
   const received = tender.trim() ? cedisToPesewas(tender) : order.total
   const change = received === null ? 0 : received - order.total
@@ -99,6 +118,10 @@ export function TakePaymentDialog({
   async function payByMomo() {
     if (!phone) {
       setError("Enter the customer’s MoMo number.")
+      return
+    }
+    if (network === "AIRTELTIGO" && atPaused) {
+      setError(t(AT_PAUSED_MESSAGE))
       return
     }
     const input = {
@@ -125,6 +148,22 @@ export function TakePaymentDialog({
         attempt.displayText ||
         "Ask the customer to approve the prompt on their phone.",
       status: failed ? "error" : "information",
+    })
+    onPaid()
+    onClose()
+  }
+
+  async function payManually() {
+    const problem = manual.problem()
+    if (problem) {
+      setError(t(problem))
+      return
+    }
+    await manual.record(order.id, order.total)
+    toast({
+      title: `Order ${order.ticketNumber}: ${t("Paid (manual)")}`,
+      description: `Total ${formatMoney(order.total)}.`,
+      status: "success",
     })
     onPaid()
     onClose()
@@ -162,7 +201,11 @@ export function TakePaymentDialog({
     submitting.current = true
     setError(null)
     try {
-      await (method === "MOMO" ? payByMomo() : payNow())
+      await (method === "MOMO"
+        ? payByMomo()
+        : method === "MOMO_MANUAL"
+          ? payManually()
+          : payNow())
     } catch (caught) {
       setError(mutationMessage(caught, "The payment could not be saved."))
     } finally {
@@ -175,6 +218,7 @@ export function TakePaymentDialog({
       <MomoOtpDialog
         key={otpReference}
         reference={otpReference}
+        network={network}
         title={`Order ${order.ticketNumber}: enter the one-time code`}
         onClose={() => {
           onPaid()
@@ -196,28 +240,31 @@ export function TakePaymentDialog({
         <div
           role="group"
           aria-label={t("Payment method")}
-          className="grid auto-cols-fr grid-flow-col gap-2"
+          className={
+            offered.length > 3
+              ? "grid grid-cols-2 gap-2"
+              : "grid auto-cols-fr grid-flow-col gap-2"
+          }
         >
-          {methods
-            .filter(({ id }) => id !== "MOMO" || has("TILL_MOMO"))
-            .map(({ id, label }) => (
-              <Button
-                key={id}
-                type="button"
-                className="h-11"
-                variant={method === id ? "default" : "outline"}
-                aria-pressed={method === id}
-                disabled={loading}
-                onClick={() => {
-                  setMethod(id)
-                  setConfirmed(false)
-                  setError(null)
-                }}
-                {...uiAction("payment_method_selected", { payment_method: id })}
-              >
-                {t(label)}
-              </Button>
-            ))}
+          {offered.map(({ id, label }) => (
+            <Button
+              key={id}
+              type="button"
+              className="h-11"
+              variant={method === id ? "default" : "outline"}
+              aria-pressed={method === id}
+              disabled={loading}
+              onClick={() => {
+                setMethod(id)
+                setConfirmed(false)
+                manual.setConfirmed(false)
+                setError(null)
+              }}
+              {...uiAction("payment_method_selected", { payment_method: id })}
+            >
+              {t(label)}
+            </Button>
+          ))}
         </div>
         {method === "CASH" && (
           <div className="space-y-2">
@@ -266,15 +313,23 @@ export function TakePaymentDialog({
                   className="h-11"
                   variant={network === entry.id ? "default" : "outline"}
                   aria-pressed={network === entry.id}
-                  disabled={loading}
+                  disabled={loading || (entry.id === "AIRTELTIGO" && atPaused)}
                   onClick={() => setNetwork(entry.id)}
                 >
                   {entry.label}
                 </Button>
               ))}
             </div>
+            <AtPausedNote />
             <MomoPhoneInput value={phone} onChange={setPhone} />
           </div>
+        )}
+        {method === "MOMO_MANUAL" && (
+          <ManualMomoFields
+            manual={manual}
+            amount={order.total}
+            disabled={loading}
+          />
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -284,7 +339,11 @@ export function TakePaymentDialog({
         <Button
           type="submit"
           className="h-11 w-full"
-          disabled={loading || (method === "TRANSFER" && !confirmed)}
+          disabled={
+            loading ||
+            (method === "TRANSFER" && !confirmed) ||
+            (method === "MOMO_MANUAL" && !manual.confirmed)
+          }
         >
           {loading
             ? "Saving…"
