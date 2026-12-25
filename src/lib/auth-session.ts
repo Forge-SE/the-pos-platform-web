@@ -61,6 +61,8 @@ async function requestRefresh(): Promise<string | null> {
   if (!session || result.errors?.length) {
     throw new InvalidSessionError("Session refresh rejected")
   }
+  // Signed out, or switched to another branch, while this was on its way.
+  if (getRefreshToken() !== refreshToken) return getAccessToken()
   setAuthSession(session)
   return session.accessToken
 }

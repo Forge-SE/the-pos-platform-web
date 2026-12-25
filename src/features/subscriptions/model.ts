@@ -49,7 +49,10 @@ export interface Subscription {
   lastPaidAt: string | null
   nextPaymentAt: string | null
   interval: BillingInterval
+  /** For every branch the plan pays for. */
   price: number
+  pricePerBranch: number
+  branchCount: number
   standardPrice: number
   customPrice: { amount: number; endsAt: string | null } | null
   creditBalance: number
@@ -73,7 +76,7 @@ export const INVOICE_FIELDS = `
 
 export const SUBSCRIPTION_FIELDS = `
   id status billedByOvaal billingEmail billingPhone lastPaidAt nextPaymentAt
-  interval price standardPrice creditBalance graceEndsAt cancelAtPeriodEnd
+  interval price pricePerBranch branchCount standardPrice creditBalance graceEndsAt cancelAtPeriodEnd
   customPrice { amount endsAt }
   card { brand last4 expMonth expYear }
   plan { id name }
