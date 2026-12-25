@@ -1,0 +1,22 @@
+name: Validate prod
+
+# Checks every push to main. Vercel hosts app.ovaal.xyz and deploys it
+# separately, so a green run here does not mean the new version is live.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-prod-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml

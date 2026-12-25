@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client"
+import type { GuestTheme } from "@/features/guest/guest-theme"
 import type { TypedDocumentNode } from "@apollo/client"
 
 import {
@@ -85,6 +86,14 @@ export interface GuestOrder {
   createdAt: string
   items: GuestOrderItem[]
 }
+/** An order with the time of each step, for the progress timeline. */
+export interface TrackedOrder extends GuestOrder {
+  preparingAt: string | null
+  readyAt: string | null
+  completedAt: string | null
+  cancelledAt: string | null
+  estimatedReadyAt: string | null
+}
 export interface GuestBill {
   orders: { order: GuestOrder; paid: number; remaining: number }[]
   total: number
@@ -99,6 +108,19 @@ export interface GuestServiceRequest {
   cashTendered: number | null
   changeDue: number | null
   createdAt: string
+}
+/** The guest's last order on this visit, with the ids to order it again. */
+export interface GuestRound {
+  orderId: string
+  orderedAt: string
+  lines: {
+    menuItemId: string | null
+    name: string
+    quantity: number
+    modifierOptionIds: string[]
+    optionsRemoved: boolean
+    notes: string | null
+  }[]
 }
 export interface GuestPricedCart {
   lines: {
@@ -198,6 +220,70 @@ export const GUEST_MENU: TypedDocumentNode<
             imageUrl
           }
         }
+      }
+    }
+  }
+`
+
+/** Apart from GUEST_VENUE so an older API still serves the menu. */
+export const GUEST_THEME: TypedDocumentNode<
+  {
+    guestVenue: { restaurant: { slug: string; theme: GuestTheme | null } }
+  },
+  { slug: string }
+> = gql`
+  query GuestTheme($slug: String!) {
+    guestVenue(slug: $slug) {
+      restaurant {
+        slug
+        theme {
+          preset
+          accent
+          layout
+          corners
+          font
+        }
+      }
+    }
+  }
+`
+
+export const MY_RECENT_ORDERS: TypedDocumentNode<
+  { myRecentOrders: TrackedOrder[] },
+  { slug: string }
+> = gql`
+  query MyRecentOrders($slug: String!) {
+    myRecentOrders(slug: $slug) {
+      ${ORDER_FIELDS}
+      preparingAt readyAt completedAt cancelledAt estimatedReadyAt
+    }
+  }
+`
+
+export const GUEST_TRENDING: TypedDocumentNode<
+  { guestTrendingItemIds: string[] },
+  { slug: string }
+> = gql`
+  query GuestTrending($slug: String!) {
+    guestTrendingItemIds(slug: $slug)
+  }
+`
+
+export const MY_LAST_ROUND: TypedDocumentNode<
+  { myLastRound: GuestRound | null },
+  { slug: string; token: string }
+> = gql`
+  query MyLastRound($slug: String!, $token: String!) {
+    myLastRound(slug: $slug, token: $token) {
+      orderId
+      orderedAt
+      lines {
+        menuItemId
+        name
+        quantity
+        modifierOptionIds
+        optionsRemoved
+        notes
       }
     }
   }
