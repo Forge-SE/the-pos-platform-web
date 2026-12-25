@@ -13,6 +13,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
+import { AtNotice } from "@/features/guest/at-notice"
 import {
   GuestButton,
   GuestError,
@@ -172,7 +173,7 @@ export function TabSheet({
                 className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none focus:border-neutral-900"
               />
               {cashAmount && cashAmount < remaining ? (
-                <p className="text-sm text-amber-700">
+                <p className="text-sm font-medium text-neutral-700">
                   That's less than what's due.
                 </p>
               ) : null}
@@ -205,6 +206,9 @@ export function TabSheet({
           ) : (
             <div className="space-y-2">
               <GuestError message={error} />
+              {venue.onlinePaymentAllowed && venue.atMomoPaused ? (
+                <AtNotice cashAllowed={venue.cashAllowed} />
+              ) : null}
               {venue.onlinePaymentAllowed ? (
                 <SlideToPay
                   label={`Slide to pay ${formatMoney(remaining, currency)}`}
@@ -320,7 +324,7 @@ export function TabSheet({
                           ? "bg-emerald-100 text-emerald-800"
                           : order.status === "CANCELLED"
                             ? "bg-neutral-100 text-neutral-500"
-                            : "bg-violet-100 text-violet-800"
+                            : "bg-neutral-100 text-neutral-800"
                       )}
                     >
                       <MotionValue
@@ -332,7 +336,7 @@ export function TabSheet({
                       />
                     </span>
                   </div>
-                  <OrderParts order={order} className="mb-2 text-violet-800" />
+                  <OrderParts order={order} className="mb-2 text-neutral-600" />
                   <ul className="space-y-1 text-sm text-neutral-600">
                     {order.items.map((item, index) => (
                       <li key={index} className="flex justify-between gap-3">
@@ -372,8 +376,11 @@ export function TabSheet({
               </div>
             </dl>
             {remaining === 0 ? (
-              <p className="flex items-center justify-center gap-2 font-semibold text-emerald-700">
-                <CheckCircleIcon weight="fill" className="size-5" />
+              <p className="flex items-center justify-center gap-2 font-semibold text-neutral-900">
+                <CheckCircleIcon
+                  weight="fill"
+                  className="size-5 text-emerald-500"
+                />
                 All paid. Thank you!
               </p>
             ) : null}

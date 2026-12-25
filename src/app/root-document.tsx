@@ -8,9 +8,10 @@ import { BootLoader } from "@/components/boot-loader"
 import { Providers } from "@/providers"
 import { captureError } from "@/lib/analytics"
 
-/** Guest ordering pages carry the restaurant's brand, not the POS splash. */
+/** Pages for guests don't show the POS splash. */
 const isGuestPage = () =>
-  typeof window !== "undefined" && window.location.pathname.startsWith("/r/")
+  typeof window !== "undefined" &&
+  /^\/(r\/|ready$)/.test(window.location.pathname)
 
 export function AppRoot() {
   const [showBootLoader] = useState(() => !isGuestPage())

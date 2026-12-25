@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import type { DocumentNode, OperationDefinitionNode } from "graphql"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
@@ -265,4 +266,62 @@ it("saves a new station with its categories and batching", async () => {
       },
     ])
   )
+})
+
+it("shows a barista large names and options, oldest first, and remembers it", async () => {
+  localStorage.setItem("pos.station-screen", "bar")
+  const cup = (number: number, customerName: string | null, status = "NEW") => {
+    const made = order(number)
+    made.stationTickets = [{ ...ticket(`b${number}`, "bar", "x"), status }]
+    return {
+      ...made,
+      items: made.items.map((item) => ({
+        ...item,
+        modifiers: [{ id: `m${number}`, name: `Oat ${number}` }],
+      })),
+      status,
+      customerName,
+      createdAt: new Date(Date.now() - number * 60_000).toISOString(),
+      // Touched last, which must not move it to the front.
+      updatedAt: new Date(Date.now() + number).toISOString(),
+    }
+  }
+  runtime.orders = [
+    cup(1, "Ama"),
+    cup(3, null, "PREPARING"),
+    cup(2, "Kofi"),
+    cup(4, "Esi", "READY"),
+  ]
+  const view = render(<KitchenDisplay />)
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "T1" } })
+  fireEvent.click(screen.getByRole("button", { name: "Large text" }))
+  const cards = () =>
+    within(screen.getByRole("list", { name: "To make" }))
+      .getAllByRole("heading")
+      .map(({ textContent }) => textContent)
+  expect(cards()).toEqual(["T3", "Kofi", "Ama"])
+  expect(screen.getByText("+ Oat 2")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: "Start: Kofi, T2" }))
+  await waitFor(() =>
+    expect(steps()[0][1]).toEqual({
+      variables: { ticketIds: ["b2"], status: "PREPARING" },
+    })
+  )
+  fireEvent.click(screen.getByRole("button", { name: /Esi.*Collected/ }))
+  await waitFor(() =>
+    expect(steps()[1]).toMatchObject([
+      "KitchenUpdateOrderStatus",
+      { variables: { orderId: "o4", status: "COMPLETED" } },
+    ])
+  )
+
+  view.unmount()
+  const again = render(<KitchenDisplay />)
+  expect(cards()).toHaveLength(3)
+  again.unmount()
+  // The cashier's order status page keeps its own layout.
+  render(<KitchenDisplay readOnly />)
+  expect(screen.queryByRole("button", { name: "Large text" })).toBeNull()
+  expect(screen.queryByRole("list", { name: "To make" })).toBeNull()
 })

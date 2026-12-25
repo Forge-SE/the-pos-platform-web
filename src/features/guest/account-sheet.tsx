@@ -129,7 +129,7 @@ export function AccountSheet({
             className={cn(
               "h-9 rounded-full border px-3.5 text-sm font-medium transition",
               on
-                ? "border-violet-600 bg-violet-600 text-white"
+                ? "border-guest-accent bg-guest-accent text-guest-on-accent"
                 : "border-neutral-200 text-neutral-700"
             )}
           >
@@ -235,7 +235,7 @@ export function AccountSheet({
           />
         </label>
 
-        <p className="rounded-2xl bg-violet-50 px-4 py-3 text-xs leading-relaxed text-violet-800">
+        <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-xs leading-relaxed text-neutral-700">
           Saving shows your name, allergies and dietary needs to the restaurants
           you order from, on each order you place. Always tell staff about a
           severe allergy too.

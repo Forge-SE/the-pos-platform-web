@@ -4,26 +4,23 @@ import { useQuery, useSubscription } from "@apollo/client/react"
 import { BellRingingIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/toaster"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { POLL_INTERVAL } from "@/lib/polling"
 import {
-  playPaymentChime,
   playStationChime,
+  saveSoundsOn,
+  soundsOn,
   stopStationChime,
   unlockPaymentChime,
   unlockStationChime,
 } from "@/features/orders/station-chime"
 import {
-  paymentConfirmed,
   rings,
   stationFor,
   ticketStatusAt,
 } from "@/features/orders/station-rules"
 import { STATIONS, stationShown } from "@/features/stations/model"
 import { useScreenStation } from "@/features/stations/station-screen"
-
-const STORAGE_KEY = "pos.station-alarm"
 
 // The kitchen board reads the same cached orders. Every object here needs its
 // id, or these smaller copies replace the board's.
@@ -87,32 +84,12 @@ const ORDER_CHANGED = gql`
   }
 `
 
-const PAYMENT_CHANGED = gql`
-  subscription StationAlarmPayment {
-    orderPaymentChanged {
-      id
-      ticketNumber
-      paymentStatus
-      payment {
-        id
-        method
-      }
-    }
-  }
-`
-
 type Ticket = {
   id: string
   status: string
   channel?: string
   createdBy?: { id: string } | null
   stationTickets?: Array<{ stationId: string; status: string }>
-}
-type PaidTicket = {
-  id: string
-  ticketNumber: string
-  paymentStatus: string
-  payment: { method: string } | null
 }
 
 export function StationAlarm({
@@ -125,10 +102,7 @@ export function StationAlarm({
   const profile = getAccessTokenProfile()
   const station = stationFor(profile)
   const me = profile?.sub
-  const rang = useRef(new Set<string>())
-  const [armed, setArmed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "on"
-  )
+  const [armed, setArmed] = useState(soundsOn)
   const [pending, setPending] = useState<string[]>([])
   const known = useRef<Map<string, string> | null>(null)
   const screenStation = useScreenStation()
@@ -237,22 +211,6 @@ export function StationAlarm({
     },
   })
 
-  useSubscription<{ orderPaymentChanged: PaidTicket }>(PAYMENT_CHANGED, {
-    skip: station !== "BOTH",
-    onData({ data: payload }) {
-      const order = payload.data?.orderPaymentChanged
-      if (!order || !paymentConfirmed(order) || rang.current.has(order.id))
-        return
-      rang.current.add(order.id)
-      if (armed) playPaymentChime()
-      toast({
-        title: `Order ${order.ticketNumber} is paid`,
-        description: "The payment was confirmed.",
-        status: "success",
-      })
-    },
-  })
-
   useEffect(() => {
     if (!armed || !station || pending.length === 0) return
     playStationChime()
@@ -292,10 +250,8 @@ export function StationAlarm({
         aria-label={
           !armed
             ? station === "CASHIER"
-              ? "Turn on the order-ready alarm"
-              : station === "BOTH"
-                ? "Turn on sounds for new orders and payments"
-                : "Turn on the new-ticket alarm"
+              ? "Turn on sounds for ready orders and payments"
+              : "Turn on sounds for new orders and payments"
             : ringing
               ? "Silence the alarm"
               : "Turn the alarm off"
@@ -307,7 +263,7 @@ export function StationAlarm({
             unlockStationChime()
             unlockPaymentChime()
             playStationChime()
-            localStorage.setItem(STORAGE_KEY, "on")
+            saveSoundsOn(true)
             setArmed(true)
             return
           }
@@ -316,7 +272,7 @@ export function StationAlarm({
             setPending([])
             return
           }
-          localStorage.setItem(STORAGE_KEY, "off")
+          saveSoundsOn(false)
           stopStationChime()
           setArmed(false)
         }}

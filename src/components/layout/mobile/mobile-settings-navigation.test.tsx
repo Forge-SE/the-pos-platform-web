@@ -62,6 +62,9 @@ vi.mock("@/features/delivery/delivery-orders", () => ({
   DeliveryOrders: () => null,
 }))
 vi.mock("@/features/orders/station-alarm", () => ({ StationAlarm: () => null }))
+vi.mock("@/features/orders/payment-alerts", () => ({
+  PaymentAlerts: () => null,
+}))
 vi.mock("@/components/layout/shift-banner", () => ({ ShiftBanner: () => null }))
 vi.mock("@/features/offline/offline-sync", () => ({ OfflineSync: () => null }))
 vi.mock("@/features/branding/restaurant-branding", () => ({
