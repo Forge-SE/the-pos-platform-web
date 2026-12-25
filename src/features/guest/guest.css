@@ -1,5 +1,13 @@
 /* Guest ordering: a light, restaurant-branded look that ignores the staff
    app's dark mode. */
+@font-face {
+  font-family: "GT Walsheim";
+  src: url("/fonts/GT-Walsheim.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   --guest-accent: #171717;
   --guest-on-accent: #ffffff;

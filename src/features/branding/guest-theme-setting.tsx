@@ -19,14 +19,11 @@ import type {
   GuestThemeLayout,
   GuestThemePreset,
 } from "@/features/guest/guest-theme"
-import { loadLocalFonts } from "@/features/guest/local-fonts"
 import { ItemList } from "@/features/guest/menu-cards"
 import { GUEST_MENU } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
 import { cn } from "@/lib/utils"
 import "@/features/guest/guest.css"
-
-loadLocalFonts()
 
 const THEME_FIELDS = `preset accent layout corners font`
 
