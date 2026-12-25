@@ -9,7 +9,11 @@ import {
   readableOn,
   resolveGuestTheme,
 } from "./guest-theme"
-import type { GuestThemePreset } from "./guest-theme"
+import type {
+  GuestThemeCorners,
+  GuestThemeFont,
+  GuestThemePreset,
+} from "./guest-theme"
 import { ItemList } from "./menu-cards"
 import type { GuestMenuItem } from "./operations"
 
@@ -51,6 +55,27 @@ describe("guest themes (OVA-87)", () => {
     expect(changed.layout).toBe("LIST")
     expect(changed.faintAccent).toBe(true)
     expect(changed.style).toMatchObject({ "--guest-accent": "#f2f8f4" })
+  })
+
+  it("warns when a button colour fades into the item cards, not on its own colours", () => {
+    const faint = (preset: GuestThemePreset, accent: string | null) =>
+      resolveGuestTheme({ ...CLASSIC_THEME, preset, accent }).faintAccent
+    expect(faint("MIDNIGHT", "#f3f2ee")).toBe(true)
+    expect(faint("MARKET", "#fdfdfd")).toBe(true)
+    for (const [id] of presets)
+      expect(faint(id as GuestThemePreset, null), id).toBe(false)
+  })
+
+  it("keeps the page working when a newer API sends unknown corners or font", () => {
+    const { style } = resolveGuestTheme({
+      ...CLASSIC_THEME,
+      preset: "MARKET",
+      corners: "WAVY" as GuestThemeCorners,
+      font: "COMIC" as GuestThemeFont,
+    })
+    expect(style).toEqual(
+      resolveGuestTheme({ ...CLASSIC_THEME, preset: "MARKET" }).style
+    )
   })
 
   it("falls back safely on no theme, an unknown one, or a bad colour", () => {

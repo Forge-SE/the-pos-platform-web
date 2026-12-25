@@ -243,7 +243,7 @@ export function GuestThemeSetting({ canManage }: { canManage: boolean }) {
             {resolved.faintAccent ? (
               <p className="mt-1.5 text-xs text-warning-foreground">
                 {t(
-                  "This colour is close to the page colour, so buttons will be harder to spot. A stronger one works better."
+                  "This colour is close to the colour behind it, so buttons will be harder to spot. A stronger one works better."
                 )}
               </p>
             ) : null}

@@ -177,7 +177,7 @@ export interface ResolvedTheme {
   cards: boolean
   /** Categories come first and open a menu page, instead of one long page. */
   paged: boolean
-  /** The accent is faint against the page: buttons still read, but stand out less. */
+  /** The accent is faint on the page or the item cards: buttons still read, but stand out less. */
   faintAccent: boolean
   style: CSSProperties
 }
@@ -186,21 +186,26 @@ export function resolveGuestTheme(
   saved: GuestTheme | null | undefined
 ): ResolvedTheme {
   const theme = saved ?? CLASSIC_THEME
-  // A preset added by a newer API falls back to the standard look.
+  // Anything added by a newer API falls back to a look this version knows.
   const known = theme.preset in GUEST_PRESETS ? theme.preset : "CLASSIC"
   const preset = GUEST_PRESETS[known]
   const accent =
     theme.accent && HEX.test(theme.accent) ? theme.accent : preset.accent
-  const corners = CORNERS[theme.corners ?? preset.corners]
+  const corners =
+    CORNERS[
+      theme.corners && theme.corners in CORNERS ? theme.corners : preset.corners
+    ]
+  const font = theme.font && theme.font in GUEST_FONTS ? theme.font : "MODERN"
+  const card = preset.card ?? preset.surface
   const vars: Record<string, string> = {
     "--guest-surface": preset.surface,
     "--guest-ink": preset.ink,
-    "--guest-card": preset.card ?? preset.surface,
+    "--guest-card": card,
     "--guest-card-ink": preset.cardInk ?? preset.ink,
     "--guest-accent": accent,
     "--guest-on-accent": readableOn(accent),
     "--guest-scheme": luminance(preset.surface) < 0.2 ? "dark" : "light",
-    "--guest-font": GUEST_FONTS[theme.font ?? "MODERN"].stack,
+    "--guest-font": GUEST_FONTS[font].stack,
     "--guest-heading-weight": String(preset.headingWeight ?? 700),
     "--guest-radius": corners.radius,
     "--guest-card-radius": corners.card,
@@ -214,7 +219,10 @@ export function resolveGuestTheme(
     layout: theme.layout ?? preset.layout,
     cards: Boolean(preset.card),
     paged: Boolean(preset.paged),
-    faintAccent: contrast(accent, preset.surface) < 3,
+    // Lower for cards: the round "+" there has a shadow and a clear icon, and
+    // Midnight's own orange sits at about 2.
+    faintAccent:
+      contrast(accent, preset.surface) < 3 || contrast(accent, card) < 1.8,
     style: vars,
   }
 }
