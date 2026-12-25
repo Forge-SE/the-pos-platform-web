@@ -868,6 +868,94 @@ const french: Record<string, string> = {
     "Ventes, meilleures ventes, heures de pointe et résultats du personnel.",
   "An assistant answers calls and takes orders.":
     "Un assistant répond aux appels et prend les commandes.",
+  "Every payment, what Paystack paid out, and whether the two agree.":
+    "Chaque paiement, ce que Paystack a versé, et si les deux concordent.",
+  "Payments views": "Vues des paiements",
+  "Daily check": "Contrôle quotidien",
+  "Search reference, ticket, or amount":
+    "Rechercher une référence, un ticket ou un montant",
+  "Filter by method": "Filtrer par moyen de paiement",
+  "All methods": "Tous les moyens",
+  "Could not load payments.": "Impossible de charger les paiements.",
+  "No payments match these filters.":
+    "Aucun paiement ne correspond à ces filtres.",
+  "No payments yet. They appear here as orders are paid.":
+    "Aucun paiement pour l’instant. Ils apparaissent ici dès que les commandes sont payées.",
+  "No order": "Aucune commande",
+  "Ends in": "Se termine par",
+  "Needs a refund": "À rembourser",
+  "Payment receipt": "Reçu de paiement",
+  "Part of a payment of": "Partie d’un paiement de",
+  "Other deductions": "Autres déductions",
+  "Receipt copied": "Reçu copié",
+  "Couldn’t copy the receipt": "Impossible de copier le reçu",
+  "Share receipt": "Partager le reçu",
+  "Copy receipt": "Copier le reçu",
+  "Close receipt": "Fermer le reçu",
+  "The network can look this payment up by its transaction ID.":
+    "L’opérateur peut retrouver ce paiement grâce à son identifiant de transaction.",
+  "Paystack can look this payment up by its reference.":
+    "Paystack peut retrouver ce paiement grâce à sa référence.",
+  "This money came in after the order was cancelled or already paid. Refund it from Paystack.":
+    "Cet argent est arrivé après l’annulation ou le paiement de la commande. Remboursez-le depuis Paystack.",
+  payouts: "les versements",
+  "Could not load payouts.": "Impossible de charger les versements.",
+  "Connect Paystack to see payouts":
+    "Connectez Paystack pour voir les versements",
+  "Payouts are read from your restaurant’s own Paystack account.":
+    "Les versements sont lus depuis le compte Paystack de votre restaurant.",
+  "Open payout settings": "Ouvrir les paramètres de versement",
+  "Reading payouts from Paystack…": "Lecture des versements depuis Paystack…",
+  "Last read from Paystack": "Dernière lecture depuis Paystack :",
+  "Payouts have not been read yet.": "Les versements n’ont pas encore été lus.",
+  "Read again": "Relire",
+  "Couldn’t read payouts from Paystack.":
+    "Impossible de lire les versements depuis Paystack.",
+  "Paystack is connected with a test key, so no real money is taken or paid out.":
+    "Paystack est connecté avec une clé de test : aucun argent réel n’est encaissé ni versé.",
+  "Paid out": "Versé",
+  "On its way": "En cours",
+  Expected: "Prévu",
+  "Couldn’t save where payouts go":
+    "Impossible d’enregistrer la destination des versements",
+  "Bank or wallet payouts go to":
+    "Banque ou portefeuille recevant les versements",
+  "Copy it from your Paystack settings. Use only the last 4 digits, for example GCB Bank ending 1234.":
+    "Copiez-la depuis vos paramètres Paystack. N’indiquez que les 4 derniers chiffres, par exemple GCB Bank se terminant par 1234.",
+  "Not added yet": "Pas encore indiqué",
+  "Paystack doesn’t share this with Ovaal, so this is what you wrote. Changing it here doesn’t change it on Paystack.":
+    "Paystack ne transmet pas cette information à Ovaal : c’est ce que vous avez saisi. La modifier ici ne la modifie pas chez Paystack.",
+  "Still to come": "À venir",
+  "Paystack pays out on the next working day. Its fees come off these amounts, and public holidays can add a day.":
+    "Paystack verse le jour ouvré suivant. Ses frais sont déduits de ces montants, et les jours fériés peuvent ajouter un jour.",
+  "No payouts in the last 60 days.": "Aucun versement ces 60 derniers jours.",
+  "Customers paid": "Payé par les clients",
+  Fees: "Frais",
+  "Paid into": "Versé sur",
+  Payout: "Versement",
+  "Paid, but not in any payout yet": "Payé, mais dans aucun versement",
+  "The payout holding this payment failed":
+    "Le versement contenant ce paiement a échoué",
+  "The payout has a different amount":
+    "Le versement indique un montant différent",
+  "In a payout, but not on any order":
+    "Dans un versement, mais sur aucune commande",
+  "Paid on orders": "Payé sur les commandes",
+  Settled: "Réglé",
+  "to check": "à vérifier",
+  "Awaiting payout": "En attente de versement",
+  Matches: "Concorde",
+  "MoMo and QR payments from the last 30 days, by the day customers paid, against what Paystack paid out for them. Cash, transfers and MoMo to your own number never go through Paystack.":
+    "Paiements MoMo et QR des 30 derniers jours, par jour de paiement, comparés à ce que Paystack a versé. Les espèces, les virements et le MoMo envoyé à votre numéro ne passent jamais par Paystack.",
+  "No MoMo or QR payments in the last 30 days.":
+    "Aucun paiement MoMo ou QR ces 30 derniers jours.",
+  Payments: "Paiements",
+  Time: "Heure",
+  Method: "Moyen",
+  Date: "Date",
+  Receipt: "Reçu",
+  Edit: "Modifier",
+  Add: "Ajouter",
   "AT payments are temporarily unavailable, please use MTN, Telecel or cash":
     "Les paiements AT sont temporairement indisponibles, utilisez MTN, Telecel ou les espèces",
   "AT codes don’t always arrive. If this one doesn’t, choose Later, then use MTN, Telecel or cash.":

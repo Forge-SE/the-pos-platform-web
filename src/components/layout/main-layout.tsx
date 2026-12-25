@@ -27,7 +27,7 @@ import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
 import { clearAuthSession } from "@/lib/auth-token"
-import { accessSignature, cooks, manages, sells } from "@/lib/roles"
+import { accessSignature, cooks, hasRole, manages, sells } from "@/lib/roles"
 import { useAccessSync, useSessionProfile } from "@/lib/use-session-profile"
 import {
   APOLLO_RESTAURANT_SUSPENDED_EVENT,
@@ -159,6 +159,9 @@ export function MainLayout() {
     !manages(profile) &&
     !(pathname === "/settings" && settingsParam === "preferences")
   ) {
+    return <Navigate to="/overview" replace />
+  }
+  if (pathname === "/payments" && !hasRole(profile, "OWNER")) {
     return <Navigate to="/overview" replace />
   }
   if (profile.role === "OWNER" && onboarding.loading) {

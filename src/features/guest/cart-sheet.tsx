@@ -309,12 +309,12 @@ export function CartSheet({
             <button
               type="button"
               onClick={onEditProfile}
-              className="w-full rounded-2xl border border-violet-100 bg-violet-50 px-4 py-3 text-left text-sm"
+              className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-left text-sm"
             >
-              <span className="font-semibold text-violet-900">
+              <span className="font-semibold text-neutral-900">
                 {dietary.length > 0 ? "The kitchen will see" : "Any allergies?"}
               </span>
-              <span className="block text-violet-700">
+              <span className="block text-neutral-600">
                 {dietary.length > 0
                   ? dietary.map(codeLabel).join(", ")
                   : "Add them to your profile so the kitchen knows."}

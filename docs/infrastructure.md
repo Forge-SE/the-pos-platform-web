@@ -15,15 +15,20 @@ what is recorded in `package-lock.json`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs for pull requests and pushes to `develop` or
-`main`. It checks formatting, TypeScript, ESLint, tests, and the production
-build. The resulting `dist` directory is retained as a GitHub Actions artifact
-for seven days.
+`.github/workflows/checks.yml` holds the checks, each as its own job so a
+failure is easy to spot: Format, Lint, Types, Test and Build. They run on Linux
+with the Node version in `.nvmrc`. The built `dist` directory is kept as a
+GitHub Actions artifact for seven days.
+
+- Pull requests run them through `ci.yml`.
+- Pushes to `develop` run them in `deploy-staging.yml`, before the deploy.
+- Pushes to `main` run them in `validate-prod.yml`.
 
 Configure branch protection for `develop` and `main` in GitHub:
 
 1. Require a pull request before merging.
-2. Require the `Quality and build` status check.
+2. Require the `Checks / Format`, `Checks / Lint`, `Checks / Types`,
+   `Checks / Test` and `Checks / Build` status checks.
 3. Require the branch to be up to date before merging.
 4. Dismiss stale approvals when new commits are pushed.
 5. Block force pushes and branch deletion.
@@ -68,11 +73,13 @@ initial administrator. Invitations additionally require `RESEND_API_KEY` and
 settings; never commit credentials or password hashes.
 
 Attach `app.ovaal.xyz` to the correct Vercel project under **Settings > Domains**.
-The current Git deployment configuration disables Vercel deployments for `main`,
-and the existing production Actions workflow targets Railway. Therefore, merging
-this routing fix alone does not trigger a Vercel production deployment: deploy
-the updated revision to the project serving `app.ovaal.xyz`, or explicitly update
-the production deployment strategy first.
+`vercel.json` turns off Vercel's automatic Git deployments for `main`, and the
+GitHub workflow for `main` (`validate-prod.yml`) only runs checks. A production
+release therefore has to be started in Vercel, on the project serving
+`app.ovaal.xyz`. Release the API first when the web app needs new API features.
+
+**To undo a bad release:** in Vercel, open that project's deployments and use
+**Instant Rollback** to go back to the last good one.
 
 ## Production container
 
