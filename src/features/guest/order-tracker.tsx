@@ -179,6 +179,7 @@ export function OrdersSheet({
   orders,
   now,
   currency,
+  loading,
   error,
 }: {
   open: boolean
@@ -186,6 +187,8 @@ export function OrdersSheet({
   orders: TrackedOrder[]
   now: number
   currency: string
+  /** An order was just placed and its progress is on the way. */
+  loading: boolean
   error: string | null
 }) {
   const live = orders.filter((order) => isInProgress(order, now))
@@ -194,7 +197,18 @@ export function OrdersSheet({
     <GuestSheet open={open} onOpenChange={onOpenChange} title="Your orders">
       <div className="space-y-4 pt-1">
         <GuestError message={error} />
-        {orders.length === 0 && !error ? (
+        {loading ? (
+          <div
+            role="status"
+            aria-label="Getting your order's progress"
+            className="animate-pulse space-y-3 rounded-2xl border border-neutral-200 p-4 motion-reduce:animate-none"
+          >
+            <div className="h-3 w-24 rounded-full bg-neutral-200" />
+            <div className="h-6 w-40 rounded-full bg-neutral-200" />
+            <div className="h-4 w-56 rounded-full bg-neutral-100" />
+          </div>
+        ) : null}
+        {orders.length === 0 && !loading && !error ? (
           <p className="py-8 text-center text-neutral-500">
             Orders you place here will show up with their progress.
           </p>

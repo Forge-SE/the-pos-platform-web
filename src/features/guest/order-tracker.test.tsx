@@ -86,6 +86,12 @@ describe("order progress (OVA-171)", () => {
     const ids = (orders: TrackedOrder[]) =>
       ordersToShow(orders, NOW).map((entry) => entry.id)
     expect(ids([done, order(), forgotten])).toEqual(["o1"])
+    const ready = order({ id: "o4", status: "READY", createdAt: ago(20) })
+    expect(ids([order({ status: "NEW" }), order(), ready])).toEqual([
+      "o4",
+      "o1",
+      "o1",
+    ])
     expect(ids([done, forgotten])).toEqual(["o2"])
     expect(ids([{ ...done, completedAt: ago(11) }])).toEqual([])
   })
@@ -111,6 +117,27 @@ describe("order tracker", () => {
     expect(onOpen).toHaveBeenCalledOnce()
   })
 
+  it("says a new order is on its way instead of looking empty", () => {
+    const sheet = (loading: boolean) => (
+      <OrdersSheet
+        open
+        onOpenChange={vi.fn()}
+        orders={[]}
+        now={NOW}
+        currency="GHS"
+        loading={loading}
+        error={null}
+      />
+    )
+    const { rerender } = render(sheet(true))
+    expect(
+      screen.getByRole("status", { name: /order's progress/ })
+    ).toBeTruthy()
+    expect(screen.queryByText(/Orders you place here/)).toBeNull()
+    rerender(sheet(false))
+    expect(screen.getByText(/Orders you place here/)).toBeTruthy()
+  })
+
   it("lists live orders with their steps and earlier ones below", () => {
     render(
       <OrdersSheet
@@ -127,6 +154,7 @@ describe("order tracker", () => {
         ]}
         now={NOW}
         currency="GHS"
+        loading={false}
         error={null}
       />
     )
