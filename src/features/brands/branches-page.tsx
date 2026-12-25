@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
-import { Navigate } from "@tanstack/react-router"
+import { Link, Navigate } from "@tanstack/react-router"
 
 import { ErrorState } from "@/components/content-state"
 import { useLanguage } from "@/components/language-provider"
@@ -184,6 +184,22 @@ export function BranchesPage() {
       title={brand.name}
       description="Your branches, and who works at each one."
     >
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link to="/branches/menu" />}
+        >
+          {t("Shared menu")}
+        </Button>
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link to="/branches/sales" />}
+        >
+          {t("Item sales by branch")}
+        </Button>
+      </div>
       <section className="mt-8">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-semibold tracking-[-0.025em]">

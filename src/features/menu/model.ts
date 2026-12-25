@@ -20,6 +20,10 @@ export const MENU_MANAGEMENT_QUERY = gql`
       active
       available
       imageUrl
+      shared
+      sharedPrice
+      ownPrice
+      hiddenHere
       modifierGroups {
         id
         name
@@ -27,6 +31,7 @@ export const MENU_MANAGEMENT_QUERY = gql`
     }
     modifierGroups {
       id
+      shared
       name
       minSelections
       maxSelections
@@ -74,6 +79,19 @@ export const SET_ITEM_AVAILABILITY = gql`
       id
       active
       available
+    }
+  }
+`
+
+/** This branch's own price for a shared item, or whether it sells it. */
+export const SET_ITEM_AT_BRANCH = gql`
+  mutation SetMenuItemAtBranch($input: MenuItemAtBranchInput!) {
+    setMenuItemAtBranch(input: $input) {
+      id
+      price
+      ownPrice
+      active
+      hiddenHere
     }
   }
 `
@@ -181,6 +199,8 @@ export interface ModifierGroup {
   minSelections: number
   maxSelections: number
   options: ModifierOption[]
+  /** These choices come from the brand's shared menu. */
+  shared?: boolean
 }
 
 export interface MenuItem {
@@ -194,6 +214,11 @@ export interface MenuItem {
   available: boolean
   imageUrl: string | null
   modifierGroups: Array<{ id: string; name: string }>
+  /** This branch's copy of an item on its brand's shared menu. */
+  shared?: boolean
+  sharedPrice?: number | null
+  ownPrice?: boolean
+  hiddenHere?: boolean
 }
 
 export interface MenuManagementData {
