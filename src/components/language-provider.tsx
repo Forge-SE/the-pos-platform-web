@@ -486,6 +486,27 @@ const french: Record<string, string> = {
   "The provider has not confirmed a payment.":
     "L’opérateur n’a confirmé aucun paiement.",
   "Couldn’t check the payment": "Impossible de vérifier le paiement",
+  Order: "Commande",
+  "Payments received": "Paiements reçus",
+  "Loading…": "Chargement…",
+  "Dismiss payment alert": "Fermer l’alerte de paiement",
+  "Payment texts": "SMS de paiement",
+  "Get an SMS when a mobile money or QR payment is confirmed. Texts cost money: each person on the list gets one for every payment at or above the minimum.":
+    "Recevez un SMS quand un paiement mobile money ou QR est confirmé. Les SMS sont payants : chaque personne de la liste en reçoit un pour chaque paiement égal ou supérieur au minimum.",
+  "Could not load payment texts.": "Impossible de charger les SMS de paiement.",
+  "Who gets a text": "Qui reçoit un SMS",
+  "Add person": "Ajouter une personne",
+  "Minimum payment (GHS)": "Paiement minimum (GHS)",
+  "Leave empty to be texted about every payment.":
+    "Laissez vide pour recevoir un SMS à chaque paiement.",
+  "Payment texts saved": "SMS de paiement enregistrés",
+  "Enter the minimum in cedis, for example 50 or 50.00.":
+    "Saisissez le minimum en cedis, par exemple 50 ou 50.00.",
+  "Add at least one person to text.":
+    "Ajoutez au moins une personne à prévenir.",
+  "That number is already on the list.": "Ce numéro est déjà dans la liste.",
+  "Enter a Ghana mobile number, for example 024 123 4567.":
+    "Saisissez un numéro mobile ghanéen, par exemple 024 123 4567.",
   Tip: "Pourboire",
   Note: "Note",
   live: "en cours",

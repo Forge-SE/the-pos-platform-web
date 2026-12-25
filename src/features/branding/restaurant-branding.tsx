@@ -32,6 +32,7 @@ import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { PaymentAlertSettings } from "@/features/payouts/payment-alert-settings"
 import { SmallTeamSetting } from "@/features/staff/small-team-setting"
 import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
@@ -360,6 +361,7 @@ export function RestaurantBranding({
                   </span>
                 </SettingRow>
                 {profile?.role === "OWNER" && <SmallTeamSetting />}
+                {profile?.role === "OWNER" && <PaymentAlertSettings />}
                 {profile?.role === "OWNER" && has("DAILY_EMAIL") && (
                   <SettingRow
                     title="Sales digest email"
