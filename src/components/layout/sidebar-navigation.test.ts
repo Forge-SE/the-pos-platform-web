@@ -49,6 +49,15 @@ describe("role navigation", () => {
     expect(seesManagementItem(profile("KITCHEN"), tables)).toBe(false)
   })
 
+  it("shows payments to the owner only", () => {
+    const payments = managementNavigation.find(
+      (item) => item.to === "/payments"
+    )!
+    expect(seesManagementItem(profile("OWNER"), payments)).toBe(true)
+    for (const role of ["CASHIER", "KITCHEN", "MANAGER"] as const)
+      expect(seesManagementItem(profile(role), payments)).toBe(false)
+  })
+
   it("gives people who sell and cook one orders entry, listed first", () => {
     const links = primaryNavigationFor({
       role: "OWNER",

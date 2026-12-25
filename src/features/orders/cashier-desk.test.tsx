@@ -6,13 +6,19 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import type { DocumentNode, OperationDefinitionNode } from "graphql"
 
+import { readQueue } from "@/features/offline/queue"
+import { clearAuthSession, setAuthSession } from "@/lib/auth-token"
 import { CashierDesk } from "./cashier-desk"
 
 const calls = vi.hoisted(() => ({
   mutations: [] as Array<{ name: string; input: Record<string, unknown> }>,
+  permissions: ["PAYMENTS_RECORD"],
+  /** What the server charges for a gizzard; the till may show an older price. */
+  serverPrice: 2500,
 }))
 
 function operationName(document: DocumentNode) {
@@ -20,6 +26,24 @@ function operationName(document: DocumentNode) {
 }
 
 vi.mock("@apollo/client/react", () => {
+  const group = (
+    id: string,
+    name: string,
+    minSelections: number,
+    maxSelections: number,
+    options: Array<[string, string, number]>
+  ) => ({
+    id,
+    name,
+    minSelections,
+    maxSelections,
+    options: options.map(([key, label, priceDelta]) => ({
+      id: key,
+      name: label,
+      priceDelta,
+      active: true,
+    })),
+  })
   const menu = {
     menuCategories: [],
     menuItems: [
@@ -34,6 +58,28 @@ vi.mock("@apollo/client/react", () => {
         imageUrl: null,
         modifierGroups: [],
       },
+      {
+        id: "latte",
+        categoryId: "drinks",
+        name: "Latte",
+        description: null,
+        price: 3000,
+        preparationTimeMinutes: null,
+        available: true,
+        imageUrl: null,
+        modifierGroups: [
+          group("size", "Size", 1, 1, [
+            ["small", "Small", 0],
+            ["large", "Large", 500],
+          ]),
+          group("milk", "Milk", 0, 1, [["oat", "Oat", 300]]),
+          group("extras", "Extras", 0, 2, [
+            ["shot", "Extra shot", 400],
+            ["syrup", "Syrup", 200],
+            ["cream", "Cream", 100],
+          ]),
+        ],
+      },
     ],
   }
   const queries: Record<string, unknown> = {
@@ -44,34 +90,64 @@ vi.mock("@apollo/client/react", () => {
         { id: "t2", label: "Table 2", area: "Patio", visit: { id: "v" } },
       ],
     },
-    CounterPricingEstimate: {
-      pricingEstimate: {
-        subtotal: 2500,
-        discount: 0,
-        taxAmount: 0,
-        taxLines: [],
-        total: 2500,
-      },
-    },
   }
-  const refetch = () => Promise.resolve({})
-  return {
-    useQuery: (document: DocumentNode) => ({
-      data: queries[operationName(document)] ?? {
-        currentShift: { id: "shift" },
+  // Only a fresh answer from the server has its new price.
+  const refetch = () =>
+    Promise.resolve({
+      data: {
+        ...menu,
+        menuItems: [{ ...menu.menuItems[0], price: calls.serverPrice }],
       },
-      loading: false,
-      error: undefined,
-      refetch,
-    }),
+    })
+  return {
+    useQuery: (
+      document: DocumentNode,
+      options?: { variables?: { subtotal?: number } }
+    ) => {
+      const subtotal = options?.variables?.subtotal ?? 0
+      return {
+        data:
+          operationName(document) === "CounterPricingEstimate"
+            ? {
+                pricingEstimate: {
+                  subtotal,
+                  discount: 0,
+                  taxAmount: 0,
+                  taxLines: [],
+                  total: subtotal,
+                },
+              }
+            : (queries[operationName(document)] ?? {
+                currentShift: { id: "shift" },
+              }),
+        loading: false,
+        error: undefined,
+        refetch,
+      }
+    },
     useMutation: (document: DocumentNode) => [
       ({ variables }: { variables: { input: Record<string, unknown> } }) => {
         const name = operationName(document)
         calls.mutations.push({ name, input: variables.input })
+        if (
+          name === "CreateCounterOrder" &&
+          variables.input.expectedTotal !== calls.serverPrice
+        )
+          return Promise.reject(
+            Object.assign(new Error("Prices have changed."), {
+              errors: [{ extensions: { code: "CONFLICT" } }],
+            })
+          )
         return Promise.resolve({
           data:
             name === "CreateCounterOrder"
-              ? { createOrder: { id: "o1", ticketNumber: "B1", total: 2500 } }
+              ? {
+                  createOrder: {
+                    id: "o1",
+                    ticketNumber: "B1",
+                    total: calls.serverPrice,
+                  },
+                }
               : {},
         })
       },
@@ -82,6 +158,14 @@ vi.mock("@apollo/client/react", () => {
 vi.mock("@/components/language-provider", () => ({
   useLanguage: () => ({ t: (text: string) => text }),
 }))
+vi.mock("@/lib/auth-token", async (original) => ({
+  ...(await original<object>()),
+  getAccessTokenProfile: () => ({
+    sub: "cashier",
+    role: "CASHIER",
+    permissions: calls.permissions,
+  }),
+}))
 vi.mock("@/lib/use-media-query", () => ({ useMediaQuery: () => true }))
 vi.mock("./cashier-live-orders", () => ({ CashierLiveOrders: () => null }))
 vi.mock("./station-alarm", () => ({ StationAlarm: () => null }))
@@ -90,9 +174,14 @@ vi.mock("./customer-lookup", () => ({ CustomerLookup: () => null }))
 
 beforeEach(() => {
   calls.mutations = []
+  calls.permissions = ["PAYMENTS_RECORD"]
+  calls.serverPrice = 2500
   localStorage.clear()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name })
 
@@ -177,4 +266,169 @@ it("puts a dine-in order on the chosen table, for that sale only", async () => {
       calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
     ).not.toHaveProperty("tableId")
   )
+})
+
+it("records MoMo sent to the restaurant's number, for staff allowed to", async () => {
+  const { unmount } = render(<CashierDesk />)
+  await openBagWithGizzard()
+  expect(
+    screen.queryByRole("button", { name: "MoMo to our number" })
+  ).toBeNull()
+  unmount()
+
+  calls.permissions = ["PAYMENTS_RECORD", "PAYMENTS_RECORD_MANUAL"]
+  render(<CashierDesk />)
+  await openBagWithGizzard()
+  fireEvent.click(button("MoMo to our number"))
+  const place = () => button("Place order · MoMo to our number")
+  expect(place().hasAttribute("disabled")).toBe(true)
+  fireEvent.click(screen.getByRole("checkbox", { name: /has arrived/ }))
+  fireEvent.click(place())
+  expect((await screen.findByRole("alert")).textContent).toContain("network")
+  expect(calls.mutations).toEqual([])
+
+  fireEvent.click(button("Telecel"))
+  fireEvent.click(place())
+  await waitFor(() =>
+    expect(calls.mutations.at(-1)).toMatchObject({
+      name: "RecordManualMomoPayment",
+      input: { orderId: "o1", amount: 2500, network: "VODAFONE" },
+    })
+  )
+})
+
+it("shows the new total when a price changed, and takes no money before it is confirmed", async () => {
+  render(<CashierDesk />)
+  await openBagWithGizzard()
+  calls.serverPrice = 3000
+  fireEvent.click(button("Place order · Cash"))
+  await screen.findByText("Prices have changed.")
+  expect(calls.mutations.map(({ name }) => name)).toEqual([
+    "CreateCounterOrder",
+  ])
+  expect(calls.mutations[0].input.expectedTotal).toBe(2500)
+  await waitFor(() =>
+    expect(screen.getAllByText(/30\.00/).length).toBeGreaterThan(0)
+  )
+
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(calls.mutations.at(-1)).toMatchObject({
+      name: "RecordCounterPayment",
+      input: { amount: 3000 },
+    })
+  )
+  const [refused, placed] = calls.mutations
+  expect(placed.input.expectedTotal).toBe(3000)
+  // The same sale, so an order the till never heard back about isn't repeated.
+  expect(placed.input.idempotencyKey).toBe(refused.input.idempotencyKey)
+})
+
+it("queues offline orders at the price the till charged, with nothing to refuse them", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  const profile = btoa(
+    JSON.stringify({
+      sub: "u1",
+      restaurantId: "r1",
+      name: "Ama",
+      role: "CASHIER",
+    })
+  )
+  setAuthSession({ accessToken: `h.${profile}.s`, refreshToken: "r" })
+  try {
+    render(<CashierDesk />)
+    await openBagWithGizzard()
+    calls.serverPrice = 3000
+    fireEvent.click(button("Place order · Cash"))
+    await waitFor(() => expect(readQueue()).toHaveLength(1))
+    const [{ input }] = readQueue()
+    expect(input).toMatchObject({ offlineTotal: 2500 })
+    expect(input).not.toHaveProperty("expectedTotal")
+    expect(calls.mutations).toEqual([])
+  } finally {
+    clearAuthSession()
+    vi.restoreAllMocks()
+  }
+})
+
+const pressed = (name: string | RegExp) =>
+  button(name).getAttribute("aria-pressed")
+
+it("enters options in one tap each, and charges for them", async () => {
+  render(<CashierDesk />)
+  // A required choice is already made; tapping it again can't clear it.
+  fireEvent.click(button("Small"))
+  expect(pressed("Small")).toBe("true")
+  fireEvent.click(button(/^Large/))
+  expect(pressed("Small")).toBe("false")
+  fireEvent.click(button(/^Oat/))
+  fireEvent.click(button(/^Extra shot/))
+  fireEvent.click(button(/^Syrup/))
+  // Two extras at most.
+  expect(button(/^Cream/)).toHaveProperty("disabled", true)
+  fireEvent.click(button(/^Syrup/))
+  fireEvent.click(button(/^Add to order GH.*42\.00/))
+  // The next one starts fresh.
+  expect(pressed("Small")).toBe("true")
+  expect(pressed(/^Oat/)).toBe("false")
+
+  fireEvent.click(button(/^Bag/))
+  expect(await screen.findByText("Large · Oat · Extra shot")).toBeTruthy()
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(
+      calls.mutations.find(({ name }) => name === "CreateCounterOrder")?.input
+        .items
+    ).toEqual([
+      {
+        menuItemId: "latte",
+        quantity: 1,
+        modifierOptionIds: ["large", "oat", "shot"],
+        notes: null,
+      },
+    ])
+  )
+})
+
+it("carries tapped options into the full dialog, but not into the next sale", async () => {
+  render(<CashierDesk />)
+  fireEvent.click(button(/^Oat/))
+  // The dish without options has this button too, and comes first.
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Add with a kitchen note" })[1]
+  )
+  const dialog = await screen.findByRole("dialog")
+  expect(
+    within(dialog)
+      .getByRole("button", { name: /^Oat/ })
+      .getAttribute("aria-pressed")
+  ).toBe("true")
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(pressed(/^Oat/)).toBe("true")
+
+  await openBagWithGizzard()
+  fireEvent.click(button("Place order · Cash"))
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Place order/ })).toBeNull()
+  )
+  expect(pressed(/^Oat/)).toBe("false")
+})
+
+it("totals quick options the same while offline", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  render(<CashierDesk />)
+  fireEvent.click(button(/^Large/))
+  fireEvent.click(button(/^Oat/))
+  fireEvent.click(button(/^Add to order GH/))
+  fireEvent.click(button(/^Bag/))
+  fireEvent.click(await screen.findByRole("button", { name: /^Place order/ }))
+  await waitFor(() => expect(readQueue()).toHaveLength(1))
+  expect(readQueue()[0]).toMatchObject({
+    amount: 3800,
+    input: {
+      offlineTotal: 3800,
+      items: [{ menuItemId: "latte", modifierOptionIds: ["large", "oat"] }],
+    },
+  })
 })

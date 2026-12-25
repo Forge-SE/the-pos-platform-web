@@ -1,5 +1,4 @@
-import { MotionValue } from "@/components/motion/motion-value"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
@@ -8,59 +7,58 @@ import {
   ForkKnifeIcon,
   QrCodeIcon,
   ReceiptIcon,
+  ClockCounterClockwiseIcon,
   UserIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { useCart } from "@/features/guest/cart"
+import { AnotherRound } from "@/features/guest/another-round"
 import { AccountSheet } from "@/features/guest/account-sheet"
 import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { ItemSheet } from "@/features/guest/item-sheet"
-import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
 import {
   CategoryTile,
   FeaturedCard,
-  ItemRow,
+  ItemList,
   badgeFor,
 } from "@/features/guest/menu-cards"
-import { formatMoney } from "@/features/guest/money"
+import { MenuPage } from "@/features/guest/menu-page"
+import { isInProgress, ordersToShow } from "@/features/guest/order-progress"
+import {
+  OrderStatusCard,
+  OrdersSheet,
+  useNow,
+} from "@/features/guest/order-tracker"
+import { DRINKS, buildRound } from "@/features/guest/round"
 import {
   GUEST_MENU,
+  GUEST_TRENDING,
   GUEST_VENUE,
-  MY_GUEST_ORDER,
   MY_GUEST_ORDERS,
+  MY_LAST_ROUND,
+  MY_RECENT_ORDERS,
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestMenuItem } from "@/features/guest/operations"
+import { RefundNotice } from "@/features/guest/refund-notice"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
+import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { TabSheet } from "@/features/guest/tab-sheet"
+import { OrderButton, VenueCover } from "@/features/guest/venue-parts"
 import {
   rememberPointToken,
   useGuestSession,
 } from "@/features/guest/use-guest-session"
 
-const DRINKS =
-  /drink|beverage|cocktail|juice|smoothie|beer|wine|coffee|tea|soda/i
-const lastOrderKey = (slug: string) => `ovaal.guest.lastOrder.${slug}`
+const ORDER_POLL_MS = 10_000
 
-export function rememberLastOrder(slug: string, orderId: string) {
-  try {
-    window.sessionStorage.setItem(lastOrderKey(slug), orderId)
-  } catch {
-    // Not critical: the order still shows on the tab.
-  }
-}
-
-function recallLastOrder(slug: string): string | null {
-  try {
-    return window.sessionStorage.getItem(lastOrderKey(slug))
-  } catch {
-    return null
-  }
-}
+/** Which category the menu page is open at, kept in the browser's history. */
+const openCategory = () =>
+  (window.history.state as { guestMenu?: string } | null)?.guestMenu ?? null
 
 const canQuickAdd = (item: GuestMenuItem) =>
   item.available &&
@@ -85,8 +83,42 @@ export function GuestVenueScreen({
     then?: () => void
   } | null>(null)
   const [diningType, setDiningType] = useState<DiningType>("DINE_IN")
-  const [lastOrderId, setLastOrderId] = useState(() => recallLastOrder(slug))
+  const [ordersOpen, setOrdersOpen] = useState(false)
+  const [gettingOrder, setGettingOrder] = useState(false)
+  const now = useNow()
+  const { theme, ready: themeReady } = useGuestTheme(slug)
   const sections = useRef(new Map<string, HTMLElement>())
+  const [menuAt, setMenuAt] = useState(openCategory)
+  const homeScroll = useRef(0)
+  const leftHome = useRef(false)
+
+  // The menu page is a step in the browser's history, so the phone's own back
+  // button returns to the front page instead of leaving the restaurant.
+  useEffect(() => {
+    const sync = () => setMenuAt(openCategory())
+    window.addEventListener("popstate", sync)
+    return () => window.removeEventListener("popstate", sync)
+  }, [])
+  const openMenu = (categoryId: string) => {
+    homeScroll.current = window.scrollY
+    // Straight to the browser: the router would see a new page and move the
+    // scroll position after the menu has opened at its category.
+    History.prototype.pushState.call(
+      window.history,
+      { ...window.history.state, guestMenu: categoryId },
+      ""
+    )
+    setMenuAt(categoryId)
+  }
+  useLayoutEffect(() => {
+    // The router turns off the browser's own scroll restoring, so the top of
+    // the page has to be restored too. Nothing moves when the page first opens.
+    if (menuAt !== null) leftHome.current = true
+    else if (leftHome.current) {
+      leftHome.current = false
+      window.scrollTo({ top: homeScroll.current, behavior: "instant" })
+    }
+  }, [menuAt])
 
   useEffect(() => rememberPointToken(slug, token), [slug, token])
 
@@ -96,11 +128,26 @@ export function GuestVenueScreen({
     variables: { limit: 20 },
     skip: !session,
   })
-  const lastOrder = useQuery(MY_GUEST_ORDER, {
-    variables: { id: lastOrderId ?? "" },
-    skip: !session || !lastOrderId,
-    pollInterval: 15_000,
+  // Both are extras: if either fails, the menu simply shows without it.
+  const trendingQuery = useQuery(GUEST_TRENDING, { variables: { slug } })
+  const lastRound = useQuery(MY_LAST_ROUND, {
+    variables: { slug, token: token ?? "" },
+    skip: !session || !token,
+    fetchPolicy: "cache-and-network",
   })
+  const recentOrders = useQuery(MY_RECENT_ORDERS, {
+    variables: { slug },
+    skip: !session,
+    fetchPolicy: "cache-and-network",
+  })
+  const orders = recentOrders.data?.myRecentOrders ?? []
+  const following = orders.some((order) => isInProgress(order, now))
+  const { startPolling, stopPolling } = recentOrders
+  useEffect(() => {
+    if (!following) return
+    startPolling(ORDER_POLL_MS)
+    return stopPolling
+  }, [following, startPolling, stopPolling])
   const [startVisit, visitState] = useMutation(START_TABLE_VISIT)
 
   const venue = venueQuery.data?.guestVenue
@@ -140,7 +187,8 @@ export function GuestVenueScreen({
     )
     const drinksCategory = shown.find((cat) => DRINKS.test(cat.name))
     let rail: { title: string; items: GuestMenuItem[] } | null = null
-    if (reorder.length > 0) rail = { title: "Order again", items: reorder }
+    const isReorder = reorder.length > 0
+    if (isReorder) rail = { title: "Order again", items: reorder }
     else if (drinksCategory)
       rail = {
         title: "Start with a drink 👋",
@@ -154,13 +202,42 @@ export function GuestVenueScreen({
     return {
       categories: shown,
       itemsByCategory: byCategory,
-      featured: rail ? { ...rail, items: rail.items.slice(0, 10) } : null,
+      featured: rail
+        ? { ...rail, isReorder, items: rail.items.slice(0, 10) }
+        : null,
       hero:
         items.find((item) => item.imageUrl && item.available)?.imageUrl ??
         items.find((item) => item.imageUrl)?.imageUrl ??
         null,
     }
   }, [menu, reorderNames])
+
+  const trending = useMemo(() => {
+    const byId = new Map(menu?.items.map((item) => [item.id, item]))
+    return (trendingQuery.data?.guestTrendingItemIds ?? []).flatMap(
+      (id) => byId.get(id) ?? []
+    )
+  }, [menu, trendingQuery.data])
+
+  const round = lastRound.data?.myLastRound
+  const again = useMemo(
+    () => (round && menu ? buildRound(round, menu) : null),
+    [round, menu]
+  )
+
+  /** Checks stock first: the page may have been open since the last round. */
+  const reviewRound = async () => {
+    if (!round || !again) return
+    const current = await menuQuery
+      .refetch()
+      .then(({ data }) => data?.guestMenu)
+      .catch(() => undefined)
+    const latest = current ? buildRound(round, current) : again
+    // Something has just sold out: the card now says what, so let them see it.
+    if (latest.missing.some((name) => !again.missing.includes(name))) return
+    for (const line of latest.lines) cart.add(line)
+    setCartOpen(true)
+  }
 
   const hasName = Boolean(session?.account.displayName?.trim())
   /** Asks for the guest's name once (no sign-up, no text message), then `then`. */
@@ -199,7 +276,7 @@ export function GuestVenueScreen({
       />
     )
 
-  if (!venue)
+  if (!venue || !themeReady)
     return (
       <div className="mx-auto min-h-dvh max-w-lg animate-pulse bg-white">
         <div className="h-56 bg-neutral-200" />
@@ -220,262 +297,270 @@ export function GuestVenueScreen({
 
   // The restaurant's own cover photo, or a dish from the menu until it sets one.
   const cover = venue.restaurant.coverUrl ?? hero
-  const order = lastOrder.data?.myGuestOrder
-  const showOrderBanner =
-    order && order.status !== "COMPLETED" && order.status !== "CANCELLED"
+  const menuOpen =
+    theme.paged && categories.some((category) => category.id === menuAt)
+
+  const rails = [
+    // Category photos already lead to the drinks, so only what they had before.
+    theme.paged && !featured?.isReorder ? null : featured,
+    { title: "Trending now", items: trending },
+  ].map((rail) =>
+    rail && rail.items.length > 0 ? (
+      <section key={rail.title} className="mt-6">
+        <h2 className="mb-3 font-heading text-lg font-bold">{rail.title}</h2>
+        <div className="guest-scroll-row -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
+          {rail.items.map((item, index) => (
+            <FeaturedCard
+              key={item.id}
+              item={item}
+              index={index}
+              badge={badgeFor(item, reorderNames)}
+              currency={currency}
+              onOpen={() => setOpenItem(item)}
+              canOrder={canOrder}
+              onQuickAdd={
+                canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
+              }
+            />
+          ))}
+        </div>
+      </section>
+    ) : null
+  )
+
+  const renderItems = (items: GuestMenuItem[]) => (
+    <ItemList
+      items={items}
+      theme={theme}
+      currency={currency}
+      canOrder={canOrder}
+      badgeOf={(item) => badgeFor(item, reorderNames)}
+      onOpen={setOpenItem}
+      onQuickAdd={(item) =>
+        canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
+      }
+    />
+  )
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-lg bg-white pb-32 shadow-sm">
-      <header className="relative h-56 overflow-hidden bg-neutral-800">
-        {cover ? (
-          <img
-            src={cover}
-            alt=""
-            className="absolute inset-0 size-full scale-105 object-cover"
+      {menuOpen && menuAt ? (
+        <MenuPage
+          categories={categories}
+          itemsByCategory={itemsByCategory}
+          openAt={menuAt}
+          onBack={() => window.history.back()}
+          renderItems={renderItems}
+        />
+      ) : (
+        <>
+          <VenueCover
+            cover={cover}
+            logoUrl={venue.restaurant.logoUrl}
+            name={venue.restaurant.name}
+            compact={theme.paged}
           />
-        ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,#3f3f46,transparent_60%),radial-gradient(circle_at_80%_40%,#52525b,transparent_55%)]" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/20" />
-        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 grid size-16 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg">
-          {venue.restaurant.logoUrl ? (
-            <img
-              src={venue.restaurant.logoUrl}
-              alt=""
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="font-brand text-2xl font-semibold">
-              {venue.restaurant.name.charAt(0)}
-            </span>
-          )}
-        </div>
-      </header>
 
-      <main className="relative -mt-7 rounded-t-[28px] bg-white px-5 pt-6">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
-              {venue.restaurant.name}
-            </h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-1 text-sm text-neutral-500">
-              {venue.point?.kind === "WALK_IN" ? (
+          <main className="relative -mt-7 rounded-t-[28px] bg-white px-5 pt-6">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
+                  {venue.restaurant.name}
+                </h1>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-1 text-sm text-neutral-500">
+                  {venue.point?.kind === "WALK_IN" ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDiningType((type) =>
+                          type === "DINE_IN" ? "TAKEAWAY" : "DINE_IN"
+                        )
+                      }
+                      className="inline-flex items-center gap-1 font-medium text-neutral-700"
+                    >
+                      {diningType === "DINE_IN" ? (
+                        <ForkKnifeIcon className="size-4" />
+                      ) : (
+                        <BagIcon className="size-4" />
+                      )}
+                      {diningType === "DINE_IN" ? "Eat here" : "Takeaway"}
+                      <CaretDownIcon weight="bold" className="size-3" />
+                    </button>
+                  ) : venue.point ? (
+                    <span className="font-medium text-neutral-700">
+                      Dine-in
+                    </span>
+                  ) : null}
+                  {venue.point ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      {tableMode ? (
+                        <button
+                          type="button"
+                          onClick={openTab}
+                          className="inline-flex items-center gap-1 font-medium text-neutral-700"
+                        >
+                          {venue.point.label}
+                          <CaretDownIcon weight="bold" className="size-3" />
+                        </button>
+                      ) : (
+                        <span>{venue.point.label}</span>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              {orders.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    setDiningType((type) =>
-                      type === "DINE_IN" ? "TAKEAWAY" : "DINE_IN"
-                    )
-                  }
-                  className="inline-flex items-center gap-1 font-medium text-neutral-700"
+                  aria-label="Your orders"
+                  onClick={() => setOrdersOpen(true)}
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-800 transition active:scale-95"
                 >
-                  {diningType === "DINE_IN" ? (
-                    <ForkKnifeIcon className="size-4" />
-                  ) : (
-                    <BagIcon className="size-4" />
-                  )}
-                  {diningType === "DINE_IN" ? "Eat here" : "Takeaway"}
-                  <CaretDownIcon weight="bold" className="size-3" />
+                  <ClockCounterClockwiseIcon
+                    weight="bold"
+                    className="size-[18px]"
+                  />
                 </button>
-              ) : venue.point ? (
-                <span className="font-medium text-neutral-700">Dine-in</span>
               ) : null}
-              {venue.point ? (
-                <>
-                  <span aria-hidden>·</span>
-                  {tableMode ? (
+              <button
+                type="button"
+                aria-label={session ? "Your profile" : "Add your name"}
+                onClick={() =>
+                  requireSignIn(
+                    "Add your name to save your allergies and see past orders.",
+                    () => setAccountOpen(true)
+                  )
+                }
+                className={cn(
+                  "grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95",
+                  session
+                    ? "bg-guest-accent text-guest-on-accent"
+                    : "bg-neutral-100 text-neutral-800"
+                )}
+              >
+                {session?.account.displayName ? (
+                  <span className="text-sm font-semibold">
+                    {session.account.displayName.charAt(0).toUpperCase()}
+                  </span>
+                ) : (
+                  <UserIcon weight="bold" className="size-[18px]" />
+                )}
+              </button>
+            </div>
+
+            {venue.restaurant.description ? (
+              <p className="mt-3 text-sm text-neutral-500">
+                {venue.restaurant.description}
+              </p>
+            ) : null}
+
+            {venue.point && token && !venue.acceptingOrders ? (
+              <Notice>
+                Not taking phone orders right now. You can still browse.
+              </Notice>
+            ) : null}
+
+            {session ? <RefundNotice slug={slug} /> : null}
+
+            <OrderStatusCard
+              orders={ordersToShow(orders, now)}
+              now={now}
+              onOpen={() => setOrdersOpen(true)}
+            />
+
+            {again && canOrder && cart.count === 0 ? (
+              <AnotherRound
+                lines={again.lines}
+                missing={again.missing}
+                onReview={reviewRound}
+              />
+            ) : null}
+
+            {menuQuery.error && !menu ? (
+              <Notice>{errorMessage(menuQuery.error)}</Notice>
+            ) : null}
+
+            {theme.paged ? null : rails}
+
+            {categories.length > 0 ? (
+              <section className={theme.paged ? "mt-6" : "mt-8"}>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="font-heading text-lg font-bold">
+                    Browse menu
+                  </h2>
+                  {tableMode && canOrder ? (
                     <button
                       type="button"
                       onClick={openTab}
-                      className="inline-flex items-center gap-1 font-medium text-neutral-700"
+                      disabled={visitState.loading}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 text-sm font-semibold shadow-sm transition active:scale-95"
                     >
-                      {venue.point.label}
-                      <CaretDownIcon weight="bold" className="size-3" />
+                      <UsersThreeIcon weight="bold" className="size-4" />
+                      {session ? "Table tab" : "Open a group tab"}
                     </button>
-                  ) : (
-                    <span>{venue.point.label}</span>
-                  )}
-                </>
-              ) : null}
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label={session ? "Your profile" : "Add your name"}
-            onClick={() =>
-              requireSignIn(
-                "Add your name to save your allergies and see past orders.",
-                () => setAccountOpen(true)
-              )
-            }
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95",
-              session
-                ? "bg-neutral-900 text-white"
-                : "bg-neutral-100 text-neutral-800"
-            )}
-          >
-            {session?.account.displayName ? (
-              <span className="text-sm font-semibold">
-                {session.account.displayName.charAt(0).toUpperCase()}
-              </span>
-            ) : (
-              <UserIcon weight="bold" className="size-[18px]" />
-            )}
-          </button>
-        </div>
+                  ) : null}
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                  {categories.map((category, index) => (
+                    <CategoryTile
+                      key={category.id}
+                      category={category}
+                      items={itemsByCategory.get(category.id) ?? []}
+                      index={index}
+                      onOpen={() =>
+                        theme.paged
+                          ? openMenu(category.id)
+                          : sections.current.get(category.id)?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            })
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : menuQuery.loading ? (
+              <div className="mt-8 grid grid-cols-2 gap-3">
+                {[0, 1, 2, 3].map((key) => (
+                  <div
+                    key={key}
+                    className="aspect-[3/2] animate-pulse rounded-[12px] bg-neutral-100"
+                  />
+                ))}
+              </div>
+            ) : null}
 
-        {venue.restaurant.description ? (
-          <p className="mt-3 text-sm text-neutral-500">
-            {venue.restaurant.description}
-          </p>
-        ) : null}
-
-        {venue.point && token && !venue.acceptingOrders ? (
-          <Notice>
-            Not taking phone orders right now. You can still browse.
-          </Notice>
-        ) : null}
-
-        {showOrderBanner ? (
-          <div className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-violet-50 px-4 py-3 text-left">
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-violet-400 opacity-60 motion-reduce:hidden" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-violet-600" />
-            </span>
-            <span className="flex-1 text-sm">
-              <span className="font-semibold text-violet-900">
-                Order #{order.ticketNumber}
-              </span>
-              <span className="block text-violet-700">
-                {ORDER_STATUS_LABEL[order.status]}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="text-xs font-semibold text-violet-700"
-              onClick={() => setLastOrderId(null)}
-            >
-              Hide
-            </button>
-          </div>
-        ) : null}
-
-        {menuQuery.error && !menu ? (
-          <Notice>{errorMessage(menuQuery.error)}</Notice>
-        ) : null}
-
-        {featured && featured.items.length > 0 ? (
-          <section className="mt-6">
-            <h2 className="mb-3 font-heading text-lg font-bold">
-              {featured.title}
-            </h2>
-            <div className="guest-scroll-row -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
-              {featured.items.map((item, index) => (
-                <FeaturedCard
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  badge={badgeFor(item, reorderNames)}
-                  currency={currency}
-                  onOpen={() => setOpenItem(item)}
-                  canOrder={canOrder}
-                  onQuickAdd={
-                    canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {categories.length > 0 ? (
-          <section className="mt-8">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-heading text-lg font-bold">Browse menu</h2>
-              {tableMode && canOrder ? (
-                <button
-                  type="button"
-                  onClick={openTab}
-                  disabled={visitState.loading}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 text-sm font-semibold shadow-sm transition active:scale-95"
-                >
-                  <UsersThreeIcon weight="bold" className="size-4" />
-                  {session ? "Table tab" : "Open a group tab"}
-                </button>
-              ) : null}
-            </div>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-              {categories.map((category, index) => (
-                <CategoryTile
-                  key={category.id}
-                  category={category}
-                  items={itemsByCategory.get(category.id) ?? []}
-                  index={index}
-                  onOpen={() =>
-                    sections.current
-                      .get(category.id)
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        ) : menuQuery.loading ? (
-          <div className="mt-8 grid grid-cols-2 gap-3">
-            {[0, 1, 2, 3].map((key) => (
-              <div
-                key={key}
-                className="aspect-[4/3] animate-pulse rounded-[12px] bg-neutral-100"
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {categories.map((category) => (
-          <section
-            key={category.id}
-            ref={(element) => {
-              if (element) sections.current.set(category.id, element)
-              else sections.current.delete(category.id)
-            }}
-            className="mt-8 scroll-mt-4"
-          >
-            <h2 className="font-heading text-lg font-bold">{category.name}</h2>
-            <div className="divide-y divide-neutral-100">
-              {(itemsByCategory.get(category.id) ?? []).map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  currency={currency}
-                  badge={badgeFor(item, reorderNames)}
-                  onOpen={() => setOpenItem(item)}
-                  canOrder={canOrder}
-                  onQuickAdd={
-                    canOrder && canQuickAdd(item) ? () => quickAdd(item) : null
-                  }
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </main>
+            {theme.paged
+              ? rails
+              : categories.map((category) => (
+                  <section
+                    key={category.id}
+                    ref={(element) => {
+                      if (element) sections.current.set(category.id, element)
+                      else sections.current.delete(category.id)
+                    }}
+                    className="mt-8 scroll-mt-4"
+                  >
+                    <h2 className="font-heading text-lg font-bold">
+                      {category.name}
+                    </h2>
+                    {renderItems(itemsByCategory.get(category.id) ?? [])}
+                  </section>
+                ))}
+          </main>
+        </>
+      )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {cart.count > 0 ? (
-          <button
-            type="button"
+          <OrderButton
+            count={cart.count}
+            total={cart.estimate}
+            currency={currency}
+            pill={theme.paged}
             onClick={() => setCartOpen(true)}
-            className="motion-enter pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-neutral-900 px-5 text-white shadow-xl transition active:scale-[0.98]"
-          >
-            <span className="grid size-7 place-items-center rounded-full bg-white text-sm font-bold text-neutral-900">
-              <MotionValue value={cart.count} />
-            </span>
-            <span className="flex-1 text-left font-semibold">View order</span>
-            <span className="font-semibold">
-              {formatMoney(cart.estimate, currency)}
-            </span>
-          </button>
+          />
         ) : tableMode && session && token ? (
           <button
             type="button"
@@ -488,6 +573,19 @@ export function GuestVenueScreen({
         ) : null}
       </div>
 
+      <OrdersSheet
+        open={ordersOpen}
+        onOpenChange={setOrdersOpen}
+        orders={orders}
+        now={now}
+        currency={currency}
+        loading={gettingOrder || (recentOrders.loading && orders.length === 0)}
+        error={
+          recentOrders.error && orders.length === 0
+            ? errorMessage(recentOrders.error)
+            : null
+        }
+      />
       <ItemSheet
         item={openItem}
         currency={currency}
@@ -515,12 +613,18 @@ export function GuestVenueScreen({
             })
           }}
           onEditProfile={() => setAccountOpen(true)}
-          onPlaced={(placed) => {
-            rememberLastOrder(slug, placed.id)
-            setLastOrderId(placed.id)
+          onPlaced={() => {
             setCartOpen(false)
-            setTabOpen(true)
+            setOrdersOpen(true)
+            setGettingOrder(true)
+            void recentOrders
+              .refetch()
+              .catch(() => undefined)
+              .finally(() => setGettingOrder(false))
             void pastOrders.refetch()
+            void lastRound.refetch()
+            // Shows what has just sold out before another round is offered.
+            void menuQuery.refetch()
           }}
         />
       ) : null}

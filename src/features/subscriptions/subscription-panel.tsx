@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@apollo/client/react"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { useLanguage } from "@/components/language-provider"
 import { LoadingState } from "@/components/loading-state"
+import { MY_BRANCHES } from "@/features/brands/model"
 import { mutationMessage } from "@/features/menu/model"
 import { PLAN_ACCESS } from "@/lib/plan-access"
 import {
@@ -17,7 +18,12 @@ import {
 } from "./billing-sections"
 import type { Notice } from "./billing-sections"
 import { ChoosePlan } from "./choose-plan"
-import { INVOICE_FIELDS, MY_SUBSCRIPTION, SUBSCRIPTION_FIELDS } from "./model"
+import {
+  fill,
+  INVOICE_FIELDS,
+  MY_SUBSCRIPTION,
+  SUBSCRIPTION_FIELDS,
+} from "./model"
 import type { Invoice, Plan, Subscription } from "./model"
 
 const PLANS: TypedDocumentNode<{ subscriptionPlans: Plan[] }> = gql`
@@ -135,6 +141,7 @@ export function SubscriptionPanel({ canManage }: { canManage: boolean }) {
     skip: !canManage,
     fetchPolicy: "cache-and-network",
   })
+  const brand = useQuery(MY_BRANCHES, { skip: !canManage }).data?.myBrand
   const plans = useQuery(PLANS, { skip: !canManage })
   const invoices = useQuery(INVOICES, {
     skip: !canManage,
@@ -188,6 +195,16 @@ export function SubscriptionPanel({ canManage }: { canManage: boolean }) {
       <EmptyState
         title="Only people who manage settings can see billing."
         description="Ask the owner if you need to change the plan."
+        action={null}
+      />
+    )
+  if (brand && !brand.paysHere)
+    return (
+      <EmptyState
+        title={fill(t("{brand} pays for this branch."), { brand: brand.name })}
+        description={fill(t("The plan and bills are managed at {branch}."), {
+          branch: brand.payingBranchName,
+        })}
         action={null}
       />
     )

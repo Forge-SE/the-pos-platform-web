@@ -7,6 +7,7 @@ import {
   GearSixIcon,
   HouseIcon,
   ArmchairIcon,
+  MoneyWavyIcon,
   PercentIcon,
   ReceiptIcon,
   TicketIcon,
@@ -15,7 +16,7 @@ import {
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
-import { cooks, manages, sellsAndCooks } from "@/lib/roles"
+import { cooks, hasRole, manages, sellsAndCooks } from "@/lib/roles"
 import type { RoleHolder } from "@/lib/roles"
 import type { Permission } from "@/lib/permissions"
 import { canManagePlan, pageFeatures } from "@/lib/plan-access"
@@ -84,6 +85,12 @@ export const managementNavigation = [
     permission: "SHIFTS_MANAGE",
   },
   {
+    label: "Payments",
+    to: "/payments",
+    icon: MoneyWavyIcon,
+    permission: "REPORTS_VIEW",
+  },
+  {
     label: "Team",
     to: "/team",
     icon: UsersThreeIcon,
@@ -132,6 +139,8 @@ export function seesManagementItem(
   ) {
     return manages(profile)
   }
+  // What the restaurant earns, and where it is paid.
+  if (item.to === "/payments") return hasRole(profile, "OWNER")
   if (item.to === "/shift") return true
   // Anyone on the floor: whoever takes orders or payments.
   if (item.to === "/tables")
