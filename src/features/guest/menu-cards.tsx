@@ -1,5 +1,6 @@
 import {
   ArrowCounterClockwiseIcon,
+  ForkKnifeIcon,
   LightningIcon,
   PlusIcon,
 } from "@phosphor-icons/react"
@@ -24,6 +25,13 @@ function tintStyle(index: number): CSSProperties {
     color: `var(--guest-tint-ink-${slot + 1}, #171717)`,
   }
 }
+
+/** Stands in for a photo the restaurant hasn't added. */
+const NoPhoto = () => (
+  <span className="grid size-full place-items-center">
+    <ForkKnifeIcon weight="light" className="size-10 opacity-35" />
+  </span>
+)
 
 export type ItemBadge = "reorder" | "quick" | null
 
@@ -132,9 +140,7 @@ export function FeaturedCard({
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-4xl font-bold opacity-20">
-            {item.name.charAt(0)}
-          </span>
+          <NoPhoto />
         )}
         <div className="absolute top-2 left-2">
           {item.available ? (
@@ -171,50 +177,30 @@ export function CategoryTile({
   index: number
   onOpen: () => void
 }) {
-  const images = items
-    .map((item) => item.imageUrl)
-    .filter((url): url is string => Boolean(url))
-    .slice(0, 4)
+  const image = items.find((item) => item.imageUrl)?.imageUrl
   return (
     <button type="button" onClick={onOpen} className="text-left">
       <div
-        className="relative aspect-[4/3] overflow-hidden rounded-[var(--guest-card-radius)]"
+        className="relative aspect-[3/2] overflow-hidden rounded-[var(--guest-card-radius)]"
         style={{
           ...tintStyle(index + 2),
-          ...(category.color && images.length === 0
+          ...(category.color && !image
             ? { backgroundColor: category.color }
             : {}),
         }}
       >
-        {images.length >= 4 ? (
-          <div className="grid size-full grid-cols-2 gap-0.5">
-            {images.map((url) => (
-              <img
-                key={url}
-                src={url}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover"
-              />
-            ))}
-          </div>
-        ) : images.length > 0 ? (
+        {image ? (
           <img
-            src={images[0]}
+            src={image}
             alt=""
             loading="lazy"
             className="size-full object-cover"
           />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-5xl font-bold opacity-20">
-            {category.name.charAt(0)}
-          </span>
+          <NoPhoto />
         )}
       </div>
       <p className="mt-2 text-[15px] font-semibold">{category.name}</p>
-      <p className="text-xs text-neutral-500">
-        {items.length} {items.length === 1 ? "item" : "items"}
-      </p>
     </button>
   )
 }
@@ -312,11 +298,8 @@ function ItemPicture({ item, index }: { item: GuestMenuItem; index: number }) {
       className="size-full object-cover"
     />
   ) : (
-    <span
-      style={tintStyle(index)}
-      className="grid size-full place-items-center font-heading text-5xl font-bold"
-    >
-      <span className="opacity-25">{item.name.charAt(0)}</span>
+    <span style={tintStyle(index)} className="block size-full">
+      <NoPhoto />
     </span>
   )
 }
@@ -456,9 +439,7 @@ function PosterCard({
         {item.imageUrl ? (
           <ItemPicture item={item} index={index} />
         ) : (
-          <span className="grid size-full place-items-center font-heading text-7xl opacity-30">
-            {item.name.charAt(0)}
-          </span>
+          <NoPhoto />
         )}
         {canOrder && item.available ? (
           <QuickAdd

@@ -54,7 +54,10 @@ describe("guest themes (OVA-87)", () => {
   })
 
   it("falls back safely on no theme, an unknown one, or a bad colour", () => {
-    expect(resolveGuestTheme(null).preset).toBe("CLASSIC")
+    expect(resolveGuestTheme(null)).toMatchObject({
+      preset: "CLASSIC",
+      paged: true,
+    })
     const odd = resolveGuestTheme({
       ...CLASSIC_THEME,
       preset: "NEON" as GuestThemePreset,

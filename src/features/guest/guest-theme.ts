@@ -35,6 +35,8 @@ interface Preset {
   layout: GuestThemeLayout
   corners: GuestThemeCorners
   headingWeight?: number
+  /** Opens on category photos, with the dishes on a page of their own. */
+  paged?: boolean
   /** Behind items without a photo, and the poster cards: [background, text]. */
   tints?: [string, string][]
 }
@@ -42,12 +44,13 @@ interface Preset {
 export const GUEST_PRESETS: Record<GuestThemePreset, Preset> = {
   CLASSIC: {
     name: "Classic",
-    description: "Clean and white, with a simple list.",
+    description: "Category photos first, then a clean list of dishes.",
     surface: "#ffffff",
     ink: "#171717",
     accent: "#171717",
     layout: "LIST",
     corners: "SOFT",
+    paged: true,
   },
   MIDNIGHT: {
     name: "Midnight",
@@ -172,6 +175,8 @@ export interface ResolvedTheme {
   layout: GuestThemeLayout
   /** Items sit on their own cards rather than straight on the page. */
   cards: boolean
+  /** Categories come first and open a menu page, instead of one long page. */
+  paged: boolean
   /** The accent is faint against the page: buttons still read, but stand out less. */
   faintAccent: boolean
   style: CSSProperties
@@ -208,6 +213,7 @@ export function resolveGuestTheme(
     preset: known,
     layout: theme.layout ?? preset.layout,
     cards: Boolean(preset.card),
+    paged: Boolean(preset.paged),
     faintAccent: contrast(accent, preset.surface) < 3,
     style: vars,
   }

@@ -417,12 +417,9 @@ export function RestaurantBranding({
         ))}
       {section === "qr" &&
         (has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING", "FLOOR_PLAN") ? (
-          <>
+          <QrOrderingSettings restaurantName={restaurant?.name ?? "Restaurant"}>
             <GuestThemeSetting canManage={canManage} />
-            <QrOrderingSettings
-              restaurantName={restaurant?.name ?? "Restaurant"}
-            />
-          </>
+          </QrOrderingSettings>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
         ))}
