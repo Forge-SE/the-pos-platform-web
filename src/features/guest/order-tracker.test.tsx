@@ -16,6 +16,7 @@ const order = (over: Partial<TrackedOrder> = {}): TrackedOrder => ({
   channel: "qr_table",
   subtotal: 3300,
   taxAmount: 0,
+  tip: 0,
   total: 3300,
   declaredPaymentMethod: null,
   declaredCashTendered: null,

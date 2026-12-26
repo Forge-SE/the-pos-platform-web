@@ -39,16 +39,21 @@ import type {
   OrderPoint,
   OrderPointKind,
 } from "./operations"
+import { TipPercentsRow } from "./tip-settings"
 import { downloadQr, printQrCodes, qrDataUrl, qrFileName } from "./qr-image"
 
 type SettingKey =
-  "tableOrderingEnabled" | "walkInOrderingEnabled" | "tableCashEnabled"
+  | "tableOrderingEnabled"
+  | "walkInOrderingEnabled"
+  | "tableCashEnabled"
+  | "tipsEnabled"
 
 /** A mode the plan leaves out can be seen here but not switched on. */
-const TOGGLE_FEATURE: Record<SettingKey, PlanFeature> = {
-  tableOrderingEnabled: "QR_TABLE_ORDERING",
-  walkInOrderingEnabled: "QR_WALK_IN_ORDERING",
-  tableCashEnabled: "QR_TABLE_ORDERING",
+const TOGGLE_FEATURES: Record<SettingKey, PlanFeature[]> = {
+  tableOrderingEnabled: ["QR_TABLE_ORDERING"],
+  walkInOrderingEnabled: ["QR_WALK_IN_ORDERING"],
+  tableCashEnabled: ["QR_TABLE_ORDERING"],
+  tipsEnabled: ["QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
 }
 
 const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
@@ -70,6 +75,12 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
       title: "Cash at the table",
       description:
         "Lets table guests say they will pay cash. Staff are told the amount and the change to bring.",
+    },
+    {
+      key: "tipsEnabled",
+      title: "Tips",
+      description:
+        "Asks guests paying by phone if they want to add a tip. Nothing is chosen for them.",
     },
   ]
 
@@ -101,11 +112,21 @@ export function QrOrderingSettings({
   const { has } = usePlanAccess()
   const settingsQuery = useQuery(GUEST_ORDERING_SETTINGS)
   const pointsQuery = useQuery(ORDER_POINTS)
-  const [updateSettings] = useMutation(UPDATE_GUEST_ORDERING_SETTINGS)
+  // The settings have no id, so the cache can't match the answer to the query.
+  const [updateSettings] = useMutation(UPDATE_GUEST_ORDERING_SETTINGS, {
+    update: (cache, { data }) => {
+      if (!data) return
+      cache.writeQuery({
+        query: GUEST_ORDERING_SETTINGS,
+        data: { guestOrderingSettings: data.updateGuestOrderingSettings },
+      })
+    },
+  })
   const [saving, setSaving] = useState<SettingKey | null>(null)
 
   const settings = settingsQuery.data?.guestOrderingSettings
   const points = pointsQuery.data?.orderPoints ?? []
+  const allowed = (key: SettingKey) => has(...TOGGLE_FEATURES[key])
 
   async function toggle(key: SettingKey, value: boolean) {
     if (!settings) return
@@ -128,6 +149,18 @@ export function QrOrderingSettings({
       })
     } finally {
       setSaving(null)
+    }
+  }
+
+  async function saveTips(tipPercents: number[]) {
+    try {
+      await updateSettings({ variables: { input: { tipPercents } } })
+      toast({ title: "Suggested tips saved", status: "success" })
+    } catch (error) {
+      toast({
+        title: mutationMessage(error, "Could not save the suggested tips."),
+        status: "error",
+      })
     }
   }
 
@@ -162,21 +195,26 @@ export function QrOrderingSettings({
                 key={item.key}
                 title={item.title}
                 description={
-                  has(TOGGLE_FEATURE[item.key])
+                  allowed(item.key)
                     ? item.description
                     : "This isn't in your plan."
                 }
               >
                 <Switch
                   aria-label={item.title}
-                  checked={has(TOGGLE_FEATURE[item.key]) && settings[item.key]}
-                  disabled={
-                    saving === item.key || !has(TOGGLE_FEATURE[item.key])
-                  }
+                  checked={allowed(item.key) && settings[item.key]}
+                  disabled={saving === item.key || !allowed(item.key)}
                   onCheckedChange={(value) => void toggle(item.key, value)}
                 />
               </SettingRow>
             ))}
+            {settings.tipsEnabled && allowed("tipsEnabled") && (
+              <TipPercentsRow
+                key={settings.tipPercents.join()}
+                percents={settings.tipPercents}
+                onSave={saveTips}
+              />
+            )}
             {settings.paystackWebhookUrl && (
               <SettingRow
                 title="Paystack webhook"

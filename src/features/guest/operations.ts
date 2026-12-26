@@ -26,6 +26,8 @@ export interface GuestVenue {
   acceptingOrders: boolean
   cashAllowed: boolean
   onlinePaymentAllowed: boolean
+  /** Tips to offer before paying by phone. Empty when the restaurant does not ask. */
+  tipPercents: number[]
   atMomoPaused: boolean
 }
 
@@ -79,6 +81,8 @@ export interface GuestOrder {
   channel: string
   subtotal: number
   taxAmount: number
+  /** Part of the total. */
+  tip: number
   total: number
   declaredPaymentMethod: "CASH" | "PAYSTACK" | null
   declaredCashTendered: number | null
@@ -144,6 +148,8 @@ export interface GuestPayment {
   /** REFUND_DUE: paid, but the order could not be placed. */
   status: "PENDING" | "SUCCESS" | "FAILED" | "REFUND_DUE"
   amount: number
+  /** The part of the amount that is a tip. */
+  tip: number
   currency: string
   reference: string
   authorizationUrl: string | null
@@ -159,13 +165,13 @@ export interface CartItemInput {
 }
 
 const ORDER_FIELDS = `
-  id ticketNumber status channel subtotal taxAmount total
+  id ticketNumber status channel subtotal taxAmount tip total
   declaredPaymentMethod declaredCashTendered changeDue paid createdAt
   items { name quantity unitPrice lineTotal notes modifiers { name priceDelta } }
   parts { name status }
 `
 const REQUEST_FIELDS = `id kind status amountDue cashTendered changeDue createdAt`
-const PAYMENT_FIELDS = `id scope status amount currency reference authorizationUrl orderId paidAt`
+const PAYMENT_FIELDS = `id scope status amount tip currency reference authorizationUrl orderId paidAt`
 
 export const GUEST_VENUE: TypedDocumentNode<
   { guestVenue: GuestVenue },
@@ -188,6 +194,7 @@ export const GUEST_VENUE: TypedDocumentNode<
       acceptingOrders
       cashAllowed
       onlinePaymentAllowed
+      tipPercents
       atMomoPaused
     }
   }
@@ -519,8 +526,8 @@ export const PAY_TABLE_BILL: TypedDocumentNode<
   { payTableBill: GuestPayment },
   { idempotencyKey: string; slug: string; token: string }
 > = gql`
-  mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!) {
-    payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token) { ${PAYMENT_FIELDS} }
+  mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!, $tip: Int) {
+    payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token, tip: $tip) { ${PAYMENT_FIELDS} }
   }
 `
 

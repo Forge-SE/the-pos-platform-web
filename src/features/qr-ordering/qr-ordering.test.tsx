@@ -44,6 +44,8 @@ const settings: GuestOrderingSettings = {
   tableOrderingEnabled: true,
   walkInOrderingEnabled: false,
   tableCashEnabled: true,
+  tipsEnabled: false,
+  tipPercents: [5, 10, 15],
   paystackConnected: false,
   paystackWebhookUrl: "https://api.example.com/webhooks/paystack/r-kitchen",
 }
@@ -124,6 +126,25 @@ describe("QR ordering settings", () => {
         variables: { input: { walkInOrderingEnabled: true } },
       })
     )
+  })
+
+  it("lets the restaurant choose the tips once tipping is on", () => {
+    view()
+    expect(screen.queryByLabelText("Suggested tips (%)")).toBeNull()
+    cleanup()
+    runtime.settings = { ...settings, tipsEnabled: true }
+    view()
+    const tips = screen.getByLabelText("Suggested tips (%)")
+    const save = screen.getByRole("button", { name: "Save" })
+    expect(tips).toHaveProperty("value", "5, 10, 15")
+    expect(save).toHaveProperty("disabled", true)
+    fireEvent.change(tips, { target: { value: "10, 80" } })
+    expect(save).toHaveProperty("disabled", true)
+    fireEvent.change(tips, { target: { value: "20%, 10" } })
+    fireEvent.click(save)
+    expect(runtime.mutate).toHaveBeenCalledWith({
+      variables: { input: { tipPercents: [10, 20] } },
+    })
   })
 
   it("lists each code and pauses one with its switch", () => {
