@@ -5,6 +5,7 @@ import {
   GlobeIcon,
   MoonIcon,
   SignOutIcon,
+  StorefrontIcon,
   SunIcon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
@@ -16,10 +17,12 @@ export function ProfileMenu({
   onSignOut,
   onOpenSettings,
   onOpenPreferences,
+  onSwitchBranch,
 }: {
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
+  onSwitchBranch?: () => void
 }) {
   const { theme, setTheme } = useTheme()
   const { t } = useLanguage()
@@ -48,6 +51,12 @@ export function ProfileMenu({
           className="z-50 outline-none"
         >
           <Menu.Popup className="motion-popup min-w-40 rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[0_0_0_1px_oklch(0_0_0/0.08),0_8px_24px_oklch(0.18_0.03_150/0.12)] outline-none dark:shadow-[0_0_0_1px_oklch(1_0_0/0.1)]">
+            {onSwitchBranch && (
+              <Menu.Item className={menuItemClass} onClick={onSwitchBranch}>
+                <StorefrontIcon aria-hidden="true" className="size-4" />
+                {t("Switch branch")}
+              </Menu.Item>
+            )}
             {onOpenSettings && (
               <Menu.Item className={menuItemClass} onClick={onOpenSettings}>
                 <GearIcon aria-hidden="true" className="size-4" />

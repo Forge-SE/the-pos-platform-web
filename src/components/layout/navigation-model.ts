@@ -7,6 +7,7 @@ import {
   GearSixIcon,
   HouseIcon,
   ArmchairIcon,
+  MoneyWavyIcon,
   PercentIcon,
   ReceiptIcon,
   TicketIcon,
@@ -15,6 +16,8 @@ import {
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { cooks, hasRole, manages, sellsAndCooks } from "@/lib/roles"
+import type { RoleHolder } from "@/lib/roles"
 import type { Permission } from "@/lib/permissions"
 import { canManagePlan, pageFeatures } from "@/lib/plan-access"
 import type { HasFeature } from "@/lib/plan-access"
@@ -32,17 +35,21 @@ export function planShows(
   return !features || has(...features) || canManagePlan(profile)
 }
 
-export function primaryNavigationFor(role: AccessTokenProfile["role"]) {
-  const kitchen = role === "KITCHEN" || role === "MANAGER"
-  const links = [
-    { label: "Overview", to: "/overview", icon: HouseIcon },
-    {
-      label: kitchen ? "Kitchen" : "Orders",
-      to: "/orders",
-      icon: kitchen ? CookingPotIcon : ReceiptIcon,
-    },
-  ]
-  if (role === "MANAGER" || role === "OWNER") {
+export function primaryNavigationFor(person: RoleHolder) {
+  const overview = { label: "Overview", to: "/overview", icon: HouseIcon }
+  // One entry for the orders page, whatever mix of roles someone holds.
+  const links = sellsAndCooks(person)
+    ? [
+        { label: "Order & Kitchen", to: "/orders", icon: CookingPotIcon },
+        overview,
+      ]
+    : [
+        overview,
+        cooks(person)
+          ? { label: "Kitchen", to: "/orders", icon: CookingPotIcon }
+          : { label: "Orders", to: "/orders", icon: ReceiptIcon },
+      ]
+  if (manages(person)) {
     links.push({
       label: "Performance",
       to: "/performance",
@@ -76,6 +83,12 @@ export const managementNavigation = [
     to: "/shift",
     icon: WalletIcon,
     permission: "SHIFTS_MANAGE",
+  },
+  {
+    label: "Payments",
+    to: "/payments",
+    icon: MoneyWavyIcon,
+    permission: "REPORTS_VIEW",
   },
   {
     label: "Team",
@@ -124,8 +137,10 @@ export function seesManagementItem(
     item.to === "/taxes" ||
     item.to === "/discounts"
   ) {
-    return profile.role === "MANAGER" || profile.role === "OWNER"
+    return manages(profile)
   }
+  // What the restaurant earns, and where it is paid.
+  if (item.to === "/payments") return hasRole(profile, "OWNER")
   if (item.to === "/shift") return true
   // Anyone on the floor: whoever takes orders or payments.
   if (item.to === "/tables")

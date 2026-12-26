@@ -31,6 +31,7 @@ import type { StaffData, StaffRole } from "@/features/staff/model"
 import { StaffAvatar } from "@/features/staff/staff-avatar"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission, permissionsForProfile } from "@/lib/permissions"
+import { hasRole, rolesOf } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 import { useTablePagination } from "@/lib/table-state"
 import { isCustomized } from "@/features/staff/permission-rules"
@@ -80,7 +81,7 @@ export function StaffManagement() {
   const filtered = useMemo(() => {
     const query = (search ?? "").trim().toLowerCase()
     return (data?.staff ?? []).filter((member) => {
-      if (roleFilter !== "ALL" && member.role !== roleFilter) return false
+      if (roleFilter !== "ALL" && !hasRole(member, roleFilter)) return false
       if (statusFilter === "ACTIVE" && !member.active) return false
       if (statusFilter === "INACTIVE" && member.active) return false
       if (query && !member.name.toLowerCase().includes(query)) return false
@@ -290,9 +291,11 @@ export function StaffManagement() {
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="outline">
-                                {roleLabels[member.role]}
-                              </Badge>
+                              {rolesOf(member).map((role) => (
+                                <Badge key={role} variant="outline">
+                                  {t(roleLabels[role])}
+                                </Badge>
+                              ))}
                               {isCustomized(member) && (
                                 <span className="text-xs text-muted-foreground">
                                   {t("Custom permissions")}
@@ -350,6 +353,7 @@ export function StaffManagement() {
       </section>
 
       <CreateStaffDialog
+        editor={editor}
         open={createOpen}
         onOpenChange={(open) => {
           if (!open) setNewStaffParam(null)
@@ -386,7 +390,9 @@ export function StaffManagement() {
         }}
       />
       <EditStaffDialog
+        key={editMember?.id ?? "closed"}
         member={editMember}
+        editor={editor}
         open={editMember !== null}
         onOpenChange={(open) => {
           if (!open) setEditStaffParam(null)

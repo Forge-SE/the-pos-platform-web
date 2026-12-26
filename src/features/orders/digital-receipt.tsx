@@ -39,7 +39,9 @@ export interface ReceiptDetails {
 const paymentLabels: Record<string, string> = {
   CASH: "Cash",
   MOMO: "Mobile money",
+  MOMO_MANUAL: "Mobile money (manual)",
   TRANSFER: "Bank transfer",
+  PLATFORM: "Delivery app",
 }
 
 export function DigitalReceipt({

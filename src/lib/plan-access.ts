@@ -5,6 +5,7 @@ import { useQuery } from "@apollo/client/react"
 
 import type { AccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { manages } from "@/lib/roles"
 
 /** Same list as the API's PlanFeature. */
 export const FEATURES = [
@@ -52,10 +53,7 @@ export function pageFeatures(pathname: string) {
 
 /** Who can open billing: the same people who can open Settings. */
 export function canManagePlan(profile: AccessTokenProfile | null) {
-  return (
-    (profile?.role === "OWNER" || profile?.role === "MANAGER") &&
-    hasPermission(profile, "SETTINGS_MANAGE")
-  )
+  return manages(profile) && hasPermission(profile, "SETTINGS_MANAGE")
 }
 
 export type HasFeature = (...anyOf: PlanFeature[]) => boolean

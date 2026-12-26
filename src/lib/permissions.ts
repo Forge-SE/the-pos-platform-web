@@ -1,9 +1,12 @@
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { rolesOf } from "@/lib/roles"
+import type { RoleHolder } from "@/lib/roles"
 
 export const PERMISSIONS = [
   "ORDERS_CREATE",
   "ORDERS_ADVANCE",
   "PAYMENTS_RECORD",
+  "PAYMENTS_RECORD_MANUAL",
   "SHIFTS_MANAGE",
   "MENU_MANAGE",
   "INVENTORY_VIEW",
@@ -39,6 +42,11 @@ export const PERMISSION_META: Record<
   PAYMENTS_RECORD: {
     label: "Record payments",
     description: "Record cash, transfer, and MoMo payments.",
+  },
+  PAYMENTS_RECORD_MANUAL: {
+    label: "Record MoMo to our number",
+    description:
+      "Mark MoMo sent straight to the restaurant’s number as Paid (manual). Also needs Record payments.",
   },
   SHIFTS_MANAGE: {
     label: "Manage shifts",
@@ -86,17 +94,28 @@ export function resolvePermissions(
   return [...resolved]
 }
 
+/** What someone's roles add up to, before individual changes. */
+export function permissionsForRoles(person: RoleHolder): Permission[] {
+  const held = new Set(
+    rolesOf(person).flatMap((role) => ROLE_PERMISSIONS[role])
+  )
+  return PERMISSIONS.filter((permission) => held.has(permission))
+}
+
 /**
  * Prefer explicit permissions on the token; fall back to role defaults
  * so older sessions issued before permissions existed keep working.
  */
 export function hasPermission(
-  profile: Pick<AccessTokenProfile, "role" | "permissions"> | null | undefined,
+  profile:
+    | Pick<AccessTokenProfile, "role" | "roles" | "permissions">
+    | null
+    | undefined,
   permission: Permission
 ): boolean {
   if (!profile) return false
   if (profile.permissions) return profile.permissions.includes(permission)
-  return ROLE_PERMISSIONS[profile.role].includes(permission)
+  return permissionsForRoles(profile).includes(permission)
 }
 
 export function permissionsForRole(role: StaffRole): Permission[] {
@@ -105,7 +124,7 @@ export function permissionsForRole(role: StaffRole): Permission[] {
 
 /** The permissions a signed-in profile holds, with the same fallback. */
 export function permissionsForProfile(
-  profile: Pick<AccessTokenProfile, "role" | "permissions">
+  profile: Pick<AccessTokenProfile, "role" | "roles" | "permissions">
 ): string[] {
-  return profile.permissions ?? [...ROLE_PERMISSIONS[profile.role]]
+  return profile.permissions ?? permissionsForRoles(profile)
 }

@@ -1,46 +1,69 @@
+import { useState } from "react"
 import type { ReactNode } from "react"
 import { CookingPotIcon, ReceiptIcon } from "@phosphor-icons/react"
 
+import { useLanguage } from "@/components/language-provider"
+import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { CashierDesk } from "@/features/orders/cashier-desk"
 import { KitchenDisplay } from "@/features/orders/kitchen-display"
+import { LiveQueue } from "@/features/orders/live-queue"
 import { OwnerOrders } from "@/features/orders/owner-orders"
-import { getAccessTokenProfile } from "@/lib/auth-token"
+import { cooks, manages, sells } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
+import { useMediaQuery } from "@/lib/use-media-query"
+import { useSessionProfile } from "@/lib/use-session-profile"
 
 export function Orders() {
-  const role = getAccessTokenProfile()?.role
-  if (role === "CASHIER") return <CashierOrders />
-  if (role === "OWNER") return <OwnerOrders />
-  if (role === "MANAGER") return <ManagerOrders />
-  if (role === "KITCHEN") return <KitchenDisplay />
-  return <OwnerOrders />
+  const profile = useSessionProfile()
+  if (sells(profile)) return <CashierOrders cooking={cooks(profile)} />
+  if (!cooks(profile)) return <OwnerOrders />
+  return manages(profile) ? <ManagerOrders /> : <KitchenDisplay />
 }
 
-function CashierOrders() {
+/**
+ * The till. For someone who also cooks it is the Order & Kitchen screen: the
+ * till on the left and the live queue on the right, or one at a time on a
+ * phone. Both stay mounted, so the bag survives switching between them.
+ */
+function CashierOrders({ cooking }: { cooking: boolean }) {
+  const { t } = useLanguage()
   const [desk, setDesk] = useUrlState("desk")
+  const [fullscreen] = useUrlState("fullscreen")
+  const wide = useMediaQuery("(min-width: 768px)")
+  const [waiting, setWaiting] = useState(0)
+  const history = desk === "history"
   const status = desk === "status"
+  const selling = !history && (!status || (cooking && wide))
   const switcher = (
     <div
-      className="grid shrink-0 grid-cols-3 rounded-xl bg-secondary p-1"
+      className={`grid shrink-0 rounded-xl bg-secondary p-1 ${cooking ? "grid-cols-2" : "grid-cols-3"}`}
       role="group"
       aria-label="Order page"
     >
       <DeskButton
-        active={!status && desk !== "history"}
+        active={cooking ? !history : !status && !history}
         onClick={() => setDesk(null)}
-        icon={<ReceiptIcon aria-hidden="true" />}
+        icon={
+          cooking ? (
+            <CookingPotIcon aria-hidden="true" />
+          ) : (
+            <ReceiptIcon aria-hidden="true" />
+          )
+        }
       >
-        Take orders
+        {cooking ? t("Order & Kitchen") : "Take orders"}
       </DeskButton>
+      {!cooking && (
+        <DeskButton
+          active={status}
+          onClick={() => setDesk("status")}
+          icon={<CookingPotIcon aria-hidden="true" />}
+        >
+          Order status
+        </DeskButton>
+      )}
       <DeskButton
-        active={status}
-        onClick={() => setDesk("status")}
-        icon={<CookingPotIcon aria-hidden="true" />}
-      >
-        Order status
-      </DeskButton>
-      <DeskButton
-        active={desk === "history"}
+        active={history}
         onClick={() => setDesk("history")}
         icon={<ReceiptIcon aria-hidden="true" />}
       >
@@ -48,26 +71,66 @@ function CashierOrders() {
       </DeskButton>
     </div>
   )
-  const selling = !status && desk !== "history"
-  // Keep the bag while moving between the cashier's bottom navigation tabs.
+  const desktopSwitcher = <div className="hidden lg:contents">{switcher}</div>
+  const paired = cooking && !history
   return (
     <>
-      <div className={selling ? "contents" : "hidden"}>
-        <CashierDesk
-          active={selling}
-          switcher={<div className="hidden lg:contents">{switcher}</div>}
-        />
+      <div
+        className={
+          history || (status && !cooking)
+            ? "hidden"
+            : !cooking
+              ? "contents"
+              : `flex min-h-0 flex-col ${fullscreen === "1" ? "h-full" : "h-[calc(100dvh-var(--mobile-header-height)-var(--mobile-nav-clearance)-var(--mobile-notice-offset,0px))] lg:h-full"}`
+        }
+      >
+        {paired && !wide && (
+          <div className="shrink-0 px-4 pt-3">
+            <MobileTabs
+              label="Order & Kitchen"
+              value={status ? "queue" : "till"}
+              onChange={(side) => setDesk(side === "queue" ? "status" : null)}
+              items={[
+                { id: "till", label: "Take orders" },
+                { id: "queue", label: "Live orders", count: waiting },
+              ]}
+            />
+          </div>
+        )}
+        <div
+          className={
+            cooking
+              ? "grid min-h-0 flex-1 md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]"
+              : "contents"
+          }
+        >
+          <div
+            className={
+              !cooking ? "contents" : selling ? "min-h-0 min-w-0" : "hidden"
+            }
+          >
+            <CashierDesk
+              active={selling}
+              paired={cooking}
+              switcher={desktopSwitcher}
+            />
+          </div>
+          {cooking && (
+            <div
+              className={
+                wide || status
+                  ? "min-h-0 min-w-0 border-border/70 md:border-l"
+                  : "hidden"
+              }
+            >
+              <LiveQueue onCount={setWaiting} />
+            </div>
+          )}
+        </div>
       </div>
-      {desk === "history" && (
-        <OwnerOrders
-          switcher={<div className="hidden lg:contents">{switcher}</div>}
-        />
-      )}
-      {status && (
-        <KitchenDisplay
-          readOnly
-          switcher={<div className="hidden lg:contents">{switcher}</div>}
-        />
+      {history && <OwnerOrders switcher={desktopSwitcher} />}
+      {status && !cooking && (
+        <KitchenDisplay readOnly switcher={desktopSwitcher} />
       )}
     </>
   )

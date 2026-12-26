@@ -126,6 +126,7 @@ const authRetryLink = new ApolloLink((operation, forward) => {
 const LIVE_QUERIES = [
   "CashierLiveOrders",
   "KitchenActiveOrders",
+  "OrderKitchenQueue",
   "OverviewOperations",
   "StationAlarmOrders",
   "RestaurantNotifications",

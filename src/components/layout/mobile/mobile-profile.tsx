@@ -4,9 +4,11 @@ import {
   GlobeIcon,
   MoonIcon,
   SignOutIcon,
+  StorefrontIcon,
   SunIcon,
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
+import { rolesLabel } from "@/lib/roles"
 import { useLanguage } from "@/components/language-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -14,13 +16,6 @@ import { Button } from "@/components/ui/button"
 import { APP_VERSION } from "@/lib/app-version"
 import { MobileSheet } from "./mobile-sheet"
 import { useMobilePanel } from "./use-mobile-panel"
-
-const roles = {
-  CASHIER: "Cashier",
-  KITCHEN: "Kitchen",
-  MANAGER: "Manager",
-  OWNER: "Owner",
-}
 
 export function MobileProfile({
   profile,
@@ -30,6 +25,7 @@ export function MobileProfile({
   onSignOut,
   onOpenSettings,
   onOpenPreferences,
+  onSwitchBranch,
 }: {
   profile: AccessTokenProfile
   avatarUrl?: string | null
@@ -38,6 +34,7 @@ export function MobileProfile({
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
+  onSwitchBranch?: () => void
 }) {
   const { t } = useLanguage()
   const { theme, setTheme } = useTheme()
@@ -86,7 +83,7 @@ export function MobileProfile({
           <div className="min-w-0">
             <p className="truncate text-base font-semibold">{profile.name}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {t(roles[profile.role])}
+              {rolesLabel(profile, t)}
             </p>
             {restaurantName && (
               <p className="mt-2 truncate text-xs text-muted-foreground">
@@ -125,6 +122,23 @@ export function MobileProfile({
           </div>
         </div>
         <div className="mt-4 grid gap-1">
+          {onSwitchBranch && (
+            <Button
+              variant="ghost"
+              className="h-14 justify-start rounded-xl px-3"
+              onClick={() => openSection(onSwitchBranch)}
+            >
+              <StorefrontIcon
+                aria-hidden
+                className="mr-2 size-5 text-muted-foreground"
+              />
+              <span className="flex-1 text-left">{t("Switch branch")}</span>
+              <CaretRightIcon
+                aria-hidden
+                className="size-4 text-muted-foreground"
+              />
+            </Button>
+          )}
           {onOpenPreferences && (
             <Button
               variant="ghost"

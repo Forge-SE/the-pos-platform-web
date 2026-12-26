@@ -5,6 +5,7 @@ import { Navigate } from "@tanstack/react-router"
 import { Menu } from "@base-ui/react/menu"
 import {
   CaretDownIcon,
+  CookingPotIcon,
   FolderPlusIcon,
   ForkKnifeIcon,
   ImageIcon,
@@ -14,6 +15,7 @@ import {
   PlusIcon,
   SlidersHorizontalIcon,
   SpinnerGapIcon,
+  UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
@@ -35,10 +37,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { ImportMenuDialog } from "@/features/menu/import/import-menu-dialog"
 import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { CategoryColors } from "@/features/menu/category-colors"
 import { ConfigureOptionsModal } from "@/features/menu/modals/configure-options-modal"
+import { StationSettings } from "@/features/stations/station-settings"
+import { SharedPriceDialog } from "@/features/menu/modals/shared-price-dialog"
 import { EditItemModal } from "@/features/menu/modals/edit-item-modal"
 import {
   COMPLETE_ITEM_IMAGE_UPLOAD,
@@ -55,6 +60,7 @@ import type {
 } from "@/features/menu/model"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { manages } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 
 export function MenuManagement() {
@@ -86,7 +92,9 @@ export function MenuManagement() {
   const [categoryParam, setCategoryParam] = useUrlState("category")
   const categoryOpen = categoryParam === "new"
   const [colorsParam, setColorsParam] = useUrlState("categoryColors")
+  const [stationsParam, setStationsParam] = useUrlState("stations")
   const [editItemParam, setEditItemParam] = useUrlState("editItem")
+  const [importParam, setImportParam] = useUrlState("import")
   const [configMenuOpen, setConfigMenuOpen] = useState(false)
 
   const categories = data?.menuCategories ?? []
@@ -286,6 +294,20 @@ export function MenuManagement() {
                     <PaletteIcon aria-hidden="true" className="size-4" />
                     Category colors
                   </Menu.Item>
+                  <Menu.Item
+                    className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
+                    onClick={() => setStationsParam("1")}
+                  >
+                    <CookingPotIcon aria-hidden="true" className="size-4" />
+                    Stations
+                  </Menu.Item>
+                  <Menu.Item
+                    className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
+                    onClick={() => setImportParam("1")}
+                  >
+                    <UploadSimpleIcon aria-hidden="true" className="size-4" />
+                    {t("Import a menu")}
+                  </Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>
@@ -300,6 +322,12 @@ export function MenuManagement() {
         </div>
       </div>
 
+      <StationSettings
+        categories={categories}
+        items={items}
+        open={stationsParam === "1"}
+        onOpenChange={(open) => setStationsParam(open ? "1" : null)}
+      />
       <CategoryColors
         categories={categories}
         open={colorsParam === "1"}
@@ -397,9 +425,19 @@ export function MenuManagement() {
               }
               action={
                 items.length === 0 ? (
-                  <Button size="lg" onClick={openAddModal}>
-                    Add to menu
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button size="lg" onClick={openAddModal}>
+                      Add to menu
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      onClick={() => setImportParam("1")}
+                    >
+                      <UploadSimpleIcon data-icon="inline-start" />
+                      {t("Import a menu")}
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     size="lg"
@@ -472,32 +510,34 @@ export function MenuManagement() {
                                   )}
                                 </Badge>
                               </span>
-                              <label
-                                className={`absolute top-2 right-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur transition-opacity hover:bg-black/70 ${busy ? "pointer-events-none opacity-70" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
-                              >
-                                {busy ? (
-                                  <SpinnerGapIcon className="size-3.5 animate-spin" />
-                                ) : (
-                                  <ImageIcon className="size-3.5" />
-                                )}
-                                {uploadState.status === "uploading"
-                                  ? "Uploading…"
-                                  : uploadState.status === "verifying"
-                                    ? "Verifying…"
-                                    : "Change photo"}
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  className="sr-only"
-                                  disabled={busy}
-                                  onChange={(event) => {
-                                    const file = event.target.files?.[0]
-                                    if (file)
-                                      void uploadItemImage(item.id, file)
-                                    event.currentTarget.value = ""
-                                  }}
-                                />
-                              </label>
+                              {!item.shared && (
+                                <label
+                                  className={`absolute top-2 right-2 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur transition-opacity hover:bg-black/70 ${busy ? "pointer-events-none opacity-70" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
+                                >
+                                  {busy ? (
+                                    <SpinnerGapIcon className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <ImageIcon className="size-3.5" />
+                                  )}
+                                  {uploadState.status === "uploading"
+                                    ? "Uploading…"
+                                    : uploadState.status === "verifying"
+                                      ? "Verifying…"
+                                      : "Change photo"}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="sr-only"
+                                    disabled={busy}
+                                    onChange={(event) => {
+                                      const file = event.target.files?.[0]
+                                      if (file)
+                                        void uploadItemImage(item.id, file)
+                                      event.currentTarget.value = ""
+                                    }}
+                                  />
+                                </label>
+                              )}
                             </div>
                             <div className="p-4">
                               <div className="flex items-start justify-between gap-3">
@@ -511,6 +551,17 @@ export function MenuManagement() {
                               {item.description && (
                                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                                   {item.description}
+                                </p>
+                              )}
+                              {item.shared && (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {t(
+                                    item.hiddenHere
+                                      ? "Shared menu · not sold here"
+                                      : item.ownPrice
+                                        ? "Shared menu · own price"
+                                        : "Shared menu"
+                                  )}
                                 </p>
                               )}
                               <MealPreparationTime
@@ -564,6 +615,18 @@ export function MenuManagement() {
         </>
       )}
 
+      {importParam === "1" && data && (
+        <ImportMenuDialog
+          categories={categories}
+          items={items}
+          groups={groups}
+          onClose={() => setImportParam(null)}
+          onImported={() => {
+            setImportParam(null)
+            void refetch()
+          }}
+        />
+      )}
       <AddItemModal
         open={modalOpen}
         onOpenChange={(open) => {
@@ -576,9 +639,18 @@ export function MenuManagement() {
         groups={groups}
         onAddCategory={openCategoryModal}
       />
+      {editingItem?.shared && (
+        <SharedPriceDialog
+          key={editingItem.id}
+          item={editingItem}
+          canHide={manages(profile)}
+          onClose={() => setEditItemParam(null)}
+          onSaved={() => refetch()}
+        />
+      )}
       <EditItemModal
         item={editingItem}
-        open={editItemParam !== null}
+        open={editItemParam !== null && !editingItem?.shared}
         onOpenChange={(open) => {
           if (!open) setEditItemParam(null)
         }}
@@ -608,8 +680,9 @@ export function MenuManagement() {
         onChanged={() => {
           void refetch()
         }}
-        items={items}
-        groups={groups}
+        // What the brand shares is changed on its shared menu.
+        items={items.filter((item) => !item.shared)}
+        groups={groups.filter((group) => !group.shared)}
       />
     </div>
   )

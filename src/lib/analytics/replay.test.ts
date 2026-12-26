@@ -60,10 +60,11 @@ describe("which tabs may be recorded", () => {
     )
   })
 
-  it("never records the ops console or the kitchen display", () => {
+  it("never records the ops console, the kitchen display or the Ready screen", () => {
     expect(mayRecord({ ...till, role: null, opsOnly: true })).toBe(false)
     expect(mayRecord({ ...till, pathname: "/ops/restaurants" })).toBe(false)
     expect(mayRecord({ ...till, role: "KITCHEN" })).toBe(false)
+    expect(mayRecord({ ...till, role: null, pathname: "/ready" })).toBe(false)
   })
 
   it("never records on data-saver or 2G connections", () => {

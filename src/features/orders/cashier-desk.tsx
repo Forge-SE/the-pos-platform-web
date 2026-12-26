@@ -3,7 +3,17 @@ import { MotionValue } from "@/components/motion/motion-value"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { usePlanAccess } from "@/lib/plan-access"
 import { CustomerLookup } from "@/features/orders/customer-lookup"
+import {
+  ManualMomoFields,
+  canRecordManualMomo,
+  useManualMomo,
+} from "@/features/orders/manual-momo"
 import { MomoPhoneInput } from "@/features/orders/momo-phone-input"
+import {
+  AT_PAUSED_MESSAGE,
+  AtPausedNote,
+  useAtPaused,
+} from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
@@ -14,6 +24,7 @@ import { useMutation, useQuery } from "@apollo/client/react"
 import { Dialog } from "@base-ui/react/dialog"
 import {
   ClockIcon,
+  DeviceMobileIcon,
   MoneyIcon,
   BankIcon,
   WalletIcon,
@@ -45,6 +56,7 @@ import {
 } from "@/features/menu/model"
 import { CURRENT_SHIFT_QUERY } from "@/features/shifts/current-shift"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { hasErrorCode } from "@/lib/error-code"
 import { KILL_SWITCHES, isKillSwitchOn, track } from "@/lib/analytics"
 import {
   deviceId,
@@ -59,6 +71,13 @@ import { useRetryKey } from "@/lib/retry-key"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { CashierLiveOrders } from "./cashier-live-orders"
 import { StationAlarm } from "./station-alarm"
+import {
+  QuickOptions,
+  hasQuickOptions,
+  startingSelection,
+  toggleOption,
+} from "./quick-options"
+import type { Selection } from "./quick-options"
 import { ReceiptDialog } from "./receipt-dialog"
 
 interface ModifierOption {
@@ -199,7 +218,7 @@ const tipPresets = [
   { id: "10", label: "GHS 10", amount: 1000 },
 ] as const
 
-type PayMethod = "CASH" | "MOMO" | "TRANSFER"
+type PayMethod = "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
 
 /** Every sale starts on Cash; the cashier switches when a guest pays by MoMo. */
 const DEFAULT_PAY_METHOD: PayMethod = "CASH"
@@ -208,6 +227,7 @@ const payMethodLabels: Record<PayMethod, string> = {
   CASH: "Cash",
   TRANSFER: "Transfer",
   MOMO: "Mobile money",
+  MOMO_MANUAL: "MoMo to our number",
 }
 
 const networks = [
@@ -245,7 +265,13 @@ function groupMode(group: ModifierGroup): "radio" | "cards" | "chips" {
 export function CashierDesk({
   switcher,
   active = true,
-}: { switcher?: ReactNode; active?: boolean } = {}) {
+  paired = false,
+}: {
+  switcher?: ReactNode
+  active?: boolean
+  /** Shares the screen with the live queue, so it fills only its own side. */
+  paired?: boolean
+} = {}) {
   const { t } = useLanguage()
   const [fullscreenParam, setFullscreenParam] = useUrlState("fullscreen")
   const fullscreen = fullscreenParam === "1"
@@ -282,10 +308,16 @@ export function CashierDesk({
   const [initiateMomo, { loading: charging }] = useMutation(INITIATE_MOMO)
   const orderKey = useRetryKey()
   const paymentKey = useRetryKey()
+  const manual = useManualMomo()
 
   const [categoryId, setCategoryId] = useState("all")
   const [search, setSearch] = useState("")
-  const [customizing, setCustomizing] = useState<CounterItem | null>(null)
+  const [customizing, setCustomizing] = useState<{
+    item: CounterItem
+    selection?: Selection
+  } | null>(null)
+  // Changing it clears the options tapped on the tiles.
+  const [tilesKey, setTilesKey] = useState(0)
   const [bagOpen, setBagOpen] = useState(false)
   const [lines, setLines] = useState<BagLine[]>([])
   const [diningType, setDiningType] = useState<DiningType>("TAKEAWAY")
@@ -305,12 +337,14 @@ export function CashierDesk({
   const [appliedDiscountCode, setAppliedDiscountCode] = useState("")
   const [payMethod, setPayMethod] = useState<PayMethod>(DEFAULT_PAY_METHOD)
   const [network, setNetwork] = useState<(typeof networks)[number]["id"]>("MTN")
+  const atPaused = useAtPaused()
   const [walletPhone, setWalletPhone] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
   const [receiptOpen, setReceiptOpen] = useState(false)
   const [otpRequest, setOtpRequest] = useState<{
     reference: string
+    network: (typeof networks)[number]["id"]
     ticketNumber: string
   } | null>(null)
 
@@ -433,7 +467,7 @@ export function CashierDesk({
   const due =
     (estimate?.total ?? subtotal) + Math.max(tip, 0) + deliveryFeePesewas
   const shiftId = shiftData?.currentShift?.id ?? null
-  const busy = creating || recording || charging
+  const busy = creating || recording || charging || manual.loading
 
   function addLine(item: CounterItem, optionIds: string[], notes: string) {
     const kitchenNotes = notes.trim()
@@ -476,6 +510,7 @@ export function CashierDesk({
 
   /** Nothing from one customer's sale may carry over to the next. */
   function startNextSale() {
+    setTilesKey((key) => key + 1)
     setLines([])
     setTableId(null)
     setCustomerName("")
@@ -486,11 +521,30 @@ export function CashierDesk({
     setDiscountCode("")
     setAppliedDiscountCode("")
     setWalletPhone("")
+    manual.reset()
     setTipChoice("none")
     setCustomTip("")
     setTender("")
     setPayMethod(DEFAULT_PAY_METHOD)
     setBagOpen(false)
+  }
+
+  /** Loads the menu again and puts today's prices on what is in the bag. */
+  async function reloadPrices() {
+    const [fresh] = await Promise.all([refetch(), pricing.refetch()])
+    const dishes = fresh.data?.menuItems ?? []
+    setLines((current) =>
+      current.map((line) => {
+        const item = dishes.find(({ id }) => id === line.item.id)
+        if (!item) return line
+        return {
+          ...line,
+          item,
+          summary: optionSummary(item, line.optionIds),
+          unitPrice: item.price + optionPrice(item, line.optionIds),
+        }
+      })
+    )
   }
 
   async function placeOrder() {
@@ -548,6 +602,21 @@ export function CashierDesk({
       setFormError(
         "Enter the MoMo wallet number that should receive the prompt."
       )
+      return
+    }
+    // Said before the order is created, so it isn't left waiting for payment.
+    if (
+      payMethod === "MOMO" &&
+      network === "AIRTELTIGO" &&
+      atPaused &&
+      due > 0
+    ) {
+      setFormError(t(AT_PAUSED_MESSAGE))
+      return
+    }
+    const manualProblem = payMethod === "MOMO_MANUAL" ? manual.problem() : null
+    if (manualProblem && due > 0) {
+      setFormError(t(manualProblem))
       return
     }
     if (!online && payMethod !== "CASH" && due > 0) {
@@ -669,8 +738,16 @@ export function CashierDesk({
           input: {
             ...orderInput,
             idempotencyKey: orderKey.keyFor(orderInput),
+            // What the cashier sees. The server refuses any other total. It
+            // isn't part of the key, so a retry still finds the first order.
+            expectedTotal: due,
           },
         },
+      }).catch(async (refused: unknown) => {
+        // Probably a price that changed while this till was open.
+        if (hasErrorCode(refused, "CONFLICT"))
+          await reloadPrices().catch(() => undefined)
+        throw refused
       })
       const order = (
         created.data as
@@ -696,6 +773,18 @@ export function CashierDesk({
         setReceiptOpen(false)
       } else if (!tendered || tendered <= 0) {
         throw new Error("Enter the amount received.")
+      } else if (payMethod === "MOMO_MANUAL") {
+        const recorded = await manual.record(order.id, order.total)
+        toast({
+          title: `Order ${order.ticketNumber}: ${t("Paid (manual)")}`,
+          description:
+            recorded?.receiptDeliveryStatus === "FAILED"
+              ? `Payment saved: ${formatMoney(order.total)}. Receipt delivery needs a retry; open the digital receipt to print.`
+              : `Total ${formatMoney(order.total)}. Receipt ready to print.`,
+          status: "success",
+        })
+        setReceiptOrderId(order.id)
+        setReceiptOpen(false)
       } else if (payMethod !== "MOMO") {
         const paymentInput = {
           orderId: order.id,
@@ -761,6 +850,7 @@ export function CashierDesk({
         if (attempt?.reference && needsMomoOtp(attempt)) {
           setOtpRequest({
             reference: attempt.reference,
+            network,
             ticketNumber: order.ticketNumber,
           })
         } else
@@ -788,20 +878,22 @@ export function CashierDesk({
   return (
     <div
       className={
-        fullscreen
-          ? "grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
-          : "content-page cashier-counter-page"
+        paired
+          ? "flex h-full min-h-0 flex-col"
+          : fullscreen
+            ? "grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
+            : "content-page cashier-counter-page"
       }
     >
-      {fullscreen && (
+      {fullscreen && !paired && (
         <div className="hidden min-h-0 lg:contents">
           <CashierLiveOrders />
         </div>
       )}
       <div
         className={
-          fullscreen
-            ? "flex min-h-0 min-w-0 flex-col"
+          fullscreen || paired
+            ? "flex min-h-0 min-w-0 flex-1 flex-col"
             : "content-region flex max-h-[calc(100dvh-var(--mobile-header-height)-var(--mobile-nav-clearance)-var(--mobile-notice-offset,0px))] flex-col lg:max-h-[calc(100svh-1rem)]"
         }
       >
@@ -948,7 +1040,9 @@ export function CashierDesk({
               }
             />
           ) : (
-            <ul className="mobile-counter-menu mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              className={`mobile-counter-menu mt-4 grid gap-4 ${paired ? "xl:grid-cols-2 2xl:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}
+            >
               {items.map((item) => {
                 const category = categories.find(
                   (entry) => entry.id === item.categoryId
@@ -958,7 +1052,10 @@ export function CashierDesk({
                     key={item.id}
                     className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card"
                   >
-                    <div className="relative aspect-video shrink-0 overflow-hidden bg-muted">
+                    <div
+                      // Shorter above option buttons, to keep Add in reach.
+                      className={`relative shrink-0 overflow-hidden bg-muted ${hasQuickOptions(item.modifierGroups) ? "h-20" : "aspect-video"}`}
+                    >
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -995,33 +1092,44 @@ export function CashierDesk({
                         <p className="text-lg font-semibold tabular-nums">
                           {formatMoney(item.price)}
                         </p>
-                        <Button
-                          className="h-11 w-full px-5"
-                          onClick={() =>
-                            // Nothing to choose: add it straight away.
-                            item.modifierGroups.length === 0
-                              ? addLine(item, [], "")
-                              : setCustomizing(item)
-                          }
-                          {...uiAction(
-                            item.modifierGroups.length === 0
-                              ? "item_added_to_order"
-                              : "menu_item_opened"
-                          )}
-                        >
-                          <PlusIcon
-                            aria-hidden="true"
-                            data-icon="inline-start"
+                        {hasQuickOptions(item.modifierGroups) ? (
+                          <QuickOptions
+                            key={tilesKey}
+                            item={item}
+                            onAdd={(optionIds) => addLine(item, optionIds, "")}
+                            onMore={(selection) =>
+                              setCustomizing({ item, selection })
+                            }
                           />
-                          {item.modifierGroups.length === 0
-                            ? "Add to order"
-                            : "Choose options"}
-                        </Button>
+                        ) : (
+                          <Button
+                            className="h-11 w-full px-5"
+                            onClick={() =>
+                              // Nothing to choose: add it straight away.
+                              item.modifierGroups.length === 0
+                                ? addLine(item, [], "")
+                                : setCustomizing({ item })
+                            }
+                            {...uiAction(
+                              item.modifierGroups.length === 0
+                                ? "item_added_to_order"
+                                : "menu_item_opened"
+                            )}
+                          >
+                            <PlusIcon
+                              aria-hidden="true"
+                              data-icon="inline-start"
+                            />
+                            {item.modifierGroups.length === 0
+                              ? "Add to order"
+                              : "Choose options"}
+                          </Button>
+                        )}
                         {item.modifierGroups.length === 0 && (
                           <Button
                             variant="ghost"
                             className="-mt-1 h-11 w-full text-sm"
-                            onClick={() => setCustomizing(item)}
+                            onClick={() => setCustomizing({ item })}
                             {...uiAction("menu_item_opened")}
                           >
                             Add with a kitchen note
@@ -1038,13 +1146,18 @@ export function CashierDesk({
 
         {customizing && active && (
           <CustomizeDialog
-            item={customizing}
+            item={customizing.item}
+            selection={customizing.selection}
             onClose={() => setCustomizing(null)}
-            onAdd={(optionIds, notes) => addLine(customizing, optionIds, notes)}
+            onAdd={(optionIds, notes) => {
+              addLine(customizing.item, optionIds, notes)
+              setTilesKey((key) => key + 1)
+            }}
           />
         )}
 
         <BagDrawer
+          side={paired ? "left" : "right"}
           open={bagOpen && active}
           onOpenChange={setBagOpen}
           lines={lines}
@@ -1089,6 +1202,7 @@ export function CashierDesk({
           onNetwork={setNetwork}
           walletPhone={walletPhone}
           onWalletPhone={setWalletPhone}
+          manual={manual}
           onQuantity={setQuantity}
           onClear={() => setLines([])}
           onPlace={placeOrder}
@@ -1113,6 +1227,7 @@ export function CashierDesk({
           <MomoOtpDialog
             key={otpRequest.reference}
             reference={otpRequest.reference}
+            network={otpRequest.network}
             title={`Order ${otpRequest.ticketNumber}: enter the one-time code`}
             onClose={() => setOtpRequest(null)}
           />
@@ -1124,29 +1239,20 @@ export function CashierDesk({
 
 function CustomizeDialog({
   item,
+  selection,
   onClose,
   onAdd,
 }: {
   item: CounterItem
+  /** What was already chosen on the tile. */
+  selection?: Selection
   onClose: () => void
   onAdd: (optionIds: string[], notes: string) => void
 }) {
   const [kitchenNotes, setKitchenNotes] = useState("")
-  const [selected, setSelected] = useState<Record<string, string[]>>(() => {
-    const initial: Record<string, string[]> = {}
-    for (const group of item.modifierGroups) {
-      if (
-        group.minSelections >= 1 &&
-        group.maxSelections <= 1 &&
-        group.options[0]
-      ) {
-        initial[group.id] = [group.options[0].id]
-      } else {
-        initial[group.id] = []
-      }
-    }
-    return initial
-  })
+  const [selected, setSelected] = useState<Selection>(
+    () => selection ?? startingSelection(item.modifierGroups)
+  )
 
   const optionIds = Object.values(selected).flat()
   const unit = item.price + optionPrice(item, optionIds)
@@ -1155,19 +1261,10 @@ function CustomizeDialog({
   )
 
   function toggle(group: ModifierGroup, optionId: string) {
-    setSelected((current) => {
-      const chosen = current[group.id] ?? []
-      if (group.maxSelections <= 1)
-        return { ...current, [group.id]: [optionId] }
-      if (chosen.includes(optionId)) {
-        return {
-          ...current,
-          [group.id]: chosen.filter((id) => id !== optionId),
-        }
-      }
-      if (chosen.length >= group.maxSelections) return current
-      return { ...current, [group.id]: [...chosen, optionId] }
-    })
+    setSelected((current) => ({
+      ...current,
+      [group.id]: toggleOption(group, current[group.id] ?? [], optionId),
+    }))
   }
 
   return (
@@ -1377,6 +1474,8 @@ function GroupOptions({
 }
 
 function BagDrawer(props: {
+  /** Opens away from the live queue when both are on screen. */
+  side: "left" | "right"
   open: boolean
   onOpenChange: (open: boolean) => void
   lines: BagLine[]
@@ -1420,6 +1519,7 @@ function BagDrawer(props: {
   onNetwork: (value: (typeof networks)[number]["id"]) => void
   walletPhone: string
   onWalletPhone: (value: string) => void
+  manual: ReturnType<typeof useManualMomo>
   onQuantity: (key: string, quantity: number) => void
   onClear: () => void
   onPlace: () => void
@@ -1428,16 +1528,21 @@ function BagDrawer(props: {
 }) {
   const [transferConfirmed, setTransferConfirmed] = useState(false)
   const { has } = usePlanAccess()
+  const { t } = useLanguage()
+  const atPaused = useAtPaused()
+  const canManual = canRecordManualMomo(getAccessTokenProfile())
+  const { setConfirmed: setManualConfirmed } = props.manual
   useEffect(() => {
     setTransferConfirmed(false)
-  }, [props.open, props.payMethod, props.due])
+    setManualConfirmed(false)
+  }, [props.open, props.payMethod, props.due, setManualConfirmed])
   return (
     <Dialog.Root open={props.open} onOpenChange={props.onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/40" />
         <AdaptiveDialogPopup
-          side="right"
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border/70 bg-card shadow-lg"
+          side={props.side}
+          className={`fixed inset-y-0 z-50 flex w-full max-w-md flex-col border-border/70 bg-card shadow-lg ${props.side === "left" ? "left-0 border-r" : "right-0 border-l"}`}
         >
           <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-4">
             <div>
@@ -1725,7 +1830,11 @@ function BagDrawer(props: {
                 </p>
               )}
               <div
-                className="grid auto-cols-fr grid-flow-col gap-2"
+                className={
+                  canManual && has("TILL_MOMO")
+                    ? "grid grid-cols-2 gap-2"
+                    : "grid auto-cols-fr grid-flow-col gap-2"
+                }
                 role="group"
                 aria-label="Payment method"
               >
@@ -1734,9 +1843,14 @@ function BagDrawer(props: {
                     { id: "CASH", icon: MoneyIcon },
                     { id: "TRANSFER", icon: BankIcon },
                     { id: "MOMO", icon: WalletIcon },
+                    { id: "MOMO_MANUAL", icon: DeviceMobileIcon },
                   ] as const
                 )
-                  .filter(({ id }) => id !== "MOMO" || has("TILL_MOMO"))
+                  .filter(
+                    ({ id }) =>
+                      (id !== "MOMO" || has("TILL_MOMO")) &&
+                      (id !== "MOMO_MANUAL" || canManual)
+                  )
                   .map(({ id, icon: Icon }) => (
                     <button
                       key={id}
@@ -1750,7 +1864,7 @@ function BagDrawer(props: {
                       className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-2 py-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${props.payMethod === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
                     >
                       <Icon aria-hidden="true" className="size-5" />
-                      {payMethodLabels[id]}
+                      {t(payMethodLabels[id])}
                     </button>
                   ))}
               </div>
@@ -1767,6 +1881,13 @@ function BagDrawer(props: {
                   I have confirmed the transfer was received in the restaurant
                   account.
                 </label>
+              )}
+              {props.payMethod === "MOMO_MANUAL" && (
+                <ManualMomoFields
+                  manual={props.manual}
+                  amount={props.due}
+                  disabled={props.busy}
+                />
               )}
               {props.payMethod === "CASH" && (
                 <Input
@@ -1809,8 +1930,9 @@ function BagDrawer(props: {
                         key={entry.id}
                         type="button"
                         aria-pressed={props.network === entry.id}
+                        disabled={entry.id === "AIRTELTIGO" && atPaused}
                         onClick={() => props.onNetwork(entry.id)}
-                        className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl p-2 text-xs font-medium ${props.network === entry.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
+                        className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl p-2 text-xs font-medium disabled:opacity-50 ${props.network === entry.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
                       >
                         <span className="flex h-8 w-12 items-center justify-center rounded-md bg-white p-1">
                           <img
@@ -1823,6 +1945,7 @@ function BagDrawer(props: {
                       </button>
                     ))}
                   </div>
+                  <AtPausedNote />
                   <MomoPhoneInput
                     value={props.walletPhone}
                     onChange={props.onWalletPhone}
@@ -1891,7 +2014,8 @@ function BagDrawer(props: {
               disabled={
                 props.busy ||
                 props.lines.length === 0 ||
-                (props.payMethod === "TRANSFER" && !transferConfirmed)
+                (props.payMethod === "TRANSFER" && !transferConfirmed) ||
+                (props.payMethod === "MOMO_MANUAL" && !props.manual.confirmed)
               }
               onClick={props.onPlace}
               {...uiAction("order_placed", { payment_method: props.payMethod })}

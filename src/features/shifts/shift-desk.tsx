@@ -14,6 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import Form, { fieldError } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { opensShifts } from "@/lib/roles"
 import { hasPermission } from "@/lib/permissions"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { SHIFT_CLOSURE_CHECK, ShiftPayments } from "./shift-payments"
@@ -100,7 +101,7 @@ function formatWhen(value: string) {
 
 export function ShiftDesk() {
   const profile = getAccessTokenProfile()
-  const canManage = profile?.role === "CASHIER" || profile?.role === "KITCHEN"
+  const canManage = opensShifts(profile)
   const { data, loading, error, refetch } = useQuery<{
     currentShift: OpenShift | null
   }>(CURRENT_SHIFT_QUERY, {
