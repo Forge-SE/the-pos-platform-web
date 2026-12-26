@@ -196,7 +196,7 @@ describe("paying a share of the table's bill", () => {
         ],
       })
     )
-    screen.getByText("Your table is splitting 3 ways")
+    screen.getByText("Kofi is splitting the bill 3 ways")
     press("Pay my share")
     screen.getByText("GHS 30.00")
     screen.getByText("1 of 3 shares already taken")
@@ -217,7 +217,7 @@ describe("paying a share of the table's bill", () => {
         ],
       })
     )
-    expect(screen.queryByText(/Your table is splitting/)).toBeNull()
+    expect(screen.queryByText(/splitting the bill/)).toBeNull()
   })
 
   it("shows who has paid and who is paying now", () => {

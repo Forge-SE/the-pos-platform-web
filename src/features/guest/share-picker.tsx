@@ -65,8 +65,11 @@ export interface Share {
 }
 
 /** The part of the table's bill this guest is paying. */
-export function useShare(bill: GuestBill | undefined): Share {
-  const [mode, setMode] = useState<ShareMode>("all")
+export function useShare(
+  bill: GuestBill | undefined,
+  startAt: ShareMode = "all"
+): Share {
+  const [mode, setMode] = useState<ShareMode>(startAt)
   const [chosenPeople, setPeople] = useState<number | null>(null)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [text, setText] = useState("")

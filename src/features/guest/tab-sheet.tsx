@@ -27,13 +27,13 @@ import {
   EqualPicker,
   ItemPicker,
   SplitChoices,
-  equalShare,
   payable,
   useShare,
 } from "@/features/guest/share-picker"
 import type { ShareMode } from "@/features/guest/share-picker"
 import { PaidArt } from "@/features/guest/split-art"
 import { useTableLive } from "@/features/guest/use-table-live"
+import { SplitInvite, splitToJoin } from "@/features/guest/split-invite"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
 import { TipPicker, useTip } from "@/features/guest/tip-picker"
 import {
@@ -80,12 +80,15 @@ export function TabSheet({
   venue,
   slug,
   token,
+  joinSplit = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   venue: GuestVenue
   slug: string
   token: string
+  /** Starts at this guest's equal share. */
+  joinSplit?: boolean
 }) {
   const currency = venue.restaurant.currency
   const [error, setError] = useState<string | null>(null)
@@ -120,7 +123,7 @@ export function TabSheet({
   const liveKinds = new Set(live.map((request) => request.kind))
   const remaining = tab?.remaining ?? 0
   const cashAmount = parseCashAmount(cashText)
-  const share = useShare(tab)
+  const share = useShare(tab, joinSplit ? "equal" : "all")
   const tip = useTip(venue.tipPercents, share.amount)
 
   useTableLive({
@@ -143,14 +146,7 @@ export function TabSheet({
     : choosing
       ? () => setChoosingSplit(false)
       : undefined
-  // Someone started an equal split, and this guest has not paid theirs.
-  const invited =
-    canPayOnline &&
-    tab.splitPeople !== null &&
-    tab.splitPaid > 0 &&
-    !tab.payers.some((payer) => payer.mine)
-      ? tab.splitPeople
-      : null
+  const invited = canPayOnline ? splitToJoin(tab) : null
 
   const run = async (action: () => Promise<unknown>) => {
     setError(null)
@@ -413,25 +409,13 @@ export function TabSheet({
           ) : null}
 
           {invited && tab && !cashOpen ? (
-            <section className="motion-enter flex items-center gap-3 rounded-3xl bg-neutral-50 p-4">
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">
-                  Your table is splitting {invited} ways
-                </span>
-                <span className="block text-sm text-neutral-600">
-                  Your share is{" "}
-                  <MotionValue
-                    value={formatMoney(equalShare(tab, invited), currency)}
-                  />
-                </span>
-              </span>
-              <GuestButton
-                className="h-11 shrink-0 px-4"
-                onClick={share.joinSplit}
-              >
-                Pay my share
-              </GuestButton>
-            </section>
+            <SplitInvite
+              bill={tab}
+              people={invited}
+              currency={currency}
+              onJoin={share.joinSplit}
+              className="bg-neutral-50"
+            />
           ) : null}
 
           {!tab && bill.loading ? (

@@ -47,6 +47,7 @@ import type { GuestMenuItem } from "@/features/guest/operations"
 import { RefundNotice } from "@/features/guest/refund-notice"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
+import { MenuSplitInvite } from "@/features/guest/split-invite"
 import { TabSheet } from "@/features/guest/tab-sheet"
 import { OrderButton, VenueCover } from "@/features/guest/venue-parts"
 import {
@@ -77,6 +78,7 @@ export function GuestVenueScreen({
   const [openItem, setOpenItem] = useState<GuestMenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
   const [tabOpen, setTabOpen] = useState(false)
+  const [joins, setJoins] = useState(0)
   const [accountOpen, setAccountOpen] = useState(false)
   const [signIn, setSignIn] = useState<{
     reason?: string
@@ -553,6 +555,17 @@ export function GuestVenueScreen({
       )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {tableMode && session && token && venue.onlinePaymentAllowed ? (
+          <MenuSplitInvite
+            slug={slug}
+            token={token}
+            currency={currency}
+            onJoin={() => {
+              setJoins((count) => count + 1)
+              setTabOpen(true)
+            }}
+          />
+        ) : null}
         {cart.count > 0 ? (
           <OrderButton
             count={cart.count}
@@ -630,6 +643,9 @@ export function GuestVenueScreen({
       ) : null}
       {tableMode && token && session ? (
         <TabSheet
+          // Joining a split starts the sheet afresh, at this guest's share.
+          key={joins}
+          joinSplit={joins > 0}
           open={tabOpen}
           onOpenChange={setTabOpen}
           venue={venue}
