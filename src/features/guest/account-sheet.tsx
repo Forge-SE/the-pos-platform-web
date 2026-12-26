@@ -13,7 +13,7 @@ import {
   writeGuestSession,
 } from "@/features/guest/guest-session"
 import type { GuestSession } from "@/features/guest/guest-session"
-import { codeLabel } from "@/features/guest/labels"
+import { ORDER_TEXT_HINT, codeLabel } from "@/features/guest/labels"
 import {
   DELETE_MY_ACCOUNT,
   GUEST_PROFILE_OPTIONS,
@@ -183,7 +183,7 @@ export function AccountSheet({
         {account.phoneVerified ? null : (
           <label className="block">
             <span className="mb-2 block text-sm font-semibold">
-              Phone for order updates{" "}
+              Phone number{" "}
               <span className="font-normal text-neutral-400">(optional)</span>
             </span>
             <input
@@ -197,6 +197,9 @@ export function AccountSheet({
               placeholder="024 123 4567"
               className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
             />
+            <span className="mt-2 block text-xs text-neutral-500">
+              {ORDER_TEXT_HINT}
+            </span>
           </label>
         )}
 
