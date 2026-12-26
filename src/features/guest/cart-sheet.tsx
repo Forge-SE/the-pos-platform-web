@@ -64,7 +64,8 @@ export function CartSheet({
   const currency = venue.restaurant.currency
   const walkIn = venue.point?.kind === "WALK_IN"
   const [notes, setNotes] = useState("")
-  const [shareContact, setShareContact] = useState(false)
+  // Null until the guest touches the tick box.
+  const [shareChoice, setShareChoice] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Stays on while the browser leaves for Paystack, so the slider can't be reused.
   const [redirecting, setRedirecting] = useState(false)
@@ -81,6 +82,9 @@ export function CartSheet({
   const busy = placeState.loading || checkoutState.loading
   const total = priced.data?.guestPriceCart.total ?? cart.estimate
   const account = session?.account
+  const phone = account?.phone ?? account?.contactPhone
+  // Typing a number for order texts is asking for them. Signing in with one is not.
+  const shareContact = Boolean(phone) && (shareChoice ?? !account?.phone)
   const dietary = account
     ? [...account.allergies, ...account.dietaryPreferences]
     : []
@@ -336,16 +340,18 @@ export function CartSheet({
             />
           </label>
 
-          {account?.phone || account?.contactPhone ? (
+          {phone ? (
             <label className="flex items-start gap-3 text-sm text-neutral-600">
               <input
                 type="checkbox"
                 checked={shareContact}
-                onChange={(event) => setShareContact(event.target.checked)}
+                onChange={(event) => setShareChoice(event.target.checked)}
                 className="mt-0.5 size-4 accent-neutral-900"
               />
-              Let {venue.restaurant.name} keep my number and text me order
-              updates.
+              <span>
+                Text {phone} when my order is ready. {venue.restaurant.name}{" "}
+                will keep my number.
+              </span>
             </label>
           ) : null}
         </div>

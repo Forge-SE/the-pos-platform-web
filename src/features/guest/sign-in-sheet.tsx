@@ -19,6 +19,7 @@ import {
   writeGuestSession,
 } from "@/features/guest/guest-session"
 import type { GuestSession } from "@/features/guest/guest-session"
+import { ORDER_TEXT_HINT } from "@/features/guest/labels"
 import {
   GUEST_AUTH_OPTIONS,
   REQUEST_GUEST_OTP,
@@ -262,7 +263,7 @@ export function SignInSheet({
             </label>
             <label className="block">
               <span className="mb-2 block text-sm text-neutral-500">
-                Phone for order updates{" "}
+                Phone number{" "}
                 <span className="text-neutral-400">(optional)</span>
               </span>
               <span className="flex h-12 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
@@ -278,6 +279,9 @@ export function SignInSheet({
                   }}
                   className="h-full flex-1 bg-transparent outline-none placeholder:text-neutral-300"
                 />
+              </span>
+              <span className="mt-2 block text-xs text-neutral-500">
+                {ORDER_TEXT_HINT}
               </span>
             </label>
           </>
