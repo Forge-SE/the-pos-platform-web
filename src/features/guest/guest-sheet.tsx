@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog"
-import { XIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react"
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
@@ -12,6 +12,7 @@ export function GuestSheet({
   onOpenChange,
   title,
   description,
+  onBack,
   children,
   footer,
   className,
@@ -20,6 +21,8 @@ export function GuestSheet({
   onOpenChange: (open: boolean) => void
   title: ReactNode
   description?: ReactNode
+  /** Shows a back button beside the title. */
+  onBack?: () => void
   children: ReactNode
   footer?: ReactNode
   className?: string
@@ -36,6 +39,16 @@ export function GuestSheet({
         >
           <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-neutral-200 sm:hidden" />
           <div className="flex items-start gap-3 px-5 pt-3 pb-2">
+            {onBack ? (
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={onBack}
+                className="motion-enter grid size-9 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-700 transition active:scale-95"
+              >
+                <ArrowLeftIcon weight="bold" className="size-4" />
+              </button>
+            ) : null}
             <div className="min-w-0 flex-1">
               <Dialog.Title className="font-heading text-xl font-bold tracking-tight">
                 {title}

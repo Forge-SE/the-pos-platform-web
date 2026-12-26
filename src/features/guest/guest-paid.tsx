@@ -14,13 +14,17 @@ import { AtNotice } from "@/features/guest/at-notice"
 import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { REFUND_TITLE, refundText } from "@/features/guest/refund-notice"
+import { BillProgress } from "@/features/guest/bill-progress"
 import { formatMoney } from "@/features/guest/money"
+import { PaidArt } from "@/features/guest/split-art"
+import { useTableLive } from "@/features/guest/use-table-live"
 import { progressCopy } from "@/features/guest/order-progress"
 import { ProgressBar } from "@/features/guest/order-tracker"
 import {
   CONFIRM_GUEST_PAYMENT,
   GUEST_VENUE,
   MY_GUEST_ORDER,
+  MY_TABLE_BILL,
 } from "@/features/guest/operations"
 import type { GuestPayment } from "@/features/guest/operations"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
@@ -179,6 +183,14 @@ export function GuestPaidScreen({
           </div>
         ) : null}
 
+        {status === "paid" && payment?.scope === "TAB" && token ? (
+          <TableProgress
+            slug={slug}
+            token={token}
+            currency={payment.currency}
+          />
+        ) : null}
+
         {order ? (
           <div className="motion-enter mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
             <div className="flex items-center justify-between">
@@ -216,5 +228,53 @@ export function GuestPaidScreen({
       </div>
       {back}
     </div>
+  )
+}
+
+/** After paying a share: how the rest of the table is getting on, live. */
+function TableProgress({
+  slug,
+  token,
+  currency,
+}: {
+  slug: string
+  token: string
+  currency: string
+}) {
+  const { data, refetch } = useQuery(MY_TABLE_BILL, {
+    variables: { slug, token },
+    pollInterval: 15_000,
+    fetchPolicy: "network-only",
+  })
+  useTableLive({
+    slug,
+    token,
+    active: true,
+    onChange: () => void refetch().catch(() => undefined),
+  })
+  const bill = data?.myTableBill
+  // Once everything is paid and served, the tab closes and there is no bill.
+  if (!bill || bill.total === 0) return null
+  return (
+    <section className="motion-enter mt-8 w-full space-y-4 rounded-3xl bg-neutral-50 p-5 text-left">
+      {bill.remaining === 0 ? (
+        <div className="motion-enter text-center">
+          <PaidArt className="mx-auto h-24 w-32" />
+          <h2 className="font-heading text-xl font-bold">
+            The whole table is paid
+          </h2>
+        </div>
+      ) : (
+        <div>
+          <h2 className="font-heading text-xl font-bold tabular-nums">
+            <MotionValue value={formatMoney(bill.remaining, currency)} /> to go
+          </h2>
+          <p className="text-sm text-neutral-600">
+            You're done. This updates as others pay.
+          </p>
+        </div>
+      )}
+      <BillProgress bill={bill} currency={currency} />
+    </section>
   )
 }

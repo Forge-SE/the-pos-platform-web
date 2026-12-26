@@ -155,3 +155,42 @@
     background: none;
   }
 }
+
+/* The drawings for paying together. Each plays once, except the steam. */
+.guest-art-slice,
+.guest-art-coin,
+.guest-art-left,
+.guest-art-right {
+  animation: guest-art-in 500ms var(--motion-ease) 120ms backwards;
+}
+.guest-art-slice {
+  --from: -7px 4px;
+}
+.guest-art-coin {
+  --from: 0 -10px;
+}
+.guest-art-left {
+  --from: -8px 0;
+}
+.guest-art-right {
+  --from: 8px 0;
+}
+@keyframes guest-art-in {
+  from {
+    translate: var(--from);
+  }
+}
+.guest-art-steam {
+  animation: guest-art-steam 2.8s ease-in-out infinite;
+}
+@keyframes guest-art-steam {
+  0%,
+  100% {
+    opacity: 0.15;
+    translate: 0 2px;
+  }
+  50% {
+    opacity: 0.6;
+    translate: 0 -2px;
+  }
+}

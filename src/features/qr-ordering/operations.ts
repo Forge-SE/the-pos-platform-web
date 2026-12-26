@@ -55,6 +55,7 @@ export interface TableSession {
   total: number
   paid: number
   remaining: number
+  paymentCount: number
 }
 
 export interface FloorPlacement {
@@ -74,6 +75,7 @@ export interface FloorVisit {
   total: number
   paid: number
   remaining: number
+  paymentCount: number
 }
 
 export interface FloorTable {
@@ -132,7 +134,7 @@ export const ORDER_GUEST_FIELDS = `
 const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents paystackConnected paystackWebhookUrl`
 const POINT_FIELDS = `id kind label area active url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
-const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining`
+const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining paymentCount`
 
 export const GUEST_ORDERING_SETTINGS: TypedDocumentNode<{
   guestOrderingSettings: GuestOrderingSettings
@@ -253,7 +255,7 @@ export const CLOSE_TABLE_SESSION: TypedDocumentNode<
 const FLOOR_FIELDS = `
   id label area active
   placement { x y width height shape }
-  visit { id openedAt orderCount waitingOrders readyOrders total paid remaining }
+  visit { id openedAt orderCount waitingOrders readyOrders total paid remaining paymentCount }
 `
 
 export const FLOOR_TABLES: TypedDocumentNode<{ floorTables: FloorTable[] }> =
