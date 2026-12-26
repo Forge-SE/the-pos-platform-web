@@ -11,6 +11,9 @@ export interface GuestOrderingSettings {
   tableOrderingEnabled: boolean
   walkInOrderingEnabled: boolean
   tableCashEnabled: boolean
+  /** Whether guests paying by phone are asked for a tip. */
+  tipsEnabled: boolean
+  tipPercents: number[]
   paystackConnected: boolean
   paystackWebhookUrl: string | null
 }
@@ -126,7 +129,7 @@ export const ORDER_GUEST_FIELDS = `
   declaredPayment { method cashTendered changeDue }
 `
 
-const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled paystackConnected paystackWebhookUrl`
+const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents paystackConnected paystackWebhookUrl`
 const POINT_FIELDS = `id kind label area active url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
 const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining`
@@ -145,7 +148,11 @@ export const UPDATE_GUEST_ORDERING_SETTINGS: TypedDocumentNode<
     input: Partial<
       Pick<
         GuestOrderingSettings,
-        "tableOrderingEnabled" | "walkInOrderingEnabled" | "tableCashEnabled"
+        | "tableOrderingEnabled"
+        | "walkInOrderingEnabled"
+        | "tableCashEnabled"
+        | "tipsEnabled"
+        | "tipPercents"
       >
     >
   }

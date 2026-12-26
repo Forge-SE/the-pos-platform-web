@@ -25,6 +25,7 @@ import type { GuestSession } from "@/features/guest/guest-session"
 import { codeLabel } from "@/features/guest/labels"
 import { formatMoney } from "@/features/guest/money"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
+import { TipPicker, useTip } from "@/features/guest/tip-picker"
 import {
   GUEST_PRICE_CART,
   PLACE_TABLE_ORDER,
@@ -80,6 +81,7 @@ export function CartSheet({
   const [checkout, checkoutState] = useMutation(START_WALK_IN_CHECKOUT)
   const busy = placeState.loading || checkoutState.loading
   const total = priced.data?.guestPriceCart.total ?? cart.estimate
+  const tip = useTip(walkIn ? venue.tipPercents : [], total)
   const account = session?.account
   const dietary = account
     ? [...account.allergies, ...account.dietaryPreferences]
@@ -97,7 +99,7 @@ export function CartSheet({
     }
     try {
       if (walkIn) {
-        const input = { ...base, diningType }
+        const input = { ...base, diningType, tip: tip.amount || null }
         const { data } = await checkout({
           variables: {
             input: { ...input, idempotencyKey: retryKey.current.keyFor(input) },
@@ -143,11 +145,19 @@ export function CartSheet({
               <AtNotice cashAllowed={false} />
             ) : null}
             {walkIn && session && venue.acceptingOrders ? (
-              <SlideToPay
-                label={`Slide to pay ${formatMoney(total, currency)}`}
-                busy={busy || redirecting}
-                onConfirm={() => void submit()}
-              />
+              <>
+                <TipPicker
+                  percents={venue.tipPercents}
+                  tip={tip}
+                  currency={currency}
+                />
+                <SlideToPay
+                  label={`Slide to pay ${formatMoney(total + tip.amount, currency)}`}
+                  busy={busy || redirecting}
+                  disabled={Boolean(tip.problem)}
+                  onConfirm={() => void submit()}
+                />
+              </>
             ) : (
               <GuestButton
                 className="w-full"
@@ -293,9 +303,15 @@ export function CartSheet({
                 ) : null}
               </>
             ) : null}
+            {tip.amount > 0 ? (
+              <div className="flex justify-between text-neutral-500">
+                <dt>Tip</dt>
+                <dd>{formatMoney(tip.amount, currency)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between text-base font-semibold">
               <dt>Total</dt>
-              <dd>{formatMoney(total, currency)}</dd>
+              <dd>{formatMoney(total + tip.amount, currency)}</dd>
             </div>
             {priced.error ? (
               <p className="flex items-center gap-1.5 pt-1 text-amber-700">

@@ -22,6 +22,7 @@ import {
 } from "@/features/guest/guest-sheet"
 import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
+import { TipPicker, useTip } from "@/features/guest/tip-picker"
 import {
   formatMoney,
   parseCashAmount,
@@ -98,6 +99,7 @@ export function TabSheet({
   const liveKinds = new Set(live.map((request) => request.kind))
   const remaining = tab?.remaining ?? 0
   const cashAmount = parseCashAmount(cashText)
+  const tip = useTip(venue.tipPercents, remaining)
 
   const run = async (action: () => Promise<unknown>) => {
     setError(null)
@@ -114,7 +116,7 @@ export function TabSheet({
 
   const payOnline = () =>
     run(async () => {
-      const variables = { slug, token }
+      const variables = { slug, token, tip: tip.amount || null }
       const { data } = await payByPhone({
         variables: {
           ...variables,
@@ -210,11 +212,19 @@ export function TabSheet({
                 <AtNotice cashAllowed={venue.cashAllowed} />
               ) : null}
               {venue.onlinePaymentAllowed ? (
-                <SlideToPay
-                  label={`Slide to pay ${formatMoney(remaining, currency)}`}
-                  busy={payState.loading || redirecting}
-                  onConfirm={() => void payOnline()}
-                />
+                <>
+                  <TipPicker
+                    percents={venue.tipPercents}
+                    tip={tip}
+                    currency={currency}
+                  />
+                  <SlideToPay
+                    label={`Slide to pay ${formatMoney(remaining + tip.amount, currency)}`}
+                    busy={payState.loading || redirecting}
+                    disabled={Boolean(tip.problem)}
+                    onConfirm={() => void payOnline()}
+                  />
+                </>
               ) : null}
               {venue.cashAllowed ? (
                 <GuestButton
@@ -355,6 +365,14 @@ export function TabSheet({
                         </span>
                       </li>
                     ))}
+                    {order.tip > 0 ? (
+                      <li className="flex justify-between gap-3">
+                        <span>Tip</span>
+                        <span className="shrink-0">
+                          {formatMoney(order.tip, currency)}
+                        </span>
+                      </li>
+                    ) : null}
                   </ul>
                 </li>
               ))}

@@ -151,7 +151,11 @@ export function GuestPaidScreen({
         </h1>
         <p className="mt-2 text-neutral-500">
           {status === "paid" && payment
-            ? `${formatMoney(payment.amount, payment.currency)} paid. ${
+            ? `${formatMoney(payment.amount, payment.currency)} paid${
+                payment.tip > 0
+                  ? `, including a ${formatMoney(payment.tip, payment.currency)} tip`
+                  : ""
+              }. ${
                 payment.scope === "CHECKOUT"
                   ? "Your order is with the kitchen."
                   : "Thanks, your table's tab is updated."
@@ -200,6 +204,12 @@ export function GuestPaidScreen({
                   <span>{formatMoney(item.lineTotal, payment?.currency)}</span>
                 </li>
               ))}
+              {order.tip > 0 ? (
+                <li className="flex justify-between gap-3">
+                  <span>Tip</span>
+                  <span>{formatMoney(order.tip, payment?.currency)}</span>
+                </li>
+              ) : null}
             </ul>
           </div>
         ) : null}
