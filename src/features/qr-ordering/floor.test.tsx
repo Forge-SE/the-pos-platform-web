@@ -39,6 +39,7 @@ vi.mock("@apollo/client/react", () => ({
         {
           paid: 1000,
           remaining: 1500,
+          paymentCount: 1,
           payments: [{ id: "p", method: "CASH", amount: 1000 }],
           order: {
             id: "o1",
@@ -75,6 +76,7 @@ function visit(overrides: Partial<FloorVisit> = {}): FloorVisit {
     total: 2500,
     paid: 1000,
     remaining: 1500,
+    paymentCount: 1,
     ...overrides,
   }
 }

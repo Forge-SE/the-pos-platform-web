@@ -9,7 +9,12 @@ import { MenuDialog } from "@/features/menu/modals/menu-dialog"
 import { formatPesewas } from "./labels"
 import { TABLE_VISIT_ORDERS } from "./operations"
 import type { FloorTable, FloorVisit, ServiceRequest } from "./operations"
-import { ClearTable, RequestCard, minutesSince } from "./table-cards"
+import {
+  ClearTable,
+  PaymentCount,
+  RequestCard,
+  minutesSince,
+} from "./table-cards"
 
 const ORDER_STATUS: Record<string, string> = {
   NEW: "New",
@@ -116,6 +121,7 @@ function Tab({ visit, changes }: { visit: FloorVisit; changes: number }) {
             <dd className="mt-0.5 font-semibold tabular-nums">
               {formatPesewas(amount)}
             </dd>
+            {label === "Paid" && <PaymentCount count={visit.paymentCount} />}
           </div>
         ))}
       </dl>

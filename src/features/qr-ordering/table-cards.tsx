@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react"
 import type { Icon } from "@phosphor-icons/react"
 
+import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toaster"
 import { mutationMessage } from "@/features/menu/model"
@@ -51,6 +52,17 @@ export function requestDetail(request: ServiceRequest) {
     return `Bill ${formatPesewas(request.amountDue)}`
   }
   return request.note
+}
+
+/** How many people have paid towards a tab. Nothing until someone has. */
+export function PaymentCount({ count }: { count: number }) {
+  const { t } = useLanguage()
+  if (count === 0) return null
+  return (
+    <dd className="text-xs text-muted-foreground">
+      {count === 1 ? t("1 payment") : `${count} ${t("payments")}`}
+    </dd>
+  )
 }
 
 /** Re-renders every 30 seconds so "5 min ago" stays true. */

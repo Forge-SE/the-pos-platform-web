@@ -31,6 +31,7 @@ import {
 } from "./operations"
 import type { ServiceRequest, TableSession } from "./operations"
 import {
+  PaymentCount,
   ClearTable,
   RequestCard,
   minutesSince,
@@ -288,6 +289,7 @@ function SessionCard({ session, now }: { session: TableSession; now: number }) {
           <dd className="font-medium tabular-nums">
             {formatPesewas(session.paid)}
           </dd>
+          <PaymentCount count={session.paymentCount} />
         </div>
         <div>
           <dt className="text-muted-foreground">Remaining</dt>

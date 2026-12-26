@@ -798,6 +798,8 @@ const french: Record<string, string> = {
   "Floor plan": "Plan de salle",
   "Not on the floor plan yet": "Pas encore sur le plan",
   "to pay": "à payer",
+  "1 payment": "1 paiement",
+  payments: "paiements",
   Waiter: "Serveur",
   Bill: "Addition",
   Cooking: "En cuisine",

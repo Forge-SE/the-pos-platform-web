@@ -101,12 +101,50 @@ export interface TrackedOrder extends GuestOrder {
   cancelledAt: string | null
   estimatedReadyAt: string | null
 }
+/** An item on the table's bill, for guests who pay for what they had. */
+export interface GuestBillItem {
+  id: string
+  name: string
+  quantity: number
+  /** The whole line, with its part of any tax or discount. */
+  amount: number
+  /** How many nobody has paid for, or is paying for now. */
+  left: number
+  leftAmount: number
+  /** This guest ordered it. */
+  mine: boolean
+  /** First names of those who paid for it, or are paying now. */
+  takenBy: string[]
+}
+/** Someone at the table paying by phone towards the bill. */
+export interface GuestBillPayer {
+  id: string
+  name: string | null
+  status: "PAYING" | "PAID"
+  /** Without any tip. */
+  amount: number
+  mine: boolean
+}
 export interface GuestBill {
   orders: { order: GuestOrder; paid: number; remaining: number }[]
+  items: GuestBillItem[]
   total: number
   paid: number
   remaining: number
+  /** The part of what remains that others at the table are paying right now. */
+  beingPaid: number
+  /** Set once someone has paid an equal share. */
+  splitPeople: number | null
+  splitPaid: number
+  payers: GuestBillPayer[]
+  /** What staff took at the till, such as cash. */
+  paidWithStaff: number
 }
+/** Which part of the bill to pay: exactly one of these. */
+export type TableShare =
+  | { people: number }
+  | { items: { id: string; quantity: number }[] }
+  | { amount: number }
 export interface GuestServiceRequest {
   id: string
   kind: GuestRequestKind
@@ -333,9 +371,15 @@ export const MY_TABLE_BILL: TypedDocumentNode<
   query MyTableBill($slug: String!, $token: String!) {
     myTableBill(slug: $slug, token: $token) {
       orders { order { ${ORDER_FIELDS} } paid remaining }
+      items { id name quantity amount left leftAmount mine takenBy }
       total
       paid
       remaining
+      beingPaid
+      splitPeople
+      splitPaid
+      payers { id name status amount mine }
+      paidWithStaff
     }
   }
 `
@@ -524,10 +568,18 @@ export const CANCEL_SERVICE_REQUEST: TypedDocumentNode<
 
 export const PAY_TABLE_BILL: TypedDocumentNode<
   { payTableBill: GuestPayment },
-  { idempotencyKey: string; slug: string; token: string }
+  {
+    idempotencyKey: string
+    slug: string
+    token: string
+    tip?: number | null
+    share?: TableShare | null
+    /** The share as shown, without the tip: refused if the bill has changed. */
+    expectedAmount?: number
+  }
 > = gql`
-  mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!, $tip: Int) {
-    payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token, tip: $tip) { ${PAYMENT_FIELDS} }
+  mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!, $tip: Int, $share: TableShareInput, $expectedAmount: Int) {
+    payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token, tip: $tip, share: $share, expectedAmount: $expectedAmount) { ${PAYMENT_FIELDS} }
   }
 `
 

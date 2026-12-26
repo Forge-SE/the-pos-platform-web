@@ -28,6 +28,7 @@ const venue: GuestVenue = {
   acceptingOrders: true,
   cashAllowed: true,
   onlinePaymentAllowed: true,
+  tipPercents: [],
   atMomoPaused: false,
 }
 const cart = {

@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
@@ -21,6 +22,8 @@ import {
 } from "./operations"
 import type { GuestVenue } from "./operations"
 import { TabSheet } from "./tab-sheet"
+
+vi.mock("./use-table-live", () => ({ useTableLive: () => undefined }))
 
 const venue: GuestVenue = {
   restaurant: {
@@ -53,9 +56,15 @@ async function showTab(overrides: Partial<GuestVenue> = {}) {
               myTableBill: {
                 __typename: "GuestBill",
                 orders: [],
+                items: [],
                 total: 4500,
                 paid: 0,
                 remaining: 4500,
+                beingPaid: 0,
+                splitPeople: null,
+                splitPaid: 0,
+                payers: [],
+                paidWithStaff: 0,
               },
             },
           },
@@ -108,7 +117,12 @@ afterEach(cleanup)
 describe("tips when paying by phone", () => {
   it("chooses nothing for the guest", async () => {
     const paid = await showTab()
-    expect(screen.queryByRole("button", { pressed: true })).toBeNull()
+    expect(
+      within(screen.getByRole("group", { name: "Add a tip?" })).queryByRole(
+        "button",
+        { pressed: true }
+      )
+    ).toBeNull()
     pay("Slide to pay GHS 45.00")
     await waitFor(() => expect(paid).toHaveBeenCalledWith(null))
   })
