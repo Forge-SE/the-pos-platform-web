@@ -19,3 +19,7 @@ export const ORDER_STATUS_LABEL = {
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
 } as const
+
+/** Beside every place a guest types a number: typing it is asking for the text. */
+export const ORDER_TEXT_HINT =
+  "We'll text you when your order is ready. The restaurant will keep your number."
