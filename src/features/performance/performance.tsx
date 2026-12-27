@@ -25,9 +25,11 @@ import type {
   StaffRosterData,
 } from "@/features/performance/model"
 import { AnalyticsCards } from "@/features/performance/analytics"
+import { GuestRatingsCard } from "@/features/performance/guest-ratings"
 import { AccountantExport } from "@/features/performance/accountant-export"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { manages } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 import { resolveCustomRange, salesRangeVariables } from "./date-range"
 
@@ -236,6 +238,14 @@ export function Performance() {
               tab={tab}
             />
           )}
+
+          {canSeeSales &&
+            manages(profile) &&
+            (tab === "all" || tab === "orders") && (
+              <div className="mt-4">
+                <GuestRatingsCard {...salesRangeVariables(range)} />
+              </div>
+            )}
         </div>
       )}
     </SectionPage>

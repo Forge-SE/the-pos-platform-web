@@ -33,6 +33,7 @@ import {
 } from "@/features/orders/labels"
 import type { DiningType } from "@/features/orders/labels"
 import { formatMoney } from "@/features/menu/model"
+import { OrderRatings } from "@/features/ratings/ratings"
 import { OrderAdjustments } from "./order-adjustments"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
@@ -220,8 +221,16 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
   useLivePayments(() => {
     if (paymentFilter) void refetch().catch(() => {})
   })
-  const [selected, setSelected] = useState<OwnerOrder | null>(null)
   const orders = data?.recentOrders ?? []
+  const [picked, setPicked] = useState<OwnerOrder | null>(null)
+  // A notification can link straight to one order.
+  const [openOrder, setOpenOrder] = useUrlState("openOrder")
+  const selected =
+    picked ?? orders.find((order) => order.id === openOrder) ?? null
+  function setSelected(order: OwnerOrder | null) {
+    setPicked(order)
+    setOpenOrder(null)
+  }
   const visible = orders.slice(0, paging.pageSize)
   const profile = getAccessTokenProfile()
   const role = profile?.role
@@ -663,6 +672,9 @@ export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
                       />
                     ))}
                   </dl>
+                )}
+                {canAdjust && hasPermission(profile, "REPORTS_VIEW") && (
+                  <OrderRatings orderId={selected.id} />
                 )}
                 {selected.delivery && (
                   <p className="mt-4 rounded-lg bg-muted/50 p-3 text-sm">

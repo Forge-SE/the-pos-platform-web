@@ -216,7 +216,10 @@ export interface GuestPayment {
   authorizationUrl: string | null
   orderId: string | null
   paidAt: string | null
+  /** Asked for only when confirming: whether to ask how the visit was. */
+  canRate?: boolean
 }
+export type GuestRatingTag = "FOOD" | "DRINKS" | "SERVICE" | "WAIT_TIME"
 
 export interface CartItemInput {
   menuItemId: string
@@ -677,6 +680,30 @@ export const CONFIRM_GUEST_PAYMENT: TypedDocumentNode<
   { reference: string }
 > = gql`
   mutation ConfirmGuestPayment($reference: String!) {
-    confirmGuestPayment(reference: $reference) { ${PAYMENT_FIELDS} }
+    confirmGuestPayment(reference: $reference) { ${PAYMENT_FIELDS} canRate }
+  }
+`
+
+export const RATE_VISIT: TypedDocumentNode<
+  { rateVisit: boolean },
+  {
+    reference: string
+    stars: number
+    tags: GuestRatingTag[]
+    comment: string | null
+  }
+> = gql`
+  mutation RateVisit(
+    $reference: String!
+    $stars: Int!
+    $tags: [GuestRatingTag!]
+    $comment: String
+  ) {
+    rateVisit(
+      reference: $reference
+      stars: $stars
+      tags: $tags
+      comment: $comment
+    )
   }
 `
