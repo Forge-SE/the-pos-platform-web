@@ -8,7 +8,7 @@ import { networkNames } from "@/features/orders/payment-state"
 export type LedgerStatus =
   "PAID" | "PAID_MANUAL" | "NO_ORDER" | "PENDING" | "FAILED" | "REFUNDED"
 export type LedgerMethod =
-  "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "PLATFORM"
+  "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "PLATFORM" | "CARD"
 
 export interface LedgerPayment {
   id: string
@@ -32,6 +32,7 @@ export const methodLabels: Record<LedgerMethod, string> = {
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 export const statusLabels: Record<LedgerStatus, string> = {

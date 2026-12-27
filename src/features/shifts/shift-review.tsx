@@ -20,6 +20,8 @@ import {
   orderStatusTone,
   statusLabels,
 } from "@/features/orders/labels"
+import { StaffTotals } from "./staff-totals"
+import type { StaffTotal } from "./staff-totals"
 import { formatMoney } from "@/features/menu/model"
 import { useUrlState } from "@/lib/url-state"
 import {
@@ -73,6 +75,13 @@ const SHIFT_REPORT_QUERY = gql`
         amount
         refundedAmount
       }
+      byStaff {
+        staffId
+        name
+        label
+        count
+        amount
+      }
       byDining {
         label
         count
@@ -120,6 +129,7 @@ interface ShiftReport {
     paymentStatus: PaymentStatus
   }>
   byMethod: Array<ShiftSlice & { refundedAmount: number }>
+  byStaff: StaffTotal[]
   byDining: ShiftSlice[]
 }
 
@@ -129,6 +139,7 @@ const methodLabels: Record<string, string> = {
   MOMO_MANUAL: MANUAL_MOMO_LABEL,
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 function bounds(range: DateRange | undefined) {
@@ -604,6 +615,10 @@ export function ShiftReview() {
                           ))}
                         </dl>
                       )}
+                      <StaffTotals
+                        rows={detail.byStaff}
+                        labels={methodLabels}
+                      />
                       <ShareBars
                         title={t("By dining")}
                         valueLabel={t("Revenue")}

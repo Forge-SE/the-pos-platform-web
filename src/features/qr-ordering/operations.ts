@@ -262,6 +262,8 @@ export interface SettleTableInput {
   sessionId: string
   method: "CASH" | "TRANSFER"
   expectedAmount: number
+  /** For part of the tab. */
+  amount?: number
   cashReceived?: number | null
 }
 
@@ -283,6 +285,72 @@ export const SETTLE_TABLE: TypedDocumentNode<
       orderCount
       closed
     }
+  }
+`
+
+export interface TableCharge {
+  id: string
+  amount: number
+  status: "PENDING" | "SUCCESS" | "FAILED"
+  needsCode: boolean
+  /** The payment page. Empty for a MoMo prompt. */
+  url: string | null
+  displayText: string | null
+}
+
+export interface ChargeTableInput {
+  idempotencyKey: string
+  sessionId: string
+  method: "MOMO" | "CARD" | "QR"
+  amount: number
+  phone?: string
+  network?: "MTN" | "VODAFONE" | "AIRTELTIGO"
+}
+
+const CHARGE_FIELDS = `id amount status needsCode url displayText`
+
+export const TABLE_CHARGES: TypedDocumentNode<
+  { tableCharges: TableCharge[] },
+  { sessionId: string }
+> = gql`
+  query TableCharges($sessionId: ID!) {
+    tableCharges(sessionId: $sessionId) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const CHARGE_TABLE: TypedDocumentNode<
+  { chargeTable: TableCharge },
+  { input: ChargeTableInput }
+> = gql`
+  mutation ChargeTable($input: ChargeTableInput!) {
+    chargeTable(input: $input) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const CHECK_TABLE_CHARGE: TypedDocumentNode<
+  { checkTableCharge: TableCharge },
+  { id: string }
+> = gql`
+  mutation CheckTableCharge($id: ID!) {
+    checkTableCharge(id: $id) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const SUBMIT_TABLE_CHARGE_CODE: TypedDocumentNode<
+  { submitTableChargeCode: TableCharge },
+  { id: string; code: string }
+> = gql`
+  mutation SubmitTableChargeCode($id: ID!, $code: String!) {
+    submitTableChargeCode(id: $id, code: $code) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const STOP_TABLE_CHARGE: TypedDocumentNode<
+  { stopTableCharge: TableCharge },
+  { id: string }
+> = gql`
+  mutation StopTableCharge($id: ID!) {
+    stopTableCharge(id: $id) { ${CHARGE_FIELDS} }
   }
 `
 

@@ -67,7 +67,11 @@ export function FloorPanel() {
     pollInterval: POLL_INTERVAL.WATCHED,
     skip: !listView,
   })
-  const { data: tableChange } = useSubscription(TABLE_CHANGED)
+  // Counted, because two changes at one table carry the same data and would look like one.
+  const [tableChanges, setTableChanges] = useState(0)
+  useSubscription(TABLE_CHANGED, {
+    onData: () => setTableChanges((count) => count + 1),
+  })
   const [changes, setChanges] = useState(0)
   const { data: pushed } = useSubscription(SERVICE_REQUEST_CHANGED)
   const seen = useRef(new Set<string>())
@@ -76,7 +80,7 @@ export function FloorPanel() {
   const refetchFloor = floor.refetch
 
   useEffect(() => {
-    if (!tableChange) return
+    if (tableChanges === 0) return
     const timer = setTimeout(() => {
       // What is on screen stays if this fails; the poll catches up.
       if (floorPlan) refetchFloor().catch(() => undefined)
@@ -84,7 +88,7 @@ export function FloorPanel() {
       setChanges((count) => count + 1)
     }, RELOAD_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [tableChange, listView, floorPlan, refetchFloor, refetchSessions])
+  }, [tableChanges, listView, floorPlan, refetchFloor, refetchSessions])
 
   useEffect(() => {
     const request = pushed?.serviceRequestChanged

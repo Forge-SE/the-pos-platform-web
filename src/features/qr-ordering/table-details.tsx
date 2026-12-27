@@ -30,6 +30,7 @@ const METHOD: Record<string, string> = {
   MOMO: "MoMo",
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
+  CARD: "Card",
 }
 
 export function TableDetails({

@@ -14,7 +14,7 @@ function formatMoney(value: number) {
 }
 
 export type PaymentBreakdown = Array<{
-  method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
+  method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "CARD"
   amount: number
 }>
 
@@ -35,6 +35,7 @@ const paymentMethods = [
     label: "Bank transfer",
     color: "var(--chart-5)",
   },
+  { method: "CARD" as const, label: "Card", color: "var(--chart-3)" },
 ]
 
 /**
@@ -72,7 +73,7 @@ export function PaymentDonut({ breakdown }: { breakdown: PaymentBreakdown }) {
     <div>
       <div
         role="img"
-        aria-label={`Settled sales total ${formatMoney(total)}, split across cash, mobile money, MoMo paid manually, and bank transfer`}
+        aria-label={`Settled sales total ${formatMoney(total)}, split across cash, mobile money, MoMo paid manually, bank transfer, and card`}
         className="relative mx-auto flex size-44 items-center justify-center rounded-full"
         style={{ background: donutBackground }}
       >
@@ -124,7 +125,7 @@ export function PaymentDonutSkeleton() {
     <div>
       <div className="mx-auto size-44 animate-pulse rounded-full bg-muted/70 motion-reduce:animate-none" />
       <div className="mt-7 space-y-2">
-        {[0, 1, 2, 3].map((item) => (
+        {[0, 1, 2, 3, 4].map((item) => (
           <div
             key={item}
             className="h-10 animate-pulse rounded-md bg-muted/70 motion-reduce:animate-none"

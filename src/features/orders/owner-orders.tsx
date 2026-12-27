@@ -178,6 +178,7 @@ const paymentLabels: Record<string, string> = {
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {
