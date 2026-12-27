@@ -184,12 +184,12 @@ describe("QR ordering settings", () => {
 
 describe("QR print sheet", () => {
   it("escapes labels and names the download after the restaurant and table", async () => {
-    const html = await printSheetHtml("Ama's <Kitchen>", [
+    const html = printSheetHtml("Ama's <Kitchen>", [
       { label: "Table <4>", url: point.url, caption: "Scan to order" },
     ])
     expect(html).toContain("Table &lt;4&gt;")
     expect(html).toContain("Ama's &lt;Kitchen&gt;")
-    expect(html).toContain("data:image/png;base64,")
+    expect(html).toContain("Powered by Ovaal")
     expect(qrFileName("Ama's Kitchen", "Table 4")).toBe(
       "ama-s-kitchen-table-4.png"
     )

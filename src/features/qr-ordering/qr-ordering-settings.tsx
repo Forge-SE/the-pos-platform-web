@@ -40,7 +40,7 @@ import type {
   OrderPointKind,
 } from "./operations"
 import { TipPercentsRow } from "./tip-settings"
-import { downloadQr, printQrCodes, qrDataUrl, qrFileName } from "./qr-image"
+import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 
 type SettingKey =
   | "tableOrderingEnabled"
@@ -84,9 +84,13 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
     },
   ]
 
-function caption(point: OrderPoint) {
-  if (point.kind === "WALK_IN") return "Scan to order"
-  return "Scan to order and pay at your table"
+/** What a point's printed card says. */
+function cardFor(point: OrderPoint) {
+  return {
+    label: point.label,
+    url: point.url,
+    caption: point.kind === "WALK_IN" ? "Scan to order" : "Scan to order & pay",
+  }
 }
 
 async function copyText(text: string, what: string) {
@@ -267,15 +271,9 @@ export function QrOrderingSettings({
               size="sm"
               disabled={!points.some((point) => point.active)}
               onClick={() =>
-                void printQrCodes(
+                printQrCodes(
                   restaurantName,
-                  points
-                    .filter((point) => point.active)
-                    .map((point) => ({
-                      label: point.label,
-                      url: point.url,
-                      caption: caption(point),
-                    }))
+                  points.filter((point) => point.active).map(cardFor)
                 )
               }
             >
@@ -390,7 +388,7 @@ function QrThumb({ url, label }: { url: string; label: string }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     let current = true
-    void qrDataUrl(url, 160).then((value) => {
+    void qrDataUrl(url).then((value) => {
       if (current) setSrc(value)
     })
     return () => {
@@ -561,9 +559,11 @@ function OrderPointRow({
               aria-label={`Download ${point.label} QR code`}
               title="Download"
               onClick={() =>
-                void downloadQr(
-                  point.url,
-                  qrFileName(restaurantName, point.label)
+                void downloadQrCard(restaurantName, cardFor(point)).catch(() =>
+                  toast({
+                    title: "Could not download the code. Print it instead.",
+                    status: "error",
+                  })
                 )
               }
             >
@@ -575,15 +575,7 @@ function OrderPointRow({
               variant="ghost"
               aria-label={`Print ${point.label} QR code`}
               title="Print"
-              onClick={() =>
-                void printQrCodes(restaurantName, [
-                  {
-                    label: point.label,
-                    url: point.url,
-                    caption: caption(point),
-                  },
-                ])
-              }
+              onClick={() => printQrCodes(restaurantName, [cardFor(point)])}
             >
               <PrinterIcon />
             </Button>
