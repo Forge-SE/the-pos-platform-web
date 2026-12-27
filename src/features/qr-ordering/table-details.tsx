@@ -7,6 +7,8 @@ import { useLanguage } from "@/components/language-provider"
 import { LoadingState } from "@/components/loading-state"
 import { MenuDialog } from "@/features/menu/modals/menu-dialog"
 import { formatPesewas } from "./labels"
+import { AddedBy } from "./order-guest-details"
+import { SettleTable } from "./settle-table"
 import { TABLE_VISIT_ORDERS } from "./operations"
 import type { FloorTable, FloorVisit, ServiceRequest } from "./operations"
 import {
@@ -28,6 +30,7 @@ const METHOD: Record<string, string> = {
   MOMO: "MoMo",
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
+  CARD: "Card",
 }
 
 export function TableDetails({
@@ -66,13 +69,22 @@ export function TableDetails({
         .join(" · ")}
       footer={
         shown && visit ? (
-          <ClearTable
+          <div
             key={visit.id}
-            sessionId={visit.id}
-            label={shown.label}
-            settled={visit.remaining <= 0}
-            onCleared={onClose}
-          />
+            className="flex flex-wrap items-center justify-end gap-2"
+          >
+            <ClearTable
+              sessionId={visit.id}
+              label={shown.label}
+              settled={visit.remaining <= 0}
+              onCleared={onClose}
+            />
+            <SettleTable
+              sessionId={visit.id}
+              label={shown.label}
+              remaining={visit.remaining}
+            />
+          </div>
         ) : undefined
       }
     >
@@ -153,6 +165,9 @@ function Tab({ visit, changes }: { visit: FloorVisit; changes: number }) {
                 {order.items
                   .map((item) => `${item.quantity}× ${item.name}`)
                   .join(", ")}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                <AddedBy order={order} />
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {[

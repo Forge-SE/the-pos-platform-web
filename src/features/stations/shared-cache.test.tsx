@@ -67,7 +67,7 @@ const order = (number: number, status = "NEW", version = 1) => ({
   orderPoint: null,
   guestProfile: null,
   declaredPayment: null,
-  createdBy: { __typename: "User", id: "till" },
+  createdBy: { __typename: "User", id: "till", name: "Kofi" },
   items: [
     {
       __typename: "OrderItem",

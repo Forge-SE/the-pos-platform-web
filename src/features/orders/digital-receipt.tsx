@@ -42,6 +42,7 @@ const paymentLabels: Record<string, string> = {
   MOMO_MANUAL: "Mobile money (manual)",
   TRANSFER: "Bank transfer",
   PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 export function DigitalReceipt({

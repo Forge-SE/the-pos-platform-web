@@ -104,12 +104,16 @@ export interface TableVisitOrder {
     status: string
     total: number
     createdAt: string
+    channel: string
+    createdBy: { id: string; name: string }
+    guestProfile: OrderGuestFields["guestProfile"]
     items: Array<{ id: string; name: string; quantity: number }>
   }
 }
 
 /** The QR fields the API adds to every order. */
 export interface OrderGuestFields {
+  createdBy?: { id: string; name: string } | null
   orderPoint?: { id: string; label: string; kind: OrderPointKind } | null
   guestProfile?: {
     displayName: string | null
@@ -126,6 +130,7 @@ export interface OrderGuestFields {
 
 /** Spread into an Order selection set to get the QR fields above. */
 export const ORDER_GUEST_FIELDS = `
+  createdBy { id name }
   orderPoint { id label kind }
   guestProfile { displayName allergies dietaryPreferences allergyNotes }
   declaredPayment { method cashTendered changeDue }
@@ -252,6 +257,103 @@ export const CLOSE_TABLE_SESSION: TypedDocumentNode<
   }
 `
 
+export interface SettleTableInput {
+  idempotencyKey: string
+  sessionId: string
+  method: "CASH" | "TRANSFER"
+  expectedAmount: number
+  /** For part of the tab. */
+  amount?: number
+  cashReceived?: number | null
+}
+
+export const SETTLE_TABLE: TypedDocumentNode<
+  {
+    settleTable: {
+      amount: number
+      changeDue: number
+      orderCount: number
+      closed: boolean
+    }
+  },
+  { input: SettleTableInput }
+> = gql`
+  mutation SettleTable($input: SettleTableInput!) {
+    settleTable(input: $input) {
+      amount
+      changeDue
+      orderCount
+      closed
+    }
+  }
+`
+
+export interface TableCharge {
+  id: string
+  amount: number
+  status: "PENDING" | "SUCCESS" | "FAILED"
+  needsCode: boolean
+  /** The payment page. Empty for a MoMo prompt. */
+  url: string | null
+  displayText: string | null
+}
+
+export interface ChargeTableInput {
+  idempotencyKey: string
+  sessionId: string
+  method: "MOMO" | "CARD" | "QR"
+  amount: number
+  phone?: string
+  network?: "MTN" | "VODAFONE" | "AIRTELTIGO"
+}
+
+const CHARGE_FIELDS = `id amount status needsCode url displayText`
+
+export const TABLE_CHARGES: TypedDocumentNode<
+  { tableCharges: TableCharge[] },
+  { sessionId: string }
+> = gql`
+  query TableCharges($sessionId: ID!) {
+    tableCharges(sessionId: $sessionId) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const CHARGE_TABLE: TypedDocumentNode<
+  { chargeTable: TableCharge },
+  { input: ChargeTableInput }
+> = gql`
+  mutation ChargeTable($input: ChargeTableInput!) {
+    chargeTable(input: $input) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const CHECK_TABLE_CHARGE: TypedDocumentNode<
+  { checkTableCharge: TableCharge },
+  { id: string }
+> = gql`
+  mutation CheckTableCharge($id: ID!) {
+    checkTableCharge(id: $id) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const SUBMIT_TABLE_CHARGE_CODE: TypedDocumentNode<
+  { submitTableChargeCode: TableCharge },
+  { id: string; code: string }
+> = gql`
+  mutation SubmitTableChargeCode($id: ID!, $code: String!) {
+    submitTableChargeCode(id: $id, code: $code) { ${CHARGE_FIELDS} }
+  }
+`
+
+export const STOP_TABLE_CHARGE: TypedDocumentNode<
+  { stopTableCharge: TableCharge },
+  { id: string }
+> = gql`
+  mutation StopTableCharge($id: ID!) {
+    stopTableCharge(id: $id) { ${CHARGE_FIELDS} }
+  }
+`
+
 const FLOOR_FIELDS = `
   id label area active
   placement { x y width height shape }
@@ -303,6 +405,18 @@ export const TABLE_VISIT_ORDERS: TypedDocumentNode<
         status
         total
         createdAt
+        channel
+        createdBy {
+          id
+          name
+        }
+        # All of it: a smaller copy would replace the kitchen board's, allergies included.
+        guestProfile {
+          displayName
+          allergies
+          dietaryPreferences
+          allergyNotes
+        }
         items {
           id
           name

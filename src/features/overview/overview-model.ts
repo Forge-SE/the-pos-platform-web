@@ -9,7 +9,7 @@ export interface ActiveOrder {
   createdAt: string
   updatedAt: string
   payment: {
-    method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "PLATFORM"
+    method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "PLATFORM" | "CARD"
   } | null
   items: Array<{
     id: string
@@ -25,7 +25,7 @@ export interface SalesData {
     totalSales: number
     orderCount: number
     paymentBreakdown: Array<{
-      method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
+      method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "CARD"
       amount: number
     }>
   }
@@ -51,6 +51,7 @@ export const paymentLabels: Record<
   MOMO_MANUAL: "MoMo to our number",
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 export function elapsedLabel(createdAt: string, language: "en" | "fr") {

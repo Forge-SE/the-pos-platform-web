@@ -15,6 +15,7 @@ import type { ReactNode } from "react"
 import { gql } from "@apollo/client"
 import {
   OrderGuestDetails,
+  AddedBy,
   OrderPointBadge,
 } from "@/features/qr-ordering/order-guest-details"
 import { ORDER_GUEST_FIELDS } from "@/features/qr-ordering/operations"
@@ -171,9 +172,6 @@ const ORDER_FIELDS = gql`
     createdAt
     updatedAt
     ...OrderPaymentStateFields
-    createdBy {
-      id
-    }
     ${ORDER_GUEST_FIELDS}
     ${STATION_TICKET_FIELDS}
     items {
@@ -1136,6 +1134,7 @@ const OrderCard = memo(function OrderCard({
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {diningLabel(order.diningType)}
             <OrderPointBadge order={order} />
+            {order.orderPoint?.kind === "TABLE" && <AddedBy order={order} />}
             <DeliveryBadge order={order} />
           </p>
         </div>
@@ -1373,6 +1372,9 @@ function TableView({
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {diningLabel(order.diningType)}
                     <OrderPointBadge order={order} />
+                    {order.orderPoint?.kind === "TABLE" && (
+                      <AddedBy order={order} />
+                    )}
                     <DeliveryBadge order={order} />
                   </p>
                 </td>
