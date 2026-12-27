@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { AnotherRound } from "./another-round"
+import { AnotherRound, RoundReminder } from "./another-round"
 import type { GuestMenu, GuestMenuItem, GuestRound } from "./operations"
-import { buildRound } from "./round"
+import { buildRound, isRoundDue } from "./round"
 
 const item = (over: Partial<GuestMenuItem>): GuestMenuItem => ({
   id: "chips",
@@ -60,6 +67,7 @@ const beerLine = line({
 const round = (...lines: GuestRound["lines"]): GuestRound => ({
   orderId: "o1",
   orderedAt: "2026-12-25T20:00:00Z",
+  remindAt: null,
   lines,
 })
 
@@ -132,5 +140,99 @@ describe("AnotherRound", () => {
       <AnotherRound lines={[]} missing={["Chips"]} onReview={vi.fn()} />
     )
     expect(container.textContent).toBe("")
+  })
+})
+
+describe("isRoundDue", () => {
+  const remindAt = "2026-12-25T20:20:00Z"
+  const at = (time: string) => Date.parse(`2026-12-25T${time}:00Z`)
+
+  it("waits for the restaurant's delay, and never asks when it is off", () => {
+    expect(isRoundDue({ remindAt }, "COMPLETED", at("20:19"))).toBe(false)
+    expect(isRoundDue({ remindAt }, "COMPLETED", at("20:20"))).toBe(true)
+    expect(isRoundDue({ remindAt }, undefined, at("20:20"))).toBe(true)
+    expect(isRoundDue({ remindAt: null }, "COMPLETED", at("23:00"))).toBe(false)
+  })
+
+  it.each(["NEW", "PREPARING"] as const)(
+    "gives a round that is still %s 30 more minutes",
+    (status) => {
+      expect(isRoundDue({ remindAt }, status, at("20:49"))).toBe(false)
+      expect(isRoundDue({ remindAt }, status, at("20:50"))).toBe(true)
+    }
+  )
+})
+
+describe("RoundReminder", () => {
+  afterEach(() => {
+    cleanup()
+    window.sessionStorage.clear()
+  })
+  const { lines } = buildRound(round(beerLine), menu(beer))
+  const setup = (over: Partial<Parameters<typeof RoundReminder>[0]> = {}) => {
+    const props = {
+      orderId: "o1",
+      due: true,
+      now: 0,
+      lines,
+      missing: ["Chips"],
+      onCheck: vi.fn(() => Promise.resolve<string | null>("o1")),
+      onReview: vi.fn(() => Promise.resolve()),
+      ...over,
+    }
+    const view = render(<RoundReminder {...props} />)
+    const update = (next: Partial<typeof props>) =>
+      view.rerender(<RoundReminder {...props} {...next} />)
+    return { ...props, ...view, update }
+  }
+
+  it("asks once the round is checked, and opens the review", async () => {
+    const { onCheck, onReview } = setup()
+    expect(screen.queryByRole("status")).toBeNull()
+    const text = (await screen.findByRole("status")).textContent
+    expect(text).toContain("2× Club")
+    expect(text).toContain("Not available now: Chips")
+    expect(onCheck).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole("button", { name: "Review and order" }))
+    await waitFor(() => expect(onReview).toHaveBeenCalledOnce())
+  })
+
+  it("stays away after Not now, even after a reload, until the next order", async () => {
+    const first = setup()
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }))
+    expect(screen.queryByRole("status")).toBeNull()
+    first.unmount()
+
+    const again = setup()
+    await act(async () => {})
+    expect(again.onCheck).not.toHaveBeenCalled()
+    expect(screen.queryByRole("status")).toBeNull()
+
+    again.update({ orderId: "o2", onCheck: () => Promise.resolve("o2") })
+    expect(await screen.findByRole("status")).toBeTruthy()
+  })
+
+  it("tries again later when the check fails", async () => {
+    const onCheck = vi
+      .fn<() => Promise<string | null>>()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue("o1")
+    const { update } = setup({ onCheck })
+    await act(async () => {})
+    expect(screen.queryByRole("status")).toBeNull()
+    expect(onCheck).toHaveBeenCalledOnce()
+    update({ now: 20_000 })
+    expect(await screen.findByRole("status")).toBeTruthy()
+  })
+
+  it.each([
+    ["the visit has closed", { onCheck: () => Promise.resolve(null) }],
+    ["there is a newer order", { onCheck: () => Promise.resolve("o2") }],
+    ["it is not time yet", { due: false }],
+    ["nothing can be ordered again", { lines: [] }],
+  ])("does not ask when %s", async (_why, over) => {
+    setup(over)
+    await act(async () => {})
+    expect(screen.queryByRole("status")).toBeNull()
   })
 })

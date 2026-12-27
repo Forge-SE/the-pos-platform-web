@@ -56,6 +56,25 @@ export function recallBill(slug: string): string | undefined {
   }
 }
 
+const ROUND_KEY = "ovaal.guest.round-dismissed"
+
+/** Remembers that the guest said "not now" to repeating this order. */
+export function dismissRound(orderId: string) {
+  try {
+    window.sessionStorage.setItem(ROUND_KEY, orderId)
+  } catch {
+    // Storage unavailable; the guest is asked again if they reload.
+  }
+}
+
+export function isRoundDismissed(orderId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(ROUND_KEY) === orderId
+  } catch {
+    return false
+  }
+}
+
 export function recallPointToken(slug: string): string | undefined {
   try {
     return window.sessionStorage.getItem(tokenKey(slug)) ?? undefined

@@ -21,7 +21,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { useCart } from "@/features/guest/cart"
-import { AnotherRound } from "@/features/guest/another-round"
+import { AnotherRound, RoundReminder } from "@/features/guest/another-round"
 import { AccountSheet } from "@/features/guest/account-sheet"
 import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
@@ -42,7 +42,7 @@ import {
   OrdersSheet,
   useNow,
 } from "@/features/guest/order-tracker"
-import { DRINKS, buildRound } from "@/features/guest/round"
+import { DRINKS, buildRound, isRoundDue } from "@/features/guest/round"
 import {
   GUEST_MENU,
   GUEST_TRENDING,
@@ -258,6 +258,31 @@ export function GuestVenueScreen({
     () => (round && menu ? buildRound(round, menu) : null),
     [round, menu]
   )
+
+  const refetchRound = lastRound.refetch
+  const checkRound = useCallback(
+    () => refetchRound().then(({ data }) => data?.myLastRound?.orderId ?? null),
+    [refetchRound]
+  )
+  const sheetOpen =
+    openItem !== null ||
+    cartOpen ||
+    tabOpen ||
+    ordersOpen ||
+    accountOpen ||
+    signIn !== null
+  const roundDue =
+    round != null &&
+    canOrder &&
+    cart.count === 0 &&
+    !sheetOpen &&
+    // Until the orders load, this one may still be on its way.
+    Boolean(recentOrders.data ?? recentOrders.error) &&
+    isRoundDue(
+      round,
+      orders.find((order) => order.id === round.orderId)?.status,
+      now
+    )
 
   /** Checks stock first: the page may have been open since the last round. */
   const reviewRound = async () => {
@@ -599,6 +624,17 @@ export function GuestVenueScreen({
               setJoins((count) => count + 1)
               setTabOpen(true)
             }}
+          />
+        ) : null}
+        {round && again ? (
+          <RoundReminder
+            orderId={round.orderId}
+            due={roundDue}
+            now={now}
+            lines={again.lines}
+            missing={again.missing}
+            onCheck={checkRound}
+            onReview={reviewRound}
           />
         ) : null}
         {cart.count > 0 ? (
