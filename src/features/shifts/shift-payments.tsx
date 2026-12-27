@@ -21,6 +21,8 @@ import {
 } from "@/features/orders/manual-momo"
 import { ReceiptDialog } from "@/features/orders/receipt-dialog"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
+import { StaffTotals } from "./staff-totals"
+import type { StaffTotal } from "./staff-totals"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { useUrlState } from "@/lib/url-state"
 
@@ -52,6 +54,13 @@ export const SHIFT_CLOSURE_CHECK = gql`
         count
         amount
         refundedAmount
+      }
+      electronicByStaff {
+        staffId
+        name
+        label
+        count
+        amount
       }
       offlineVariances {
         id
@@ -125,6 +134,7 @@ export interface ClosureCheck {
   activeOrderCount: number
   unpaidOrders: UnpaidShiftOrder[]
   electronicPayments?: ElectronicPayment[]
+  electronicByStaff?: StaffTotal[]
   offlineVariances?: OfflineVariance[]
   offlineVarianceTotal?: number
 }
@@ -176,6 +186,8 @@ const electronicLabels: Record<string, string> = {
   MOMO: "MoMo",
   MOMO_MANUAL: MANUAL_MOMO_LABEL,
   TRANSFER: "Bank transfer",
+  PLATFORM: "Delivery app",
+  CARD: "Card",
 }
 
 /** What the shift took outside the drawer. Cash is left out: it is counted blind. */
@@ -214,6 +226,11 @@ export function ElectronicPayments({ check }: { check: ClosureCheck }) {
           </div>
         ))}
       </dl>
+      <StaffTotals
+        rows={check.electronicByStaff ?? []}
+        labels={electronicLabels}
+        compact
+      />
     </section>
   )
 }

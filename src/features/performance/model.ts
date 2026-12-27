@@ -118,7 +118,8 @@ export const STAFF_ROSTER_QUERY = gql`
   }
 `
 
-export type PaymentMethod = "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER"
+export type PaymentMethod =
+  "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "CARD"
 export type OrderStatus =
   "NEW" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED"
 

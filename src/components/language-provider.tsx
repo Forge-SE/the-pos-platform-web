@@ -814,6 +814,42 @@ const french: Record<string, string> = {
   "Change due": "Monnaie à rendre",
   "Cash received (GHS)": "Espèces reçues (GHS)",
   "Payment method": "Moyen de paiement",
+  "MoMo prompt": "Demande MoMo",
+  "QR code": "Code QR",
+  "How much": "Combien",
+  "All of it": "La totalité",
+  "Part of it": "Une partie",
+  "Amount to pay (GHS)": "Montant à payer (GHS)",
+  "Enter an amount up to": "Saisissez un montant jusqu’à",
+  "MoMo network": "Réseau MoMo",
+  "Enter the guest’s MoMo number.": "Saisissez le numéro MoMo du client.",
+  "The guest types their card details on their own phone, or on this one.":
+    "Le client saisit sa carte sur son téléphone, ou sur celui-ci.",
+  "The guest scans a code on this phone, then pays by MoMo or card.":
+    "Le client scanne un code sur ce téléphone, puis paie par MoMo ou par carte.",
+  "Send prompt": "Envoyer la demande",
+  "Get card payment page": "Ouvrir le paiement par carte",
+  "Show QR code": "Afficher le code QR",
+  "Waiting for": "En attente de",
+  "was not paid.": "n’a pas été payé.",
+  "Can’t reach the server. Still checking…":
+    "Serveur injoignable. Vérification en cours…",
+  "The guest was texted a code. Ask for it.":
+    "Le client a reçu un code par SMS. Demandez-le.",
+  "Ask the guest to scan this with their camera and pay.":
+    "Demandez au client de scanner ce code et de payer.",
+  "Ask the guest to approve the prompt on their phone.":
+    "Demandez au client d’approuver la demande sur son téléphone.",
+  "That code was not accepted. Ask the guest to check it.":
+    "Ce code a été refusé. Demandez au client de le vérifier.",
+  "Send code": "Envoyer le code",
+  "One-time code": "Code à usage unique",
+  "Open the payment page on this phone":
+    "Ouvrir la page de paiement sur ce téléphone",
+  "Cancel this payment": "Annuler ce paiement",
+  "QR code to pay": "Code QR pour payer",
+  "By staff member": "Par membre du personnel",
+  "Paid by guests themselves": "Payé par les clients eux-mêmes",
   "Leave empty if they paid the exact amount.":
     "Laissez vide si le montant est exact.",
   QR: "QR",
@@ -1258,7 +1294,6 @@ const french: Record<string, string> = {
     "Les nouvelles commandes s’affichent ici, la plus ancienne en premier.",
   "Ready to collect": "Prêtes à retirer",
   Collected: "Remise",
-  "Waiting for": "En attente de",
   Start: "Commencer",
   "Mark ready": "Marquer prête",
   "Order note": "Note de la commande",

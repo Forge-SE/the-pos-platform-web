@@ -21,6 +21,7 @@ const PAYMENT_RECEIVED = gql`
       reference
       transactionId
       network
+      card
       amount
       orders {
         id
@@ -34,6 +35,7 @@ export interface ReceivedPayment {
   reference: string
   transactionId: string | null
   network: MomoProof["network"]
+  card?: boolean | null
   amount: number
   orders: Array<{ id: string; ticketNumber: string }>
 }
@@ -121,7 +123,11 @@ function PaymentBanner({
         </p>
         <p className="mt-0.5 text-sm font-medium">
           {t(payment.orders.length > 1 ? "Orders" : "Order")} {tickets} ·{" "}
-          {payment.network ? `${networkNames[payment.network]} MoMo` : "MoMo"}
+          {payment.card
+            ? t("Card")
+            : payment.network
+              ? `${networkNames[payment.network]} MoMo`
+              : "MoMo"}
         </p>
         <p className="mt-0.5 text-xs break-all">
           {t("Reference")}: {payment.transactionId ?? payment.reference}
