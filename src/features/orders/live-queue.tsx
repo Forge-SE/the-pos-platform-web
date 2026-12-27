@@ -45,10 +45,11 @@ import { MOMO_ATTEMPT_FIELDS, MomoRetryPanel } from "./momo-retry-panel"
 import type { MomoRetryAttempt } from "./momo-retry-panel"
 import { OrderAgeFilter, useShowStale } from "./order-age-filter"
 import { splitByAge } from "./order-age"
-import { TakePaymentDialog } from "./take-payment-dialog"
+import { TakeOrderPayment } from "./take-payment-dialog"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 import {
   OrderGuestDetails,
+  AddedBy,
   OrderPointBadge,
 } from "@/features/qr-ordering/order-guest-details"
 import { ORDER_GUEST_FIELDS } from "@/features/qr-ordering/operations"
@@ -384,7 +385,7 @@ export function LiveQueue({
         )}
       </div>
       {paying && (
-        <TakePaymentDialog
+        <TakeOrderPayment
           order={paying}
           onClose={() => setPaying(null)}
           onPaid={onRefresh}
@@ -395,7 +396,7 @@ export function LiveQueue({
           open
           onOpenChange={(open) => !open && setUnpaid(null)}
           title={`Order ${unpaid.ticketNumber} isn’t paid`}
-          description={`${formatMoney(unpaid.total)} is still owed. Complete it only if you’ll collect the money later.`}
+          description={`Some or all of its ${formatMoney(unpaid.total)} is still owed. Complete it only if you’ll collect the money later.`}
         >
           <div className="grid gap-2">
             {canPay && unpaid.paymentStatus !== "PENDING" && (
@@ -476,6 +477,7 @@ const QueueCard = memo(function QueueCard({
           <span>· {diningLabel(order.diningType)}</span>
         )}
         <OrderPointBadge order={order} />
+        {order.orderPoint?.kind === "TABLE" && <AddedBy order={order} />}
         <DeliveryBadge order={order} />
         <span
           className={`ml-auto inline-flex items-center gap-1 tabular-nums ${late ? "font-semibold text-destructive" : ""}`}
@@ -503,6 +505,9 @@ const QueueCard = memo(function QueueCard({
           </li>
         ))}
       </ul>
+      <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+        {t("Total")} {formatMoney(order.total)}
+      </p>
       {order.notes && (
         <p className="mt-2 rounded-lg bg-warning px-3 py-2 text-xs text-warning-foreground">
           {order.notes}
@@ -545,7 +550,7 @@ const QueueCard = memo(function QueueCard({
               onClick={() => onPay(order)}
               {...uiAction("queue_payment_opened")}
             >
-              {t("Take payment")} · {formatMoney(order.total)}
+              {t("Take payment")}
             </Button>
           )}
         <Button

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { gql } from "@apollo/client"
-import { useMutation } from "@apollo/client/react"
+import { useMutation, useQuery } from "@apollo/client/react"
 
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,17 @@ const RECORD_PAYMENT = gql`
   mutation RecordQueuePayment($input: RecordPaymentInput!) {
     recordPayment(input: $input) {
       id
+      changeDue
       receiptDeliveryStatus
+    }
+  }
+`
+
+const LEFT_TO_PAY = gql`
+  query OrderLeftToPay($id: ID!) {
+    order(id: $id) {
+      id
+      remaining
     }
   }
 `
@@ -76,7 +86,64 @@ interface MomoResult {
   failureReason: string | null
 }
 
-/** Takes payment for an order that is already in the queue. */
+/**
+ * Takes payment for an order that is already in the queue. Asks what is left
+ * first: a guest may have paid part of it from their phone.
+ */
+export function TakeOrderPayment({
+  order,
+  onClose,
+  onPaid,
+}: {
+  order: { id: string; ticketNumber: string }
+  onClose: () => void
+  onPaid: () => void
+}) {
+  const { t } = useLanguage()
+  const { data, error, refetch } = useQuery<{
+    order: { id: string; remaining: number } | null
+  }>(LEFT_TO_PAY, {
+    variables: { id: order.id },
+    fetchPolicy: "network-only",
+    notifyOnNetworkStatusChange: true,
+  })
+  const remaining = data?.order?.remaining
+  if (remaining)
+    return (
+      <TakePaymentDialog
+        key={remaining}
+        order={{ ...order, total: remaining }}
+        onClose={onClose}
+        onPaid={onPaid}
+      />
+    )
+  return (
+    <PricingDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={`${t("Take payment")} · ${order.ticketNumber}`}
+      description={t(
+        error
+          ? "Could not load what is left to pay."
+          : remaining === 0
+            ? "This order is already paid."
+            : "Loading…"
+      )}
+    >
+      {error && (
+        <Button
+          type="button"
+          className="h-11 w-full"
+          onClick={() => void refetch().catch(() => undefined)}
+        >
+          {t("Try again")}
+        </Button>
+      )}
+    </PricingDialog>
+  )
+}
+
+/** `total` is what is left to pay. */
 export function TakePaymentDialog({
   order,
   onClose,
@@ -99,7 +166,7 @@ export function TakePaymentDialog({
   const submitting = useRef(false)
   const key = useRetryKey()
   const [record, { loading: recording }] = useMutation<{
-    recordPayment: { receiptDeliveryStatus: string }
+    recordPayment: { changeDue: number | null; receiptDeliveryStatus: string }
   }>(RECORD_PAYMENT)
   const [charge, { loading: charging }] = useMutation<{
     initiateMomoPayment: MomoResult
@@ -180,14 +247,16 @@ export function TakePaymentDialog({
       amount: method === "CASH" ? received : order.total,
       receiptChannel: "PRINT",
     }
-    await record({
+    const { data } = await record({
       variables: { input: { ...input, idempotencyKey: key.keyFor(input) } },
     })
+    // The API's figure, in case a guest paid part of it a moment ago.
+    const toGive = data?.recordPayment.changeDue ?? change
     toast({
       title: `Order ${order.ticketNumber} is paid`,
       description:
-        method === "CASH" && change > 0
-          ? `Change due ${formatMoney(change)}.`
+        method === "CASH" && toGive > 0
+          ? `Change due ${formatMoney(toGive)}.`
           : `Total ${formatMoney(order.total)}.`,
       status: "success",
     })
@@ -234,7 +303,7 @@ export function TakePaymentDialog({
         if (!open && !loading) onClose()
       }}
       title={`${t("Take payment")} · ${order.ticketNumber}`}
-      description={`Total ${formatMoney(order.total)}`}
+      description={`${t("Left to pay")}: ${formatMoney(order.total)}`}
     >
       <form onSubmit={(event) => void submit(event)} className="space-y-5">
         <div

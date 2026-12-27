@@ -23,7 +23,8 @@ import { STATIONS, stationShown } from "@/features/stations/model"
 import { useScreenStation } from "@/features/stations/station-screen"
 
 // The kitchen board reads the same cached orders. Every object here needs its
-// id, or these smaller copies replace the board's.
+// id, or these smaller copies replace the board's. `createdBy` needs its name
+// too: the board can't show an order whose creator it has only half of.
 const ACTIVE_ORDERS = gql`
   query StationAlarmOrders {
     activeOrders {
@@ -34,6 +35,7 @@ const ACTIVE_ORDERS = gql`
       channel
       createdBy {
         id
+        name
       }
       stationTickets {
         id
@@ -54,6 +56,7 @@ const ORDER_CREATED = gql`
       channel
       createdBy {
         id
+        name
       }
       stationTickets {
         id
@@ -74,6 +77,7 @@ const ORDER_CHANGED = gql`
       channel
       createdBy {
         id
+        name
       }
       stationTickets {
         id
