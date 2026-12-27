@@ -393,6 +393,10 @@ const french: Record<string, string> = {
   "Reserved change": "Variation des réservations",
   "Reference / explanation": "Référence / explication",
   "Analytics categories": "Catégories d’analyse",
+  "QR ordering": "Commande QR",
+  "All areas": "Toutes les zones",
+  "All tables": "Toutes les tables",
+  "Table or counter": "Table ou comptoir",
   Staff: "Personnel",
   Taxes: "Taxes",
   "Choose your business profile. Tax is calculated automatically on new orders.":
