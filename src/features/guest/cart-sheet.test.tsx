@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
 import { MockedProvider } from "@apollo/client/testing/react"
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Cart } from "./cart"
@@ -105,8 +99,11 @@ function show(account: Partial<GuestSession["account"]>) {
   )
   return placed
 }
-const send = () =>
+/** Waits for the answer too: one that arrives after the test ends would throw. */
+async function send() {
   fireEvent.click(screen.getByRole("button", { name: /send to kitchen/i }))
+  await screen.findByText(/stop here/)
+}
 
 afterEach(cleanup)
 
@@ -116,28 +113,28 @@ describe("texts when an order is ready", () => {
     expect(
       screen.getByRole("checkbox", { name: /text 0241234567 when/i })
     ).toHaveProperty("checked", true)
-    send()
-    await waitFor(() => expect(placed).toHaveBeenCalledWith(true))
+    await send()
+    expect(placed).toHaveBeenCalledWith(true)
   })
 
   it("lets the guest say no for this order", async () => {
     const placed = show({ contactPhone: "0241234567" })
     fireEvent.click(screen.getByRole("checkbox"))
-    send()
-    await waitFor(() => expect(placed).toHaveBeenCalledWith(false))
+    await send()
+    expect(placed).toHaveBeenCalledWith(false)
   })
 
   it("does not assume it for a number used only to sign in", async () => {
     const placed = show({ phone: "0241234567", phoneVerified: true })
     expect(screen.getByRole("checkbox")).toHaveProperty("checked", false)
-    send()
-    await waitFor(() => expect(placed).toHaveBeenCalledWith(false))
+    await send()
+    expect(placed).toHaveBeenCalledWith(false)
   })
 
   it("asks nothing, and shares nothing, without a number", async () => {
     const placed = show({})
     expect(screen.queryByRole("checkbox")).toBeNull()
-    send()
-    await waitFor(() => expect(placed).toHaveBeenCalledWith(false))
+    await send()
+    expect(placed).toHaveBeenCalledWith(false)
   })
 })

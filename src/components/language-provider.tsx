@@ -600,6 +600,26 @@ const french: Record<string, string> = {
   "Payments received": "Paiements reçus",
   "Loading…": "Chargement…",
   "Dismiss payment alert": "Fermer l’alerte de paiement",
+  "Order-ready text": "SMS de commande prête",
+  "The SMS customers get when their order is ready, if they gave their number for updates. Your restaurant's name is always included.":
+    "Le SMS que les clients reçoivent quand leur commande est prête, s’ils ont donné leur numéro pour être prévenus. Le nom de votre restaurant y figure toujours.",
+  "Could not load the order-ready text.":
+    "Impossible de charger le SMS de commande prête.",
+  "Order-ready text saved": "SMS de commande prête enregistré",
+  "Customer's first name": "Prénom du client",
+  "Order number": "Numéro de commande",
+  From: "De",
+  "Sent as 1 text.": "Envoyé en 1 SMS.",
+  "Texts used for each customer:": "SMS utilisés pour chaque client :",
+  "Emoji and some special letters leave less room in each text.":
+    "Les emojis et certaines lettres spéciales laissent moins de place dans chaque SMS.",
+  "To send from your restaurant's own name, ask the Ovaal team to register it.":
+    "Pour envoyer depuis le nom de votre restaurant, demandez à l’équipe Ovaal de l’enregistrer.",
+  "Use the standard text": "Utiliser le texte standard",
+  "Include {order}, so customers know which order is ready.":
+    "Ajoutez {order}, pour que les clients sachent quelle commande est prête.",
+  "Only {name} and {order} can go in curly brackets.":
+    "Seuls {name} et {order} peuvent être entre accolades.",
   "Payment texts": "SMS de paiement",
   "Get an SMS when a mobile money or QR payment is confirmed. Texts cost money: each person on the list gets one for every payment at or above the minimum.":
     "Recevez un SMS quand un paiement mobile money ou QR est confirmé. Les SMS sont payants : chaque personne de la liste en reçoit un pour chaque paiement égal ou supérieur au minimum.",
