@@ -116,7 +116,10 @@ function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
   }
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, "", "/")
+})
 
 describe("floor model", () => {
   it("shows the most urgent thing about a table", () => {
@@ -269,6 +272,15 @@ describe("floor view", () => {
     expect(screen.queryByRole("button", { name: /Patio 1/ })).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: /^Patio.*1/ }))
     expect(screen.getByRole("button", { name: "Patio 1, Waiter" })).toBeTruthy()
+  })
+
+  it("opens the table an alert links to, and stays in its area after", () => {
+    window.history.replaceState(null, "", "/tables?table=t2")
+    view([table(), table({ id: "t2", label: "Patio 1", area: "Patio" })])
+    expect(screen.getByRole("dialog", { name: "Patio 1" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }))
+    expect(window.location.search).toBe("")
+    expect(screen.getByRole("button", { name: "Patio 1, Free" })).toBeTruthy()
   })
 })
 

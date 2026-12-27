@@ -71,6 +71,7 @@ export function MainLayout() {
     settingsParam === "subscription" ||
     settingsParam === "payouts" ||
     settingsParam === "voice" ||
+    settingsParam === "alerts" ||
     settingsParam === "qr" ||
     settingsParam === "inventory" ||
     settingsParam === "integrations"
@@ -85,6 +86,7 @@ export function MainLayout() {
           settingsParam === "subscription" ||
           settingsParam === "payouts" ||
           settingsParam === "voice" ||
+          settingsParam === "alerts" ||
           settingsParam === "qr" ||
           settingsParam === "inventory" ||
           settingsParam === "integrations")))
@@ -324,6 +326,7 @@ export function MainLayout() {
                 settingsParam === "subscription" ||
                 settingsParam === "payouts" ||
                 settingsParam === "voice" ||
+                settingsParam === "alerts" ||
                 settingsParam === "qr" ||
                 settingsParam === "inventory" ||
                 settingsParam === "integrations" ||
@@ -354,6 +357,7 @@ export function MainLayout() {
             settingsParam === "subscription" ||
             settingsParam === "payouts" ||
             settingsParam === "voice" ||
+            settingsParam === "alerts" ||
             settingsParam === "qr" ||
             settingsParam === "inventory" ||
             settingsParam === "integrations" ||

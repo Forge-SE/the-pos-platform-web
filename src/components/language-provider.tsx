@@ -197,8 +197,41 @@ const french: Record<string, string> = {
   All: "Tout",
   Inbox: "Non lues",
   Archived: "Archivées",
-  "Nothing in this tab. Low stock, large voids, cash variance, payment failures, and offline conflicts show up here.":
-    "Aucune notification ici. Les stocks bas, annulations importantes, écarts de caisse, échecs de paiement et conflits de synchronisation apparaissent ici.",
+  "Nothing here. Guests kept waiting, payment problems, low stock and other alerts show up here.":
+    "Rien ici. Les clients qui attendent, les problèmes de paiement, les stocks bas et les autres alertes apparaissent ici.",
+  Alerts: "Alertes",
+  "Choose your alerts": "Choisir vos alertes",
+  "Choose what you're told about while you work. This is only for you, on every device you sign in on. Security, billing and offline order conflicts always arrive.":
+    "Choisissez ce dont vous êtes averti pendant le service. Ce choix ne vaut que pour vous, sur tous vos appareils. Les alertes de sécurité, de facturation et de conflits de commandes hors ligne arrivent toujours.",
+  "Guests kept waiting": "Clients qui attendent",
+  "A table called a waiter, asked for the bill or wants to pay cash, and nobody has answered.":
+    "Une table a appelé un serveur, demandé l’addition ou veut payer en espèces, et personne n’a répondu.",
+  "Payment problems": "Problèmes de paiement",
+  "A payment failed, still isn't confirmed after 10 minutes, or needs a refund.":
+    "Un paiement a échoué, n’est toujours pas confirmé après 10 minutes ou doit être remboursé.",
+  "Low ratings": "Mauvaises notes",
+  "A guest gave their visit 3 stars or fewer.":
+    "Un client a donné 3 étoiles ou moins à sa visite.",
+  "Kitchen screens offline": "Écrans de cuisine hors ligne",
+  "An order needs a station whose screen has stopped responding.":
+    "Une commande concerne un poste dont l’écran ne répond plus.",
+  "An order is waiting, was missed or was cancelled.":
+    "Une commande attend, a été manquée ou annulée.",
+  "New paid QR orders": "Nouvelles commandes QR payées",
+  "A walk-in guest ordered and paid from their phone.":
+    "Un client de passage a commandé et payé depuis son téléphone.",
+  "An item is at or below its reorder level.":
+    "Un article a atteint son seuil de réapprovisionnement.",
+  "Large voids and cash differences": "Grosses annulations et écarts de caisse",
+  "A large order was voided, or counted cash didn't match at the end of a shift.":
+    "Une grosse commande a été annulée, ou la caisse comptée ne correspondait pas en fin de service.",
+  "Texts that didn't send": "SMS non envoyés",
+  "A receipt, order-ready or payment text wasn't delivered.":
+    "Un SMS de reçu, de commande prête ou de paiement n’a pas été remis.",
+  "How long guests can wait": "Attente maximale des clients",
+  "Managers are told when nobody answers a table in this time. This applies to the whole restaurant.":
+    "Les responsables sont avertis si personne ne répond à une table dans ce délai. Ce réglage vaut pour tout le restaurant.",
+  "Could not load your alerts": "Impossible de charger vos alertes",
   "Open profile menu": "Ouvrir le menu du profil",
   "Profile actions": "Actions du profil",
   "Open operations account menu": "Ouvrir le menu du compte opérations",
