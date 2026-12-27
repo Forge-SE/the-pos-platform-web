@@ -1,5 +1,6 @@
 import { QrCodeIcon, WarningIcon } from "@phosphor-icons/react"
 
+import { useLanguage } from "@/components/language-provider"
 import { codeLabel, formatPesewas } from "@/features/qr-ordering/labels"
 import type { OrderGuestFields } from "@/features/qr-ordering/operations"
 
@@ -12,6 +13,35 @@ export function OrderPointBadge({ order }: { order: OrderGuestFields }) {
       {order.orderPoint.kind === "TABLE"
         ? order.orderPoint.label
         : `QR · ${order.orderPoint.label}`}
+    </span>
+  )
+}
+
+/** Whether a guest put this order on the table's tab, or which of the staff did. */
+export function AddedBy({
+  order,
+}: {
+  order: {
+    channel: string
+    createdBy?: { name: string } | null
+    guestProfile?: { displayName: string | null } | null
+  }
+}) {
+  const { t } = useLanguage()
+  if (order.channel.startsWith("qr"))
+    return (
+      <span>
+        {t("Added by")}{" "}
+        <span className="ph-mask">
+          {order.guestProfile?.displayName || t("a guest")}
+        </span>{" "}
+        ({t("QR")})
+      </span>
+    )
+  if (!order.createdBy) return null
+  return (
+    <span>
+      {t("Added by")} {order.createdBy.name}
     </span>
   )
 }

@@ -226,7 +226,7 @@ export function ClearTable({
   }
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {confirming ? (
         <>
           <span className="text-xs text-muted-foreground">

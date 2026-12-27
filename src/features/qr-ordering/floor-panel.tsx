@@ -30,6 +30,7 @@ import {
   TABLE_CHANGED,
 } from "./operations"
 import type { ServiceRequest, TableSession } from "./operations"
+import { SettleTable } from "./settle-table"
 import {
   PaymentCount,
   ClearTable,
@@ -298,11 +299,18 @@ function SessionCard({ session, now }: { session: TableSession; now: number }) {
           </dd>
         </div>
       </dl>
-      <ClearTable
-        sessionId={session.id}
-        label={session.pointLabel}
-        settled={settled}
-      />
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <ClearTable
+          sessionId={session.id}
+          label={session.pointLabel}
+          settled={settled}
+        />
+        <SettleTable
+          sessionId={session.id}
+          label={session.pointLabel}
+          remaining={session.remaining}
+        />
+      </div>
     </li>
   )
 }

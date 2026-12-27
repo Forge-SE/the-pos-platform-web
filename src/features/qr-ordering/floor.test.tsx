@@ -47,6 +47,9 @@ vi.mock("@apollo/client/react", () => ({
             status: "READY",
             total: 2500,
             createdAt: "2026-12-07T10:00:00Z",
+            channel: "counter",
+            createdBy: { id: "u1", name: "Kofi" },
+            guestProfile: null,
             items: [{ id: "i", name: "Jollof", quantity: 2 }],
           },
         },
@@ -57,6 +60,7 @@ vi.mock("@apollo/client/react", () => ({
     refetch: () => Promise.resolve({}),
   }),
   useMutation: () => [runtime.mutate, { loading: false }],
+  useApolloClient: () => ({ refetchQueries: vi.fn() }),
 }))
 vi.mock("@/components/ui/toaster", () => ({ toast: runtime.toast }))
 
@@ -227,6 +231,7 @@ describe("floor view", () => {
     const details = within(screen.getByRole("dialog", { name: "Table 1" }))
     expect(details.getByText("B0007")).toBeTruthy()
     expect(details.getByText("2× Jollof")).toBeTruthy()
+    expect(details.getByText("Added by Kofi")).toBeTruthy()
     expect(details.getByText("Cash GHS 10.00 · GHS 15.00 to pay")).toBeTruthy()
     expect(details.getByRole("button", { name: "Clear table" })).toBeTruthy()
   })

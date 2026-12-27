@@ -104,12 +104,16 @@ export interface TableVisitOrder {
     status: string
     total: number
     createdAt: string
+    channel: string
+    createdBy: { id: string; name: string }
+    guestProfile: OrderGuestFields["guestProfile"]
     items: Array<{ id: string; name: string; quantity: number }>
   }
 }
 
 /** The QR fields the API adds to every order. */
 export interface OrderGuestFields {
+  createdBy?: { id: string; name: string } | null
   orderPoint?: { id: string; label: string; kind: OrderPointKind } | null
   guestProfile?: {
     displayName: string | null
@@ -126,6 +130,7 @@ export interface OrderGuestFields {
 
 /** Spread into an Order selection set to get the QR fields above. */
 export const ORDER_GUEST_FIELDS = `
+  createdBy { id name }
   orderPoint { id label kind }
   guestProfile { displayName allergies dietaryPreferences allergyNotes }
   declaredPayment { method cashTendered changeDue }
@@ -252,6 +257,35 @@ export const CLOSE_TABLE_SESSION: TypedDocumentNode<
   }
 `
 
+export interface SettleTableInput {
+  idempotencyKey: string
+  sessionId: string
+  method: "CASH" | "TRANSFER"
+  expectedAmount: number
+  cashReceived?: number | null
+}
+
+export const SETTLE_TABLE: TypedDocumentNode<
+  {
+    settleTable: {
+      amount: number
+      changeDue: number
+      orderCount: number
+      closed: boolean
+    }
+  },
+  { input: SettleTableInput }
+> = gql`
+  mutation SettleTable($input: SettleTableInput!) {
+    settleTable(input: $input) {
+      amount
+      changeDue
+      orderCount
+      closed
+    }
+  }
+`
+
 const FLOOR_FIELDS = `
   id label area active
   placement { x y width height shape }
@@ -303,6 +337,18 @@ export const TABLE_VISIT_ORDERS: TypedDocumentNode<
         status
         total
         createdAt
+        channel
+        createdBy {
+          id
+          name
+        }
+        # All of it: a smaller copy would replace the kitchen board's, allergies included.
+        guestProfile {
+          displayName
+          allergies
+          dietaryPreferences
+          allergyNotes
+        }
         items {
           id
           name
