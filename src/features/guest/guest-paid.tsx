@@ -15,6 +15,7 @@ import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { REFUND_TITLE, refundText } from "@/features/guest/refund-notice"
 import { BillProgress } from "@/features/guest/bill-progress"
+import { RateVisit } from "@/features/guest/rate-visit"
 import { formatMoney } from "@/features/guest/money"
 import { PaidArt } from "@/features/guest/split-art"
 import { useTableLive } from "@/features/guest/use-table-live"
@@ -95,6 +96,12 @@ export function GuestPaidScreen({
     pollInterval: 10_000,
   }).data?.myGuestOrder
 
+  // Walk-ins pay before they eat, so they are asked once it is ready.
+  const served =
+    payment?.scope !== "CHECKOUT" ||
+    order?.status === "READY" ||
+    order?.status === "COMPLETED"
+
   const back = billCode ? (
     <Link
       to="/pay"
@@ -134,7 +141,7 @@ export function GuestPaidScreen({
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-white px-6 pt-16 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div className="flex flex-1 flex-col items-center text-center">
+      <div className="flex flex-1 flex-col items-center pb-6 text-center">
         {status === "paid" ? (
           <CheckCircleIcon
             weight="fill"
@@ -196,6 +203,10 @@ export function GuestPaidScreen({
               cashAllowed={venue.cashAllowed && venue.point?.kind === "TABLE"}
             />
           </div>
+        ) : null}
+
+        {payment?.canRate && served ? (
+          <RateVisit reference={payment.reference} />
         ) : null}
 
         {status === "paid" && payment?.scope === "TAB" && token ? (

@@ -11,6 +11,8 @@ import { DataTable } from "@/components/ui/data-table"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { formatMoney } from "@/features/menu/model"
 import { useTablePagination } from "@/lib/table-state"
+import { RATING_FIELDS, RatingList } from "@/features/ratings/ratings"
+import type { GuestRating } from "@/features/ratings/ratings"
 import { useUrlState } from "@/lib/url-state"
 
 const CUSTOMERS_QUERY = gql`
@@ -37,6 +39,7 @@ const HISTORY_QUERY = gql`
       total
       createdAt
     }
+    customerRatings(customerId: $customerId) { ${RATING_FIELDS} }
     customerMessages(customerId: $customerId) {
       id
       kind
@@ -76,6 +79,7 @@ interface History {
     total: number
     createdAt: string
   }>
+  customerRatings: GuestRating[]
   customerMessages: Array<{
     id: string
     kind: string
@@ -317,6 +321,12 @@ export function Customers() {
                       )}
                     </ul>
                   </section>
+                  {history.data && history.data.customerRatings.length > 0 && (
+                    <section>
+                      <h2 className="text-base font-semibold">Ratings</h2>
+                      <RatingList ratings={history.data.customerRatings} />
+                    </section>
+                  )}
                   <section>
                     <h2 className="text-base font-semibold">Message history</h2>
                     <ul className="mt-3 divide-y divide-border/60">
