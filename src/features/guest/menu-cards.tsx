@@ -5,6 +5,7 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react"
 
+import { backAt, isOff } from "@/features/menu/category-pause"
 import type { CSSProperties, KeyboardEvent } from "react"
 
 import { cn } from "@/lib/utils"
@@ -147,7 +148,7 @@ export function FeaturedCard({
             <Badge badge={badge} />
           ) : (
             <span className="rounded-full bg-neutral-900 px-2 py-1 text-[11px] font-semibold text-white">
-              Sold out
+              {unavailableLabel(item)}
             </span>
           )}
         </div>
@@ -166,6 +167,22 @@ export function FeaturedCard({
   )
 }
 
+/** Why an item can't be ordered: its category is off, or it ran out. */
+export function unavailableLabel(item: GuestMenuItem) {
+  return item.categoryOff ? "Not served now" : "Sold out"
+}
+
+/** Under a category's name while the restaurant isn't serving it. */
+export function CategoryOffNote({ category }: { category: GuestMenuCategory }) {
+  if (!isOff(category)) return null
+  return (
+    <p className="mt-0.5 text-sm text-neutral-500">
+      Not served right now
+      {category.offUntil ? ` · back at ${backAt(category.offUntil)}` : ""}
+    </p>
+  )
+}
+
 export function CategoryTile({
   category,
   items,
@@ -181,7 +198,10 @@ export function CategoryTile({
   return (
     <button type="button" onClick={onOpen} className="text-left">
       <div
-        className="relative aspect-[3/2] overflow-hidden rounded-[var(--guest-card-radius)]"
+        className={cn(
+          "relative aspect-[3/2] overflow-hidden rounded-[var(--guest-card-radius)]",
+          isOff(category) && "opacity-50"
+        )}
         style={{
           ...tintStyle(index + 2),
           ...(category.color && !image
@@ -201,6 +221,7 @@ export function CategoryTile({
         )}
       </div>
       <p className="mt-2 text-[15px] font-semibold">{category.name}</p>
+      <CategoryOffNote category={category} />
     </button>
   )
 }
@@ -238,7 +259,7 @@ export function ItemRow({
             {formatMoney(item.price, currency)}
           </span>
           {!item.available ? (
-            <span className="text-neutral-400">Sold out</span>
+            <span className="text-neutral-400">{unavailableLabel(item)}</span>
           ) : badge ? (
             <Badge badge={badge} />
           ) : null}
@@ -345,7 +366,7 @@ function WideCard({
                   : item.preparationTimeMinutes
                     ? `${item.preparationTimeMinutes} min`
                     : null
-                : "Sold out"}
+                : unavailableLabel(item)}
             </span>
           </span>
           {canOrder && item.available ? (
@@ -392,7 +413,9 @@ function GridCard({
       </p>
       <div className="mt-auto flex items-center justify-between gap-2 px-1.5 pt-1.5 pb-1">
         <span className="text-sm text-neutral-600">
-          {item.available ? formatMoney(item.price, currency) : "Sold out"}
+          {item.available
+            ? formatMoney(item.price, currency)
+            : unavailableLabel(item)}
         </span>
         {canOrder && item.available ? (
           <QuickAdd
@@ -427,7 +450,9 @@ function PosterCard({
     >
       <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold">
         <span>
-          {item.available ? formatMoney(item.price, currency) : "Sold out"}
+          {item.available
+            ? formatMoney(item.price, currency)
+            : unavailableLabel(item)}
         </span>
         {item.preparationTimeMinutes ? (
           <span className="rounded-full border border-current px-1.5 py-px">

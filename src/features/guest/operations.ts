@@ -24,6 +24,8 @@ export interface GuestVenue {
   }
   point: { kind: OrderPointKind; label: string } | null
   acceptingOrders: boolean
+  /** Staff stopped orders at this table only. Guests here can still pay. */
+  orderingPausedHere?: boolean
   cashAllowed: boolean
   onlinePaymentAllowed: boolean
   /** Tips to offer before paying by phone. Empty when the restaurant does not ask. */
@@ -52,6 +54,8 @@ export interface GuestMenuItem {
   price: number
   preparationTimeMinutes: number | null
   available: boolean
+  /** Its whole category is off for now, so it isn't sold out. */
+  categoryOff?: boolean
   imageUrl: string | null
   modifierGroups: GuestModifierGroup[]
 }
@@ -60,6 +64,8 @@ export interface GuestMenuCategory {
   name: string
   sortOrder: number
   color: string | null
+  off?: boolean
+  offUntil?: string | null
 }
 export interface GuestMenu {
   categories: GuestMenuCategory[]
@@ -230,6 +236,7 @@ export const GUEST_VENUE: TypedDocumentNode<
         label
       }
       acceptingOrders
+      orderingPausedHere
       cashAllowed
       onlinePaymentAllowed
       tipPercents
@@ -249,6 +256,8 @@ export const GUEST_MENU: TypedDocumentNode<
         name
         sortOrder
         color
+        off
+        offUntil
       }
       items {
         id

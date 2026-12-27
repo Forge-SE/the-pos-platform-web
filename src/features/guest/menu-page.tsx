@@ -6,6 +6,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
+import { CategoryOffNote } from "@/features/guest/menu-cards"
 import type {
   GuestMenuCategory,
   GuestMenuItem,
@@ -238,6 +239,7 @@ export function MenuPage({
             className="pt-6"
           >
             <h2 className="font-heading text-xl">{category.name}</h2>
+            <CategoryOffNote category={category} />
             {renderItems(items)}
           </section>
         ))}

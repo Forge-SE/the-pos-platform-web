@@ -1,5 +1,7 @@
 import { CheckIcon } from "@phosphor-icons/react"
 
+import { useLanguage } from "@/components/language-provider"
+
 export const CATEGORY_COLORS = [
   "#E7EED8",
   "#F5DFC5",
@@ -20,6 +22,7 @@ export function CategoryCard({
   active = false,
   onClick,
   fullWidth = false,
+  off = false,
 }: {
   name: string
   color?: string | null
@@ -27,7 +30,10 @@ export function CategoryCard({
   active?: boolean
   onClick?: () => void
   fullWidth?: boolean
+  /** The restaurant isn't serving it right now. */
+  off?: boolean
 }) {
+  const { t } = useLanguage()
   const background = categoryColor(color)
   const channels = [1, 3, 5].map((offset) => {
     const value = parseInt(background.slice(offset, offset + 2), 16) / 255
@@ -43,7 +49,7 @@ export function CategoryCard({
       aria-pressed={active}
       onClick={onClick}
       style={{ backgroundColor: background, color: foreground }}
-      className={`relative flex min-h-28 ${fullWidth ? "w-full" : "w-40"} shrink-0 flex-col justify-between overflow-hidden rounded-lg p-4 text-left outline-offset-4 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring ${active ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""}`}
+      className={`relative flex min-h-28 ${fullWidth ? "w-full" : "w-40"} shrink-0 flex-col justify-between overflow-hidden rounded-lg p-4 text-left outline-offset-4 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring ${active ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""} ${off ? "opacity-50" : ""}`}
     >
       <svg
         aria-hidden="true"
@@ -83,7 +89,7 @@ export function CategoryCard({
       </span>
       {count !== undefined && (
         <span className="relative mt-3 text-xs tabular-nums">
-          {count} {count === 1 ? "item" : "items"}
+          {off ? t("Off") : `${count} ${count === 1 ? "item" : "items"}`}
         </span>
       )}
     </button>
