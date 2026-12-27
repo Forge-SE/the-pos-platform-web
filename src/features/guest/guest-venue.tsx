@@ -43,10 +43,12 @@ import {
   useNow,
 } from "@/features/guest/order-tracker"
 import { DRINKS, buildRound, isRoundDue } from "@/features/guest/round"
+import { WaitLine } from "@/features/guest/wait-line"
 import {
   GUEST_MENU,
   GUEST_TRENDING,
   GUEST_VENUE,
+  GUEST_WAITS,
   MY_GUEST_ORDERS,
   MY_LAST_ROUND,
   MY_RECENT_ORDERS,
@@ -143,6 +145,11 @@ export function GuestVenueScreen({
   })
   // Both are extras: if either fails, the menu simply shows without it.
   const trendingQuery = useQuery(GUEST_TRENDING, { variables: { slug } })
+  // Not cached: its venue has no id, so it would replace the one above.
+  const waitsQuery = useQuery(GUEST_WAITS, {
+    variables: { slug, token },
+    fetchPolicy: "no-cache",
+  })
   const lastRound = useQuery(MY_LAST_ROUND, {
     variables: { slug, token: token ?? "" },
     skip: !session || !token,
@@ -165,11 +172,13 @@ export function GuestVenueScreen({
 
   const refetchVenue = venueQuery.refetch
   const refetchMenu = menuQuery.refetch
+  const refetchWaits = waitsQuery.refetch
   /** What can be ordered changes during service. What is on screen stays if this fails. */
   const refresh = useCallback(() => {
     refetchVenue().catch(() => undefined)
     refetchMenu().catch(() => undefined)
-  }, [refetchVenue, refetchMenu])
+    refetchWaits().catch(() => undefined)
+  }, [refetchVenue, refetchMenu, refetchWaits])
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState === "visible") refresh()
@@ -187,6 +196,11 @@ export function GuestVenueScreen({
   const currency = venue?.restaurant.currency ?? "GHS"
   const tableMode = venue?.point?.kind === "TABLE"
   const canOrder = Boolean(venue?.acceptingOrders && venue.point && token)
+  const waits = canOrder ? (waitsQuery.data?.guestVenue.waits ?? []) : []
+  // The wait may have changed while the guest was choosing.
+  useEffect(() => {
+    if (cartOpen) refetchWaits().catch(() => undefined)
+  }, [cartOpen, refetchWaits])
 
   const reorderNames = useMemo(
     () =>
@@ -514,6 +528,8 @@ export function GuestVenueScreen({
               </p>
             ) : null}
 
+            <WaitLine waits={waits} className="mt-3" />
+
             {venue.point && token && !venue.acceptingOrders ? (
               <Notice>
                 {venue.orderingPausedHere
@@ -690,6 +706,7 @@ export function GuestVenueScreen({
           onOpenChange={setCartOpen}
           cart={cart}
           venue={venue}
+          waits={waits}
           slug={slug}
           token={token}
           session={hasName ? session : null}

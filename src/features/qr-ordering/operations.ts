@@ -439,6 +439,35 @@ export const FLOOR_TABLES: TypedDocumentNode<{ floorTables: FloorTable[] }> =
   }
 `
 
+/** How long guests are told their order takes, for one station. */
+export interface WaitTime {
+  /** Null when the restaurant has no stations. */
+  stationId: string | null
+  name: string | null
+  /** What guests see; null when there is nothing to go on. */
+  minutes: number | null
+  /** What staff set; null while it is estimated. */
+  setMinutes: number | null
+  until: string | null
+}
+
+const WAIT_FIELDS = `stationId name minutes setMinutes until`
+
+export const WAIT_TIMES: TypedDocumentNode<{ waitTimes: WaitTime[] }> = gql`
+  query WaitTimes {
+    waitTimes { ${WAIT_FIELDS} }
+  }
+`
+
+export const SET_WAIT_TIME: TypedDocumentNode<
+  { setWaitTime: WaitTime[] },
+  { stationId: string | null; minutes: number | null }
+> = gql`
+  mutation SetWaitTime($stationId: ID, $minutes: Int) {
+    setWaitTime(stationId: $stationId, minutes: $minutes) { ${WAIT_FIELDS} }
+  }
+`
+
 export const SAVE_FLOOR_LAYOUT: TypedDocumentNode<
   { saveFloorLayout: FloorTable[] },
   { tables: FloorTableInput[] }
