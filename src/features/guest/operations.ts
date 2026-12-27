@@ -146,6 +146,22 @@ export interface GuestBill {
   /** What staff took at the till, such as cash. */
   paidWithStaff: number
 }
+/** One order's own bill, opened from the QR code printed on it. */
+export interface GuestOrderBill {
+  restaurant: Pick<
+    GuestVenue["restaurant"],
+    "name" | "slug" | "currency" | "logoUrl"
+  >
+  ticketNumber: string
+  tableLabel: string | null
+  status: "OPEN" | "PAID" | "CANCELLED"
+  bill: GuestBill
+  payable: boolean
+  /** Why an open bill can't be paid by phone. */
+  problem: string | null
+  tipPercents: number[]
+  atMomoPaused: boolean
+}
 /** Which part of the bill to pay: exactly one of these. */
 export type TableShare =
   | { people: number }
@@ -188,7 +204,8 @@ export interface GuestPricedCart {
 }
 export interface GuestPayment {
   id: string
-  scope: "CHECKOUT" | "TAB"
+  /** TAB pays a table's bill, ORDER one order from its printed bill. */
+  scope: "CHECKOUT" | "TAB" | "ORDER"
   /** REFUND_DUE: paid, but the order could not be placed. */
   status: "PENDING" | "SUCCESS" | "FAILED" | "REFUND_DUE"
   amount: number
@@ -215,6 +232,13 @@ const ORDER_FIELDS = `
   parts { name status }
 `
 const REQUEST_FIELDS = `id kind status amountDue cashTendered changeDue createdAt`
+const BILL_FIELDS = `
+  orders { order { ${ORDER_FIELDS} } paid remaining }
+  items { id name quantity amount left leftAmount mine takenBy }
+  total paid remaining beingPaid splitPeople splitPaid
+  payers { id name status amount mine }
+  paidWithStaff
+`
 const PAYMENT_FIELDS = `id scope status amount tip currency reference authorizationUrl orderId paidAt`
 
 export const GUEST_VENUE: TypedDocumentNode<
@@ -378,17 +402,19 @@ export const MY_TABLE_BILL: TypedDocumentNode<
   { slug: string; token: string }
 > = gql`
   query MyTableBill($slug: String!, $token: String!) {
-    myTableBill(slug: $slug, token: $token) {
-      orders { order { ${ORDER_FIELDS} } paid remaining }
-      items { id name quantity amount left leftAmount mine takenBy }
-      total
-      paid
-      remaining
-      beingPaid
-      splitPeople
-      splitPaid
-      payers { id name status amount mine }
-      paidWithStaff
+    myTableBill(slug: $slug, token: $token) { ${BILL_FIELDS} }
+  }
+`
+
+export const GUEST_ORDER_BILL: TypedDocumentNode<
+  { guestOrderBill: GuestOrderBill },
+  { code: string }
+> = gql`
+  query GuestOrderBill($code: String!) {
+    guestOrderBill(code: $code) {
+      restaurant { name slug currency logoUrl }
+      ticketNumber tableLabel status payable problem tipPercents atMomoPaused
+      bill { ${BILL_FIELDS} }
     }
   }
 `
@@ -589,6 +615,32 @@ export const PAY_TABLE_BILL: TypedDocumentNode<
 > = gql`
   mutation PayTableBill($idempotencyKey: String!, $slug: String!, $token: String!, $tip: Int, $share: TableShareInput, $expectedAmount: Int) {
     payTableBill(idempotencyKey: $idempotencyKey, slug: $slug, token: $token, tip: $tip, share: $share, expectedAmount: $expectedAmount) { ${PAYMENT_FIELDS} }
+  }
+`
+
+/** For someone paying a printed bill, who isn't asked for a name. */
+export const START_PAYER_SESSION: TypedDocumentNode<
+  { startPayerSession: GuestSession & { newAccount: boolean } },
+  { code: string }
+> = gql`
+  mutation StartPayerSession($code: String!) {
+    startPayerSession(code: $code) { ${GUEST_SESSION_FIELDS} }
+  }
+`
+
+export const PAY_ORDER_BILL: TypedDocumentNode<
+  { payOrderBill: GuestPayment },
+  {
+    idempotencyKey: string
+    code: string
+    tip?: number | null
+    share?: TableShare | null
+    /** The share as shown, without the tip: refused if the bill has changed. */
+    expectedAmount?: number
+  }
+> = gql`
+  mutation PayOrderBill($idempotencyKey: String!, $code: String!, $tip: Int, $share: TableShareInput, $expectedAmount: Int) {
+    payOrderBill(idempotencyKey: $idempotencyKey, code: $code, tip: $tip, share: $share, expectedAmount: $expectedAmount) { ${PAYMENT_FIELDS} }
   }
 `
 

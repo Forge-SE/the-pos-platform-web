@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
+import { QrCodeIcon } from "@phosphor-icons/react"
 
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ import {
   canRecordManualMomo,
   useManualMomo,
 } from "@/features/orders/manual-momo"
+import { ReceiptDialog } from "@/features/orders/receipt-dialog"
 import { PricingDialog } from "@/features/pricing/modals/pricing-dialog"
 import { uiAction } from "@/lib/analytics/ui-actions"
 import { getAccessTokenProfile } from "@/lib/auth-token"
@@ -107,12 +109,27 @@ export function TakeOrderPayment({
     fetchPolicy: "network-only",
     notifyOnNetworkStatusChange: true,
   })
+  const [billOpen, setBillOpen] = useState(false)
   const remaining = data?.order?.remaining
+  if (billOpen)
+    return (
+      <ReceiptDialog
+        orderId={order.id}
+        open
+        onOpenChange={(open) => {
+          if (open) return
+          setBillOpen(false)
+          // They may have paid while the code was on screen.
+          void refetch().catch(() => undefined)
+        }}
+      />
+    )
   if (remaining)
     return (
       <TakePaymentDialog
         key={remaining}
         order={{ ...order, total: remaining }}
+        onShowBill={() => setBillOpen(true)}
         onClose={onClose}
         onPaid={onPaid}
       />
@@ -148,10 +165,12 @@ export function TakePaymentDialog({
   order,
   onClose,
   onPaid,
+  onShowBill,
 }: {
   order: { id: string; ticketNumber: string; total: number }
   onClose: () => void
   onPaid: () => void
+  onShowBill?: () => void
 }) {
   const { t } = useLanguage()
   const { has } = usePlanAccess()
@@ -420,6 +439,19 @@ export function TakePaymentDialog({
               ? "Send MoMo prompt"
               : `${t("Take payment")} · ${formatMoney(order.total)}`}
         </Button>
+        {onShowBill && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full"
+            disabled={loading}
+            onClick={onShowBill}
+            {...uiAction("bill_opened")}
+          >
+            <QrCodeIcon aria-hidden="true" data-icon="inline-start" />
+            {t("Show or print the bill")}
+          </Button>
+        )}
       </form>
     </PricingDialog>
   )

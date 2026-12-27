@@ -22,13 +22,17 @@ import { progressCopy } from "@/features/guest/order-progress"
 import { ProgressBar } from "@/features/guest/order-tracker"
 import {
   CONFIRM_GUEST_PAYMENT,
+  GUEST_ORDER_BILL,
   GUEST_VENUE,
   MY_GUEST_ORDER,
   MY_TABLE_BILL,
 } from "@/features/guest/operations"
-import type { GuestPayment } from "@/features/guest/operations"
+import type { GuestBill, GuestPayment } from "@/features/guest/operations"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
-import { recallPointToken } from "@/features/guest/use-guest-session"
+import {
+  recallBill,
+  recallPointToken,
+} from "@/features/guest/use-guest-session"
 
 const CHECK_EVERY_MS = 3_000
 const SLOW_AFTER = 20
@@ -52,6 +56,7 @@ export function GuestPaidScreen({
   const [attempts, setAttempts] = useState(0)
   const [confirm] = useMutation(CONFIRM_GUEST_PAYMENT)
   const token = recallPointToken(slug)
+  const billCode = payment?.scope === "ORDER" ? recallBill(slug) : undefined
   useGuestTheme(slug)
 
   useEffect(() => {
@@ -90,7 +95,15 @@ export function GuestPaidScreen({
     pollInterval: 10_000,
   }).data?.myGuestOrder
 
-  const back = (
+  const back = billCode ? (
+    <Link
+      to="/pay"
+      search={{ b: billCode }}
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-guest-accent px-5 text-[15px] font-semibold text-guest-on-accent transition active:scale-[0.98]"
+    >
+      Back to the bill
+    </Link>
+  ) : (
     <Link
       to="/r/$slug"
       params={{ slug }}
@@ -162,7 +175,9 @@ export function GuestPaidScreen({
               }. ${
                 payment.scope === "CHECKOUT"
                   ? "Your order is with the kitchen."
-                  : "Thanks, your table's tab is updated."
+                  : payment.scope === "ORDER"
+                    ? "Thanks, staff can see it on their till."
+                    : "Thanks, your table's tab is updated."
               }`
             : status === "refund" && payment
               ? refundText(payment)
@@ -189,6 +204,10 @@ export function GuestPaidScreen({
             token={token}
             currency={payment.currency}
           />
+        ) : null}
+
+        {status === "paid" && billCode && payment ? (
+          <OrderBillProgress code={billCode} currency={payment.currency} />
         ) : null}
 
         {order ? (
@@ -252,17 +271,54 @@ function TableProgress({
     active: true,
     onChange: () => void refetch().catch(() => undefined),
   })
-  const bill = data?.myTableBill
-  // Once everything is paid and served, the tab closes and there is no bill.
+  return (
+    <RestOfBill
+      bill={data?.myTableBill}
+      currency={currency}
+      paid="The whole table is paid"
+    />
+  )
+}
+
+/** After paying part of a printed bill: how the rest is getting on. */
+function OrderBillProgress({
+  code,
+  currency,
+}: {
+  code: string
+  currency: string
+}) {
+  const { data } = useQuery(GUEST_ORDER_BILL, {
+    variables: { code },
+    pollInterval: 10_000,
+    fetchPolicy: "network-only",
+  })
+  return (
+    <RestOfBill
+      bill={data?.guestOrderBill.bill}
+      currency={currency}
+      paid="The whole bill is paid"
+    />
+  )
+}
+
+function RestOfBill({
+  bill,
+  currency,
+  paid,
+}: {
+  bill: GuestBill | undefined
+  currency: string
+  paid: string
+}) {
+  // Once everything is paid and served, a table's tab closes and there is no bill.
   if (!bill || bill.total === 0) return null
   return (
     <section className="motion-enter mt-8 w-full space-y-4 rounded-3xl bg-neutral-50 p-5 text-left">
       {bill.remaining === 0 ? (
         <div className="motion-enter text-center">
           <PaidArt className="mx-auto h-24 w-32" />
-          <h2 className="font-heading text-xl font-bold">
-            The whole table is paid
-          </h2>
+          <h2 className="font-heading text-xl font-bold">{paid}</h2>
         </div>
       ) : (
         <div>

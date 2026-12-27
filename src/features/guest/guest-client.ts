@@ -79,6 +79,7 @@ export function createGuestApolloClient() {
         GuestVenue: { keyFields: false },
         GuestMenu: { keyFields: false },
         GuestBill: { keyFields: false },
+        GuestOrderBill: { keyFields: false },
         GuestRestaurant: { keyFields: ["slug"] },
       },
     }),

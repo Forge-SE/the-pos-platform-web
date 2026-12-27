@@ -14,6 +14,9 @@ import type {
   GuestBillItem,
   TableShare,
 } from "@/features/guest/operations"
+import { SlideToPay } from "@/features/guest/slide-to-pay"
+import { TipPicker } from "@/features/guest/tip-picker"
+import type { Tip } from "@/features/guest/tip-picker"
 import {
   AmountArt,
   EqualArt,
@@ -194,6 +197,69 @@ const CHOICES = [
     Art: AmountArt,
   },
 ] as const
+
+export const SPLIT_TITLE: Record<Exclude<ShareMode, "all">, string> = {
+  equal: "Split equally",
+  items: "Pay for my items",
+  amount: "Pay an amount",
+}
+
+/** Where a guest sets the share they chose. */
+export function SharePicker(props: {
+  bill: GuestBill
+  share: Share
+  currency: string
+}) {
+  const { mode } = props.share
+  return (
+    <div key={mode} className="motion-enter">
+      {mode === "equal" ? (
+        <EqualPicker {...props} />
+      ) : mode === "items" ? (
+        <ItemPicker {...props} />
+      ) : (
+        <AmountPicker {...props} />
+      )}
+    </div>
+  )
+}
+
+/** The tip, and the slider that pays the chosen share. */
+export function PayShare({
+  share,
+  tip,
+  tipPercents,
+  currency,
+  busy,
+  onPay,
+}: {
+  share: Share
+  tip: Tip
+  tipPercents: number[]
+  currency: string
+  busy: boolean
+  onPay: () => void
+}) {
+  return (
+    <>
+      <TipPicker percents={tipPercents} tip={tip} currency={currency} />
+      <SlideToPay
+        label={
+          share.amount > 0
+            ? `Slide to pay ${formatMoney(share.amount + tip.amount, currency)}`
+            : share.mode === "items"
+              ? "Choose your items"
+              : "Enter an amount"
+        }
+        busy={busy}
+        disabled={
+          share.amount <= 0 || Boolean(share.problem) || Boolean(tip.problem)
+        }
+        onConfirm={onPay}
+      />
+    </>
+  )
+}
 
 export function EqualPicker({
   bill,

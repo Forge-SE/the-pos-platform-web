@@ -1,3 +1,5 @@
+import { useMemo } from "react"
+import { useLanguage } from "@/components/language-provider"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
 import { gql } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
@@ -10,6 +12,7 @@ import { DigitalReceipt } from "./digital-receipt"
 import type { ReceiptDetails } from "./digital-receipt"
 import { toast } from "@/components/ui/toaster"
 import { mutationMessage } from "@/features/menu/model"
+import { qrSvg, svgDataUrl } from "@/features/qr-ordering/qr-art"
 import { uiAction } from "@/lib/analytics/ui-actions"
 
 const RETRY_RECEIPT = gql`
@@ -28,6 +31,7 @@ const RECEIPT_QUERY = gql`
       receiptNumber
       status
       text
+      payUrl
       details {
         restaurantName
         restaurantAddress
@@ -73,6 +77,8 @@ interface ReceiptData {
     receiptNumber: string
     status: string
     text: string
+    /** What the bill's QR code opens. Null once there is nothing to pay by phone. */
+    payUrl: string | null
     details: ReceiptDetails
   } | null
 }
@@ -96,6 +102,12 @@ export function ReceiptDialog({
   )
   const receipt =
     data?.receipt?.details.orderId === orderId ? data.receipt : null
+  const { t } = useLanguage()
+  const payUrl = receipt?.payUrl
+  const payCode = useMemo(
+    () => (payUrl ? svgDataUrl(qrSvg(payUrl)) : null),
+    [payUrl]
+  )
   const [retryReceipt, { loading: retrying }] = useMutation(RETRY_RECEIPT)
   async function retryDelivery() {
     if (!orderId || retrying) return
@@ -127,10 +139,15 @@ export function ReceiptDialog({
           <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3 print:hidden">
             <div>
               <Dialog.Title className="text-base font-semibold tracking-[-0.02em]">
-                Receipt {receipt ? `#${receipt.receiptNumber}` : ""}
+                {t(payCode ? "Bill" : "Receipt")}{" "}
+                {receipt ? `#${receipt.receiptNumber}` : ""}
               </Dialog.Title>
               <Dialog.Description className="text-xs text-muted-foreground">
-                Your digital copy, ready to view or print.
+                {t(
+                  payCode
+                    ? "Guests scan the code to pay this order by phone."
+                    : "Your digital copy, ready to view or print."
+                )}
               </Dialog.Description>
             </div>
             <Dialog.Close
@@ -150,6 +167,18 @@ export function ReceiptDialog({
               />
             ) : receipt ? (
               <>
+                {payCode && (
+                  <div className="mb-3 rounded-xl border border-border/70 bg-white p-4 text-center text-black print:hidden">
+                    <img
+                      src={payCode}
+                      alt={t("QR code to pay this bill")}
+                      className="mx-auto size-44"
+                    />
+                    <p className="mt-2 text-sm font-semibold">
+                      {t("Scan to pay this bill")}
+                    </p>
+                  </div>
+                )}
                 <div className="print:hidden">
                   <DigitalReceipt
                     receiptNumber={receipt.receiptNumber}
@@ -167,6 +196,12 @@ export function ReceiptDialog({
                   <pre className="receipt-print mx-auto hidden w-fit font-mono text-[11px] leading-[1.5] whitespace-pre text-black print:block">
                     {receipt.text}
                   </pre>
+                  {payCode && (
+                    <div className="text-center text-[11px] text-black">
+                      <img src={payCode} alt="" className="mx-auto size-40" />
+                      {t("Scan to pay this bill")}
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -207,11 +242,19 @@ export function ReceiptDialog({
                 printWindow.document.title = `Receipt ${receipt.receiptNumber}`
                 const style = printWindow.document.createElement("style")
                 style.textContent =
-                  "body{margin:16px;background:white;color:black}pre{font:11px/1.5 monospace;white-space:pre;width:fit-content;margin:auto}@page{margin:8mm}"
+                  "body{margin:16px;background:white;color:black}pre{font:11px/1.5 monospace;white-space:pre;width:fit-content;margin:auto}figure{margin:0;text-align:center;font:12px/1.5 monospace}img{width:40mm;height:40mm}@page{margin:8mm}"
                 printWindow.document.head.append(style)
                 const text = printWindow.document.createElement("pre")
                 text.textContent = receipt.text
                 printWindow.document.body.append(text)
+                if (payCode) {
+                  const code = printWindow.document.createElement("figure")
+                  const image = printWindow.document.createElement("img")
+                  image.src = payCode
+                  code.append(image, document.createElement("br"))
+                  code.append(t("Scan to pay this bill"))
+                  printWindow.document.body.append(code)
+                }
                 printWindow.setTimeout(() => {
                   if (printWindow.closed) return
                   printWindow.focus()
@@ -221,7 +264,7 @@ export function ReceiptDialog({
               }}
             >
               <PrinterIcon aria-hidden="true" data-icon="inline-start" />
-              Print receipt
+              {t(payCode ? "Print bill" : "Print receipt")}
             </Button>
             <Button
               variant="outline"

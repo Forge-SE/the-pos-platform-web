@@ -65,7 +65,7 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
       key: "tableOrderingEnabled",
       title: "Table ordering",
       description:
-        "Guests scan the code on their table, order, and pay from their phone. Orders arrive here like any other.",
+        "Guests scan the code on their table, order, and pay from their phone. When this is off, they can still scan it to pay for what staff rang up, if Paystack is connected.",
     },
     {
       key: "walkInOrderingEnabled",

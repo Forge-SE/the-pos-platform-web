@@ -23,19 +23,18 @@ import {
 import { ORDER_STATUS_LABEL } from "@/features/guest/labels"
 import { BillProgress } from "@/features/guest/bill-progress"
 import {
-  AmountPicker,
-  EqualPicker,
-  ItemPicker,
+  PayShare,
+  SPLIT_TITLE,
+  SharePicker,
   SplitChoices,
   payable,
   useShare,
 } from "@/features/guest/share-picker"
-import type { ShareMode } from "@/features/guest/share-picker"
 import { PaidArt } from "@/features/guest/split-art"
 import { useTableLive } from "@/features/guest/use-table-live"
 import { SplitInvite, splitToJoin } from "@/features/guest/split-invite"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
-import { TipPicker, useTip } from "@/features/guest/tip-picker"
+import { useTip } from "@/features/guest/tip-picker"
 import {
   formatMoney,
   parseCashAmount,
@@ -57,12 +56,6 @@ import type {
 
 /** A safety net: changes normally arrive live. */
 const POLL_MS = 10_000
-
-const SPLIT_TITLE: Record<Exclude<ShareMode, "all">, string> = {
-  equal: "Split equally",
-  items: "Pay for my items",
-  amount: "Pay an amount",
-}
 
 const REQUEST_LABEL: Record<GuestRequestKind, string> = {
   CALL_WAITER: "Waiter called",
@@ -283,29 +276,14 @@ export function TabSheet({
                   you can pay in about 5 minutes.
                 </p>
               ) : venue.onlinePaymentAllowed ? (
-                <>
-                  <TipPicker
-                    percents={venue.tipPercents}
-                    tip={tip}
-                    currency={currency}
-                  />
-                  <SlideToPay
-                    label={
-                      share.amount > 0
-                        ? `Slide to pay ${formatMoney(share.amount + tip.amount, currency)}`
-                        : share.mode === "items"
-                          ? "Choose your items"
-                          : "Enter an amount"
-                    }
-                    busy={payState.loading || redirecting}
-                    disabled={
-                      share.amount <= 0 ||
-                      Boolean(share.problem) ||
-                      Boolean(tip.problem)
-                    }
-                    onConfirm={() => void payOnline()}
-                  />
-                </>
+                <PayShare
+                  share={share}
+                  tip={tip}
+                  tipPercents={venue.tipPercents}
+                  currency={currency}
+                  busy={payState.loading || redirecting}
+                  onPay={() => void payOnline()}
+                />
               ) : null}
               {splitting ? null : (
                 <div className="flex gap-2">
@@ -340,15 +318,7 @@ export function TabSheet({
       {choosing ? (
         <SplitChoices onChoose={share.setMode} />
       ) : splitting ? (
-        <div key={share.mode} className="motion-enter">
-          {share.mode === "equal" ? (
-            <EqualPicker bill={tab} share={share} currency={currency} />
-          ) : share.mode === "items" ? (
-            <ItemPicker bill={tab} share={share} currency={currency} />
-          ) : (
-            <AmountPicker bill={tab} share={share} currency={currency} />
-          )}
-        </div>
+        <SharePicker bill={tab} share={share} currency={currency} />
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-2">

@@ -37,6 +37,25 @@ export function rememberPointToken(slug: string, token: string | undefined) {
   }
 }
 
+const billKey = (slug: string) => `ovaal.guest.bill.${slug}`
+
+/** Remembers a printed bill's code, for the same reason. */
+export function rememberBill(slug: string, code: string) {
+  try {
+    window.sessionStorage.setItem(billKey(slug), code)
+  } catch {
+    // Storage unavailable; the guest can scan the bill again.
+  }
+}
+
+export function recallBill(slug: string): string | undefined {
+  try {
+    return window.sessionStorage.getItem(billKey(slug)) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function recallPointToken(slug: string): string | undefined {
   try {
     return window.sessionStorage.getItem(tokenKey(slug)) ?? undefined

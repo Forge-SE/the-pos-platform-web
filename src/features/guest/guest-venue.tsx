@@ -607,10 +607,11 @@ export function GuestVenueScreen({
             pill={theme.paged}
             onClick={() => setCartOpen(true)}
           />
-        ) : tableMode && session && token ? (
+        ) : tableMode && token ? (
+          // Also before a guest has ordered: staff may have rung it up.
           <button
             type="button"
-            onClick={() => setTabOpen(true)}
+            onClick={() => (session ? setTabOpen(true) : openTab())}
             className="pointer-events-auto ml-auto flex h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold shadow-xl ring-1 ring-black/5 transition active:scale-[0.98]"
           >
             <ReceiptIcon weight="bold" className="size-5" />

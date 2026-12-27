@@ -820,6 +820,15 @@ const french: Record<string, string> = {
   "to pay": "à payer",
   "1 payment": "1 paiement",
   "Left to pay": "Reste à payer",
+  "Print bill": "Imprimer l’addition",
+  "Print receipt": "Imprimer le reçu",
+  "Scan to pay this bill": "Scannez pour payer cette addition",
+  "QR code to pay this bill": "QR code pour payer cette addition",
+  "Show or print the bill": "Afficher ou imprimer l’addition",
+  "Guests scan the code to pay this order by phone.":
+    "Les clients scannent le code pour payer cette commande par téléphone.",
+  "Your digital copy, ready to view or print.":
+    "Votre copie numérique, prête à consulter ou à imprimer.",
   "Could not load what is left to pay.":
     "Impossible de charger le reste à payer.",
   "This order is already paid.": "Cette commande est déjà réglée.",

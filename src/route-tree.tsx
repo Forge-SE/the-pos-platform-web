@@ -420,6 +420,17 @@ const guestPaidRoute = createRoute({
   head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
 })
 
+const guestBillRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/pay",
+  // In the search, not the path: analytics never keeps the search.
+  validateSearch: (search: Record<string, unknown>): { b?: string } => ({
+    b: typeof search.b === "string" && search.b ? search.b : undefined,
+  }),
+  component: lazyRouteComponent(() => import("@/pages/GuestBill"), "GuestBill"),
+  head: () => ({ meta: [{ title: "Bill" }, ...noIndexMeta] }),
+})
+
 const guestThanksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/r/$slug/thanks",
@@ -447,6 +458,7 @@ export const routeTree = rootRoute.addChildren([
   readyScreenRoute,
   guestOrderRoute,
   guestPaidRoute,
+  guestBillRoute,
   guestThanksRoute,
   loginRoute,
   appLayoutRoute.addChildren([
