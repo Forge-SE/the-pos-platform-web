@@ -19,6 +19,7 @@ interface Summary {
   stars: { stars: number; count: number }[]
   tags: { tag: string; count: number; average: number }[]
   recent: GuestRating[]
+  reviewsOpened: number
 }
 
 const GUEST_RATINGS = gql`
@@ -29,6 +30,7 @@ const GUEST_RATINGS = gql`
       stars { stars count }
       tags { tag count average }
       recent { ${RATING_FIELDS} }
+      reviewsOpened
     }
   }
 `
@@ -67,6 +69,15 @@ export function GuestRatingsCard({ from, to }: { from: string; to: string }) {
                 </p>
               </div>
             </div>
+            {ratings.reviewsOpened > 0 && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                <strong className="font-semibold text-foreground tabular-nums">
+                  {ratings.reviewsOpened}
+                </strong>{" "}
+                {ratings.reviewsOpened === 1 ? "guest" : "guests"} went on to
+                your Google review page.
+              </p>
+            )}
             <ul className="mt-4 space-y-1.5" aria-label="Ratings by stars">
               {ratings.stars.map((row) => (
                 <li key={row.stars} className="flex items-center gap-3 text-xs">

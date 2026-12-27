@@ -36,6 +36,7 @@ import { SubscriptionPanel } from "@/features/subscriptions/subscription-panel"
 import { VoiceSettings } from "@/features/voice/voice-settings"
 import { IntegrationsSettings } from "@/features/delivery/integrations-settings"
 import { InventoryModelSettings } from "@/features/inventory/inventory-model-settings"
+import { GoogleReviewSetting } from "@/features/ratings/google-review-setting"
 import { OrderTextSetting } from "@/features/order-texts/order-text-setting"
 import { PaymentAlertSettings } from "@/features/payouts/payment-alert-settings"
 import { ReadyScreenSetting } from "@/features/ready-screen/ready-screen-setting"
@@ -379,6 +380,7 @@ export function RestaurantBranding({
                 {canManage && <ReadyScreenSetting />}
                 {profile?.role === "OWNER" && <SmallTeamSetting />}
                 {canManage && has("ORDER_READY_SMS") && <OrderTextSetting />}
+                {canManage && <GoogleReviewSetting />}
                 {profile?.role === "OWNER" && <PaymentAlertSettings />}
                 {profile?.role === "OWNER" && has("DAILY_EMAIL") && (
                   <SettingRow

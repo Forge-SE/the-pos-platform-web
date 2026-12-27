@@ -637,6 +637,19 @@ const french: Record<string, string> = {
   "Payments received": "Paiements reçus",
   "Loading…": "Chargement…",
   "Dismiss payment alert": "Fermer l’alerte de paiement",
+  "Google reviews": "Avis Google",
+  "After rating their visit, guests get a button to review you on Google. Everyone who rates sees it, because Google doesn't allow asking only happy guests.":
+    "Après avoir noté leur visite, les clients voient un bouton pour vous laisser un avis sur Google. Tous ceux qui notent le voient, car Google interdit de ne solliciter que les clients satisfaits.",
+  "Google review link": "Lien d’avis Google",
+  "In your Google Business Profile, choose Read reviews, then Get more reviews, and copy the link.":
+    "Dans votre fiche d’établissement Google, choisissez Lire les avis, puis Obtenir plus d’avis, et copiez le lien.",
+  "Try the link": "Tester le lien",
+  "Stop asking": "Ne plus demander",
+  "Google review link saved": "Lien d’avis Google enregistré",
+  "Guests are no longer asked for a Google review":
+    "Les clients ne sont plus invités à laisser un avis Google",
+  "Could not load the Google review link.":
+    "Impossible de charger le lien d’avis Google.",
   "Order-ready text": "SMS de commande prête",
   "The SMS customers get when their order is ready, if they gave their number for updates. Your restaurant's name is always included.":
     "Le SMS que les clients reçoivent quand leur commande est prête, s’ils ont donné leur numéro pour être prévenus. Le nom de votre restaurant y figure toujours.",

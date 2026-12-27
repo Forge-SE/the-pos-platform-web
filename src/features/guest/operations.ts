@@ -218,6 +218,8 @@ export interface GuestPayment {
   paidAt: string | null
   /** Asked for only when confirming: whether to ask how the visit was. */
   canRate?: boolean
+  /** Asked for only when confirming: the restaurant's Google review page. */
+  googleReviewUrl?: string | null
 }
 export type GuestRatingTag = "FOOD" | "DRINKS" | "SERVICE" | "WAIT_TIME"
 
@@ -680,7 +682,16 @@ export const CONFIRM_GUEST_PAYMENT: TypedDocumentNode<
   { reference: string }
 > = gql`
   mutation ConfirmGuestPayment($reference: String!) {
-    confirmGuestPayment(reference: $reference) { ${PAYMENT_FIELDS} canRate }
+    confirmGuestPayment(reference: $reference) { ${PAYMENT_FIELDS} canRate googleReviewUrl }
+  }
+`
+
+export const GOOGLE_REVIEW_OPENED: TypedDocumentNode<
+  { googleReviewOpened: boolean },
+  { reference: string }
+> = gql`
+  mutation GoogleReviewOpened($reference: String!) {
+    googleReviewOpened(reference: $reference)
   }
 `
 

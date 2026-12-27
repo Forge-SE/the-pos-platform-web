@@ -15,13 +15,15 @@ import { RateVisit } from "./rate-visit"
 const runtime = vi.hoisted(() => ({
   send: vi.fn(),
   confirm: vi.fn(),
+  reviewOpened: vi.fn(),
   order: {},
 }))
 vi.mock("@apollo/client/react", () => ({
   useMutation: (mutation: { definitions: { name: { value: string } }[] }) => [
-    mutation.definitions[0].name.value === "RateVisit"
-      ? runtime.send
-      : runtime.confirm,
+    {
+      RateVisit: runtime.send,
+      GoogleReviewOpened: runtime.reviewOpened,
+    }[mutation.definitions[0].name.value] ?? runtime.confirm,
     { loading: false },
   ],
   useQuery: (_query: unknown, options: { skip?: boolean }) => ({
@@ -100,6 +102,37 @@ it("can be put off, and then only opens when asked", async () => {
   await opened()
   expect(runtime.send).not.toHaveBeenCalled()
 })
+
+it.each([1, 5])(
+  "offers a Google review the same way after %i stars",
+  async (stars) => {
+    runtime.send.mockResolvedValue({ data: { rateVisit: true } })
+    runtime.reviewOpened.mockRejectedValue(new Error("Offline"))
+    const url = "https://g.page/r/CdemoOnly/review"
+    render(<RateVisit reference="qr-1" googleReviewUrl={url} />)
+    await opened()
+    expect(text()).not.toContain("Google")
+    fireEvent.click(
+      screen.getByRole("radio", { name: new RegExp(`^${stars} out of 5`) })
+    )
+    tap("Send")
+    const link = await screen.findByRole("link", {
+      name: /Leave a Google review/,
+    })
+    expect(link.getAttribute("href")).toBe(url)
+    expect(text()).toContain("You can also share your experience publicly.")
+    fireEvent.click(link)
+    expect(runtime.reviewOpened).toHaveBeenCalledExactlyOnceWith({
+      variables: { reference: "qr-1" },
+    })
+    // It stays on the page after the drawer is closed.
+    tap("Done")
+    await waitFor(() => expect(text()).not.toContain("Thanks for telling us"))
+    expect(
+      screen.getByRole("link", { name: /Leave a Google review/ })
+    ).toBeTruthy()
+  }
+)
 
 const paid = (change: object) => {
   runtime.confirm.mockResolvedValue({
