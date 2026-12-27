@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
+  BellIcon,
   CheckCircleIcon,
   CreditCardIcon,
   GlobeIcon,
@@ -25,6 +26,7 @@ import {
   SettingsDialog,
   SettingsHeader,
 } from "@/components/settings/settings-layout"
+import { AlertSettings } from "@/features/alerts/alert-settings"
 import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
@@ -92,6 +94,7 @@ type SettingsSection =
   | "qr"
   | "inventory"
   | "integrations"
+  | "alerts"
   | "voice"
   | "preferences"
 
@@ -103,6 +106,7 @@ const sections = [
   { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "integrations", label: "Integrations", icon: PlugsConnectedIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
+  { id: "alerts", label: "Alerts", icon: BellIcon },
   { id: "preferences", label: "Preferences", icon: GlobeIcon },
 ] as const
 
@@ -144,6 +148,7 @@ export function RestaurantBranding({
       skip:
         section === "preferences" ||
         section === "voice" ||
+        section === "alerts" ||
         section === "integrations" ||
         section === "inventory",
     }
@@ -445,6 +450,7 @@ export function RestaurantBranding({
           <FeatureLocked feature="INVENTORY" />
         ))}
       {section === "integrations" && <IntegrationsSettings />}
+      {section === "alerts" && <AlertSettings />}
       {section === "subscription" && (
         <>
           <SettingsHeader

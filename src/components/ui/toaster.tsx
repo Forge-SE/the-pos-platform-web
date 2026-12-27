@@ -7,20 +7,31 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
+import { useLanguage } from "@/components/language-provider"
+
 const toastManager = Toast.createToastManager()
 
 type ToastMessage = {
   title: string
   description?: string
   status?: "success" | "error" | "information"
+  /** Showing the same id twice only shows it once. */
+  id?: string
+  /** Where "Open" goes. With it, the message stays up longer. */
+  href?: string
 }
 
-export function toast({ status = "information", ...message }: ToastMessage) {
+export function toast({
+  status = "information",
+  href,
+  ...message
+}: ToastMessage) {
   return toastManager.add({
     ...message,
     type: status,
     priority: status === "error" ? "high" : "low",
-    timeout: status === "error" ? 8000 : 5000,
+    timeout: href ? 15000 : status === "error" ? 8000 : 5000,
+    data: { href },
   })
 }
 
@@ -34,7 +45,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastList() {
-  const { toasts } = Toast.useToastManager()
+  const { t } = useLanguage()
+  const { toasts } = Toast.useToastManager<{ href?: string }>()
   return (
     <Toast.Portal>
       <Toast.Viewport className="pointer-events-none fixed right-4 bottom-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 outline-none">
@@ -59,6 +71,14 @@ function ToastList() {
               <Toast.Content className="min-w-0 flex-1 pt-0.5">
                 <Toast.Title className="text-sm font-medium" />
                 <Toast.Description className="mt-0.5 text-sm text-muted-foreground empty:hidden" />
+                {item.data?.href && (
+                  <a
+                    href={item.data.href}
+                    className="mt-2 inline-flex min-h-8 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {t("Open")}
+                  </a>
+                )}
               </Toast.Content>
               <Toast.Close
                 aria-label="Dismiss notification"

@@ -15,6 +15,7 @@ import type { Icon } from "@phosphor-icons/react"
 
 import { useLanguage } from "@/components/language-provider"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
+import { useUrlState } from "@/lib/url-state"
 import {
   MIN_SQUARE,
   NO_AREA,
@@ -99,10 +100,16 @@ export function FloorView({
 }) {
   const { t } = useLanguage()
   const [chosenArea, setArea] = useState<string | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // In the address, so an alert can open one table.
+  const [selectedId, setSelectedId] = useUrlState("table")
+  const selected = tables.find((table) => table.id === selectedId)
   const areas = areasOf(tables)
   const area =
-    chosenArea !== null && areas.includes(chosenArea) ? chosenArea : areas[0]
+    chosenArea !== null && areas.includes(chosenArea)
+      ? chosenArea
+      : selected
+        ? (selected.area ?? NO_AREA)
+        : areas[0]
   const here = sortTables(
     tables.filter((table) => (table.area ?? NO_AREA) === area)
   )
@@ -111,7 +118,6 @@ export function FloorView({
   )
   const unplaced = here.filter((table) => !table.placement)
   const bounds = usedBounds(placed.map(({ place }) => place))
-  const selected = tables.find((table) => table.id === selectedId)
   const unansweredIn = (name: string) =>
     tables.filter(
       (table) =>
@@ -196,7 +202,11 @@ export function FloorView({
         now={now}
         changes={changes}
         canPause={canPause}
-        onClose={() => setSelectedId(null)}
+        onClose={() => {
+          // Stay in the area a linked table was in.
+          setArea(area)
+          setSelectedId(null)
+        }}
       />
     </div>
   )

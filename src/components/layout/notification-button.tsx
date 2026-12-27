@@ -11,7 +11,11 @@ import { BellIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/components/language-provider"
+import { toast } from "@/components/ui/toaster"
 import { POLL_INTERVAL } from "@/lib/polling"
+import { manages } from "@/lib/roles"
+import { useUrlState } from "@/lib/url-state"
+import { useSessionProfile } from "@/lib/use-session-profile"
 
 type Notice = {
   id: string
@@ -25,6 +29,14 @@ type Notice = {
 
 /** Matches the server, which returns the newest 40 notifications. */
 const NOTIFICATION_LIMIT = 40
+
+/** These can't wait for someone to look at the bell. */
+const URGENT = new Set([
+  "REQUEST_WAITING",
+  "LOW_RATING",
+  "PAYMENT_FAILURE",
+  "STATION_OFFLINE",
+])
 
 const NOTIFICATIONS_QUERY = gql`
   query RestaurantNotifications {
@@ -73,8 +85,10 @@ function when(value: string, locale: string) {
 
 export function NotificationButton() {
   const { t, locale } = useLanguage()
+  const [, setSettings] = useUrlState("settings")
   const [tab, setTab] = useState<"all" | "inbox" | "archived">("all")
   const client = useApolloClient()
+  const manager = manages(useSessionProfile())
   const { data, refetch } = useQuery<{ notifications: Notice[] }>(
     NOTIFICATIONS_QUERY,
     // New notices arrive over the subscription; the poll only repairs gaps.
@@ -102,7 +116,16 @@ export function NotificationButton() {
             }
           : current
     )
-  }, [raised, client])
+    // There can be two bells on a page; the id keeps it to one message.
+    if (manager && URGENT.has(notice.kind))
+      toast({
+        id: notice.id,
+        title: notice.title,
+        description: notice.body,
+        href: notice.href ?? undefined,
+        status: "error",
+      })
+  }, [raised, client, manager])
 
   const visible = notices.filter((notice) => {
     if (tab === "inbox") return !notice.readAt
@@ -173,7 +196,7 @@ export function NotificationButton() {
               {visible.length === 0 ? (
                 <p className="px-5 py-8 text-sm text-muted-foreground">
                   {t(
-                    "Nothing in this tab. Low stock, large voids, cash variance, payment failures, and offline conflicts show up here."
+                    "Nothing here. Guests kept waiting, payment problems, low stock and other alerts show up here."
                   )}
                 </p>
               ) : (
@@ -196,6 +219,23 @@ export function NotificationButton() {
                 ))
               )}
             </div>
+            {manager && (
+              <Popover.Close
+                render={
+                  <a
+                    href="?settings=alerts"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setSettings("alerts")
+                    }}
+                  />
+                }
+                nativeButton={false}
+                className="flex min-h-12 items-center border-t border-border/70 px-5 text-sm font-medium text-secondary hover:bg-muted/50"
+              >
+                {t("Choose your alerts")}
+              </Popover.Close>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
