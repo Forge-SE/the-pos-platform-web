@@ -190,6 +190,7 @@ export function FloorPanel() {
             requests={live}
             now={now}
             changes={changes}
+            canPause={canEdit && has("QR_TABLE_ORDERING")}
           />
         ))}
       {listView && (

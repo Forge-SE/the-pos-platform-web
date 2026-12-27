@@ -878,6 +878,43 @@ const french: Record<string, string> = {
   Bill: "Addition",
   Cooking: "En cuisine",
   Free: "Libre",
+  "Until I turn it back on": "Jusqu’à ce que je la réactive",
+  "For 1 hour": "Pendant 1 heure",
+  "For 2 hours": "Pendant 2 heures",
+  "Until a set time": "Jusqu’à une heure précise",
+  "Turned off": "Désactivée",
+  "Back on": "Réactivée",
+  "On sale": "En vente",
+  "Off until": "Désactivée jusqu’à",
+  "on sale": "en vente",
+  "Turn off": "Désactiver",
+  "Guests and the till can't order anything in it until it's back on.":
+    "Les clients et la caisse ne peuvent rien y commander tant qu’elle n’est pas réactivée.",
+  "How long for": "Pour combien de temps",
+  "Back on at": "Réactiver à",
+  "Comes back on by itself:": "Se réactive toute seule :",
+  "It comes back on by itself:": "Elle se réactive toute seule :",
+  "is turned off": "est désactivée",
+  "A manager can turn it back on from the Menu page.":
+    "Un responsable peut la réactiver depuis la page Menu.",
+  "On at every table": "Active à toutes les tables",
+  "Off. Guests can still see the menu and pay.":
+    "Désactivée. Les clients peuvent toujours voir le menu et payer.",
+  "On at": "Active à",
+  tables: "tables",
+  "Guests here can order from their phone.":
+    "Les clients peuvent commander depuis leur téléphone.",
+  "The two printed codes have swapped tables.":
+    "Les deux codes imprimés ont échangé leurs tables.",
+  "Move the printed code from": "Déplacer le code imprimé de",
+  "Use this when a printed code now sits on a different table. Nothing to reprint.":
+    "À utiliser quand un code imprimé se trouve maintenant sur une autre table. Rien à réimprimer.",
+  "Swap codes": "Échanger les codes",
+  "The code is now on": "Le code est maintenant sur",
+  "Choose a table": "Choisir une table",
+  "Code printed for": "Code imprimé pour",
+  "Both tables must be free of open tabs. If the printed codes show a table name, swap those labels too.":
+    "Aucune des deux tables ne doit avoir d’addition ouverte. Si les codes imprimés affichent un nom de table, échangez aussi ces étiquettes.",
   "QR ordering is off": "Commande QR désactivée",
   "No one is at this table.": "Personne à cette table.",
   Remaining: "Restant",

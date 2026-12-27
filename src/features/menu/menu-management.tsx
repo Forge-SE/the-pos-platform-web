@@ -40,6 +40,8 @@ import { Switch } from "@/components/ui/switch"
 import { ImportMenuDialog } from "@/features/menu/import/import-menu-dialog"
 import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
+import { isOff } from "@/features/menu/category-pause"
+import { CategorySwitch } from "@/features/menu/category-switch"
 import { CategoryColors } from "@/features/menu/category-colors"
 import { ConfigureOptionsModal } from "@/features/menu/modals/configure-options-modal"
 import { StationSettings } from "@/features/stations/station-settings"
@@ -458,10 +460,17 @@ export function MenuManagement() {
                 .filter((category) => category.items.length > 0)
                 .map((category) => (
                   <section key={category.id} aria-label={category.name}>
-                    <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-                      {category.name} · {category.items.length}
-                    </h2>
-                    <div className="mobile-stacked-list mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="flex min-h-8 items-center justify-between gap-3">
+                      <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+                        {category.name} · {category.items.length}
+                      </h2>
+                      {manages(profile) && (
+                        <CategorySwitch category={category} />
+                      )}
+                    </div>
+                    <div
+                      className={`mobile-stacked-list mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${isOff(category) ? "opacity-60" : ""}`}
+                    >
                       {category.items.map((item) => {
                         const uploadState = uploadStates[item.id] ?? {
                           status: "idle" as const,

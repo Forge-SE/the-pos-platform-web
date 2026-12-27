@@ -155,8 +155,50 @@ describe("QR ordering settings", () => {
       screen.getByRole("switch", { name: "Table 4 accepts orders" })
     )
     expect(runtime.mutate).toHaveBeenCalledWith({
-      variables: { id: "p1", input: { active: false } },
+      variables: { ids: ["p1"], enabled: false },
     })
+  })
+
+  it("stops ordering at every table in an area at once", () => {
+    runtime.points = [
+      point,
+      { ...point, id: "p2", label: "Table 5", orderingPaused: false },
+      { ...point, id: "p3", label: "Table 6", area: null },
+    ]
+    view()
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Phone ordering, Patio" })
+    )
+    expect(runtime.mutate).toHaveBeenCalledWith({
+      variables: { ids: ["p1", "p2"], enabled: false },
+    })
+  })
+
+  it("shows a paused table as off, and turns it back on", () => {
+    runtime.points = [{ ...point, orderingPaused: true }]
+    view()
+    const toggle = screen.getByRole("switch", {
+      name: "Table 4 accepts orders",
+    })
+    expect(toggle).toHaveProperty("ariaChecked", "false")
+    fireEvent.click(toggle)
+    expect(runtime.mutate).toHaveBeenCalledWith({
+      variables: { ids: ["p1"], enabled: true },
+    })
+  })
+
+  it("offers to move a printed code only when there is another table", () => {
+    view()
+    const name = "Move Table 4 code to another table"
+    expect(screen.queryByRole("button", { name })).toBeNull()
+    cleanup()
+    runtime.points = [point, { ...point, id: "p2", label: "Table 5" }]
+    view()
+    fireEvent.click(screen.getByRole("button", { name }))
+    expect(screen.getByRole("button", { name: "Swap codes" })).toHaveProperty(
+      "disabled",
+      true
+    )
   })
 
   it("asks before making a new code, because the printed one stops working", () => {

@@ -9,6 +9,8 @@ export const MENU_MANAGEMENT_QUERY = gql`
       name
       sortOrder
       color
+      off
+      offUntil
     }
     menuItems(includeInactive: true) {
       id
@@ -183,6 +185,8 @@ export interface MenuCategory {
   name: string
   sortOrder: number
   color?: string | null
+  off?: boolean
+  offUntil?: string | null
 }
 
 export interface ModifierOption {

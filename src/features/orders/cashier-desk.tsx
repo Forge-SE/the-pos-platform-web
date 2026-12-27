@@ -44,6 +44,8 @@ import { MealPreparationTime } from "@/components/meal-preparation-time"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toaster"
+import { CATEGORY_PAUSES, backAt, isOff } from "@/features/menu/category-pause"
+import { POLL_INTERVAL } from "@/lib/polling"
 import { CategoryCard } from "@/features/menu/category-card"
 import { diningLabel } from "@/features/orders/labels"
 import type { DiningType } from "@/features/orders/labels"
@@ -114,6 +116,8 @@ interface CounterMenu {
     name: string
     sortOrder: number
     color?: string | null
+    off?: boolean
+    offUntil?: string | null
   }>
   menuItems: CounterItem[]
 }
@@ -135,6 +139,8 @@ const MENU_QUERY = gql`
       name
       sortOrder
       color
+      off
+      offUntil
     }
     menuItems {
       id
@@ -281,6 +287,8 @@ export function CashierDesk({
     nextFetchPolicy: "cache-and-network",
     notifyOnNetworkStatusChange: true,
   })
+  // Lands in the cache, so the menu above updates without loading it again.
+  useQuery(CATEGORY_PAUSES, { pollInterval: POLL_INTERVAL.STATUS })
   const compact = useMediaQuery("(max-width: 1023px)")
   const [online, setOnline] = useState(
     typeof navigator === "undefined" ? true : navigator.onLine
@@ -423,6 +431,11 @@ export function CashierDesk({
   }
 
   const categories = menuSource?.menuCategories ?? []
+  const chosen = categories.find((category) => category.id === categoryId)
+  const offIds = categories
+    .filter((category) => isOff(category))
+    .map((category) => category.id)
+    .join()
   const items = useMemo(() => {
     const query = search.trim().toLowerCase()
     return (menuSource?.menuItems ?? []).filter((item) => {
@@ -431,9 +444,14 @@ export function CashierDesk({
         !query ||
         item.name.toLowerCase().includes(query) ||
         (item.description ?? "").toLowerCase().includes(query)
-      return inCategory && matches && item.available !== false
+      return (
+        inCategory &&
+        matches &&
+        item.available !== false &&
+        !offIds.includes(item.categoryId)
+      )
     })
-  }, [categoryId, menuSource?.menuItems, search])
+  }, [categoryId, menuSource?.menuItems, search, offIds])
 
   const subtotal = lines.reduce(
     (sum, line) => sum + line.unitPrice * line.quantity,
@@ -974,7 +992,9 @@ export function CashierDesk({
                   { id: "all", label: t("All") },
                   ...categories.map((category) => ({
                     id: category.id,
-                    label: category.name,
+                    label: isOff(category)
+                      ? `${category.name} · ${t("Off")}`
+                      : category.name,
                   })),
                 ]}
               />
@@ -996,6 +1016,7 @@ export function CashierDesk({
                   key={category.id}
                   name={category.name}
                   color={category.color}
+                  off={isOff(category)}
                   count={
                     data?.menuItems.filter(
                       (item) => item.categoryId === category.id
@@ -1022,6 +1043,15 @@ export function CashierDesk({
                 />
               ))}
             </div>
+          ) : items.length === 0 && isOff(chosen) ? (
+            <EmptyState
+              title={`${chosen?.name} ${t("is turned off")}`}
+              description={
+                chosen?.offUntil
+                  ? `${t("It comes back on by itself:")} ${backAt(chosen.offUntil)}`
+                  : t("A manager can turn it back on from the Menu page.")
+              }
+            />
           ) : items.length === 0 ? (
             <EmptyState
               title="No dishes match this counter."

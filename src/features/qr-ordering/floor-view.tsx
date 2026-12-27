@@ -6,6 +6,7 @@ import {
   CallBellIcon,
   CheckCircleIcon,
   CookingPotIcon,
+  DeviceMobileSlashIcon,
   HandCoinsIcon,
   ReceiptIcon,
   UsersIcon,
@@ -26,6 +27,7 @@ import {
 import type { TableState } from "./floor-model"
 import { formatPesewas } from "./labels"
 import type { FloorTable, ServiceRequest } from "./operations"
+import { AreaOrdering, takesOrders } from "./ordering-switch"
 import { TableDetails } from "./table-details"
 
 const REQUEST_TONE = "border-primary bg-primary/15 text-foreground"
@@ -85,12 +87,15 @@ export function FloorView({
   requests,
   now,
   changes,
+  canPause = false,
 }: {
   tables: FloorTable[]
   requests: ServiceRequest[]
   now: number
   /** Goes up whenever a table changes, so open details reload. */
   changes: number
+  /** Whether this person may stop phone ordering at tables. */
+  canPause?: boolean
 }) {
   const { t } = useLanguage()
   const [chosenArea, setArea] = useState<string | null>(null)
@@ -127,6 +132,11 @@ export function FloorView({
             count: unansweredIn(name) || undefined,
           }))}
         />
+      )}
+      {canPause && (
+        <div className="mt-3">
+          <AreaOrdering area={area} tables={here} />
+        </div>
       )}
       {placed.length > 0 && (
         <div className="content-region mt-3 overflow-x-auto rounded-md p-3">
@@ -185,6 +195,7 @@ export function FloorView({
         requests={selected ? requestsFor(selected.id, requests) : []}
         now={now}
         changes={changes}
+        canPause={canPause}
         onClose={() => setSelectedId(null)}
       />
     </div>
@@ -227,12 +238,19 @@ function TableButton({
         t(label),
         time,
         owed && `${owed} ${t("to pay")}`,
+        !takesOrders(table) && t("QR ordering is off"),
       ]
         .filter(Boolean)
         .join(", ")}
       style={style}
       className={`relative flex flex-col items-center justify-center overflow-hidden border-2 px-0.5 text-center leading-tight transition-[background-color,border-color,color] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${unanswered ? UNANSWERED : tone} ${className}`}
     >
+      {!takesOrders(table) && (
+        <DeviceMobileSlashIcon
+          aria-hidden="true"
+          className="absolute top-1 right-1 size-3 opacity-80"
+        />
+      )}
       {unanswered && (
         <span
           aria-hidden="true"

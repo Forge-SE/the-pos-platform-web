@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type { ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
@@ -20,7 +27,9 @@ import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
 import { errorMessage } from "@/features/guest/guest-sheet"
 import { ItemSheet } from "@/features/guest/item-sheet"
+import { isOff } from "@/features/menu/category-pause"
 import {
+  CategoryOffNote,
   CategoryTile,
   FeaturedCard,
   ItemList,
@@ -152,6 +161,21 @@ export function GuestVenueScreen({
   }, [following, startPolling, stopPolling])
   const [startVisit, visitState] = useMutation(START_TABLE_VISIT)
 
+  const refetchVenue = venueQuery.refetch
+  const refetchMenu = menuQuery.refetch
+  /** What can be ordered changes during service. What is on screen stays if this fails. */
+  const refresh = useCallback(() => {
+    refetchVenue().catch(() => undefined)
+    refetchMenu().catch(() => undefined)
+  }, [refetchVenue, refetchMenu])
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState === "visible") refresh()
+    }
+    document.addEventListener("visibilitychange", onReturn)
+    return () => document.removeEventListener("visibilitychange", onReturn)
+  }, [refresh])
+
   const venue = venueQuery.data?.guestVenue
   const restaurantName = venue?.restaurant.name
   useEffect(() => {
@@ -173,21 +197,27 @@ export function GuestVenueScreen({
   )
 
   const { categories, itemsByCategory, featured, hero } = useMemo(() => {
+    // What the restaurant isn't serving goes last.
     const cats = [...(menu?.categories ?? [])].sort(
-      (a, b) => a.sortOrder - b.sortOrder
+      (a, b) => Number(isOff(a)) - Number(isOff(b)) || a.sortOrder - b.sortOrder
     )
+    const off = new Set(cats.filter((cat) => isOff(cat)).map((cat) => cat.id))
     const byCategory = new Map<string, GuestMenuItem[]>()
-    for (const item of menu?.items ?? []) {
+    const items = (menu?.items ?? []).map((item) =>
+      off.has(item.categoryId) ? { ...item, categoryOff: true } : item
+    )
+    for (const item of items) {
       const list = byCategory.get(item.categoryId) ?? []
       list.push(item)
       byCategory.set(item.categoryId, list)
     }
     const shown = cats.filter((cat) => byCategory.get(cat.id)?.length)
-    const items = menu?.items ?? []
-    const reorder = items.filter((item) =>
-      reorderNames.has(item.name.toLowerCase())
+    const reorder = items.filter(
+      (item) => !item.categoryOff && reorderNames.has(item.name.toLowerCase())
     )
-    const drinksCategory = shown.find((cat) => DRINKS.test(cat.name))
+    const drinksCategory = shown.find(
+      (cat) => DRINKS.test(cat.name) && !off.has(cat.id)
+    )
     let rail: { title: string; items: GuestMenuItem[] } | null = null
     const isReorder = reorder.length > 0
     if (isReorder) rail = { title: "Order again", items: reorder }
@@ -196,7 +226,7 @@ export function GuestVenueScreen({
         title: "Start with a drink 👋",
         items: byCategory.get(drinksCategory.id) ?? [],
       }
-    else if (shown[0])
+    else if (shown[0] && !off.has(shown[0].id))
       rail = {
         title: `Start with ${shown[0].name.toLowerCase()}`,
         items: byCategory.get(shown[0].id) ?? [],
@@ -459,7 +489,9 @@ export function GuestVenueScreen({
 
             {venue.point && token && !venue.acceptingOrders ? (
               <Notice>
-                Not taking phone orders right now. You can still browse.
+                {venue.orderingPausedHere
+                  ? "Phone ordering is off at this table right now. Please order with staff. You can still browse and pay."
+                  : "Not taking phone orders right now. You can still browse."}
               </Notice>
             ) : null}
 
@@ -547,6 +579,7 @@ export function GuestVenueScreen({
                     <h2 className="font-heading text-lg font-bold">
                       {category.name}
                     </h2>
+                    <CategoryOffNote category={category} />
                     {renderItems(itemsByCategory.get(category.id) ?? [])}
                   </section>
                 ))}
@@ -626,6 +659,7 @@ export function GuestVenueScreen({
             })
           }}
           onEditProfile={() => setAccountOpen(true)}
+          onRefused={refresh}
           onPlaced={() => {
             setCartOpen(false)
             setOrdersOpen(true)

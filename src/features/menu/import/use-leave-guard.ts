@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useLayoutEffect, useRef } from "react"
 
 /**
  * Stops Back and refresh from silently throwing work away. While active, an
@@ -11,11 +11,13 @@ import { useCallback, useEffect, useRef } from "react"
 export function useLeaveGuard(active: boolean, onBack: () => void) {
   const guarded = useRef(false)
   const back = useRef(onBack)
-  useEffect(() => {
+  useLayoutEffect(() => {
     back.current = onBack
   })
 
-  useEffect(() => {
+  // Before the page is drawn, so there is no moment when the work can be seen
+  // but a refresh would still lose it.
+  useLayoutEffect(() => {
     if (!active) return
     const guard = () => {
       window.history.pushState(window.history.state, "", window.location.href)
