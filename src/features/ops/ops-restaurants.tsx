@@ -41,6 +41,7 @@ import { opsAuthContext } from "@/lib/ops-token"
 import { useTablePagination } from "@/lib/table-state"
 import { useUrlState } from "@/lib/url-state"
 import { OpsAudit } from "./ops-audit"
+import { SmsSenderField } from "./ops-sms-sender"
 import { VoiceAgentField, VoiceAgentLogin } from "./ops-voice-agent"
 
 const dayLabels: Record<string, string> = {
@@ -595,6 +596,12 @@ export function RestaurantDetail({
                       onChanged={() => refetch()}
                     />
                   </div>
+                </Section>
+                <Section title="SMS sender name">
+                  <SmsSenderField
+                    restaurantId={restaurant.id}
+                    smsSenderId={restaurant.smsSenderId ?? null}
+                  />
                 </Section>
                 <Section title="Location">
                   <p className="text-sm leading-6">
