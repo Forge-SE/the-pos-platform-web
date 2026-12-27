@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react"
 import { useMutation } from "@apollo/client/react"
-import { CheckCircleIcon, StarIcon } from "@phosphor-icons/react"
+import {
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  StarIcon,
+} from "@phosphor-icons/react"
 
 import {
   GuestButton,
@@ -8,7 +12,7 @@ import {
   GuestSheet,
   errorMessage,
 } from "@/features/guest/guest-sheet"
-import { RATE_VISIT } from "@/features/guest/operations"
+import { GOOGLE_REVIEW_OPENED, RATE_VISIT } from "@/features/guest/operations"
 import type { GuestRatingTag } from "@/features/guest/operations"
 import { cn } from "@/lib/utils"
 
@@ -31,7 +35,13 @@ const closedKey = (reference: string) => `ovaal.rating-closed.${reference}`
  * After paying: a drawer asking how it was. One tap is enough. Closing it
  * leaves a button on the page, and it doesn't open by itself again.
  */
-export function RateVisit({ reference }: { reference: string }) {
+export function RateVisit({
+  reference,
+  googleReviewUrl,
+}: {
+  reference: string
+  googleReviewUrl?: string | null
+}) {
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(false)
   const [stars, setStars] = useState(0)
@@ -66,7 +76,15 @@ export function RateVisit({ reference }: { reference: string }) {
 
   return (
     <>
-      {sent ? null : (
+      {sent ? (
+        googleReviewUrl ? (
+          <GoogleReviewLink
+            reference={reference}
+            url={googleReviewUrl}
+            className="motion-enter mt-6"
+          />
+        ) : null
+      ) : (
         <GuestButton
           variant="secondary"
           className="motion-enter mt-6"
@@ -117,6 +135,18 @@ export function RateVisit({ reference }: { reference: string }) {
                 ? "We've let the manager know."
                 : "The team will be glad to hear it."}
             </p>
+            {googleReviewUrl ? (
+              <div className="mt-6 border-t border-neutral-200 pt-5">
+                <p className="mb-3 text-sm text-neutral-600">
+                  You can also share your experience publicly.
+                </p>
+                <GoogleReviewLink
+                  reference={reference}
+                  url={googleReviewUrl}
+                  className="w-full"
+                />
+              </div>
+            ) : null}
           </div>
         ) : (
           <>
@@ -208,5 +238,40 @@ export function RateVisit({ reference }: { reference: string }) {
         )}
       </GuestSheet>
     </>
+  )
+}
+
+/**
+ * Shown the same way to everyone who rates. Google doesn't allow asking only
+ * happy guests, so never make this depend on the stars.
+ */
+function GoogleReviewLink({
+  reference,
+  url,
+  className,
+}: {
+  reference: string
+  url: string
+  className?: string
+}) {
+  const [opened] = useMutation(GOOGLE_REVIEW_OPENED)
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      // Counting it must never get in the guest's way.
+      onClick={() =>
+        void opened({ variables: { reference } }).catch(() => undefined)
+      }
+      className={cn(
+        "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 text-[15px] font-semibold text-neutral-900 transition active:scale-[0.98]",
+        className
+      )}
+    >
+      Leave a Google review
+      <ArrowSquareOutIcon aria-hidden weight="bold" className="size-4" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
   )
 }

@@ -206,7 +206,10 @@ export function GuestPaidScreen({
         ) : null}
 
         {payment?.canRate && served ? (
-          <RateVisit reference={payment.reference} />
+          <RateVisit
+            reference={payment.reference}
+            googleReviewUrl={payment.googleReviewUrl}
+          />
         ) : null}
 
         {status === "paid" && payment?.scope === "TAB" && token ? (

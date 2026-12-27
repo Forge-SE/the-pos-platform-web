@@ -22,6 +22,7 @@ it("shows the average, what was mentioned and the latest comments", () => {
   runtime.guestRatings = {
     count: 2,
     average: 3.5,
+    reviewsOpened: 1,
     stars,
     tags: [{ tag: "WAIT_TIME", count: 1, average: 2 }],
     recent: [
@@ -40,6 +41,7 @@ it("shows the average, what was mentioned and the latest comments", () => {
   expect(text).toContain("3.5")
   expect(text).toContain("2.0 average · mentioned 1 time")
   expect(text).toContain("Slow tonight")
+  expect(text).toContain("1 guest went on to your Google review page.")
   expect(screen.getByRole("img", { name: "2 out of 5 stars" })).toBeTruthy()
 })
 
@@ -47,6 +49,7 @@ it("says so when nobody has rated yet", () => {
   runtime.guestRatings = {
     count: 0,
     average: null,
+    reviewsOpened: 0,
     stars: [],
     tags: [],
     recent: [],
