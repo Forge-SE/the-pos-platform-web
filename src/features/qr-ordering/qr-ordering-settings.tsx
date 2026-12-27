@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 import {
   ArrowsClockwiseIcon,
+  ArrowsLeftRightIcon,
   CheckIcon,
   CopyIcon,
   DownloadSimpleIcon,
@@ -39,6 +40,8 @@ import type {
   OrderPoint,
   OrderPointKind,
 } from "./operations"
+import { MoveCodeDialog } from "./move-code"
+import { AreasOrdering, OrderingSwitch, takesOrders } from "./ordering-switch"
 import { TipPercentsRow } from "./tip-settings"
 import { downloadQr, printQrCodes, qrDataUrl, qrFileName } from "./qr-image"
 
@@ -126,6 +129,7 @@ export function QrOrderingSettings({
 
   const settings = settingsQuery.data?.guestOrderingSettings
   const points = pointsQuery.data?.orderPoints ?? []
+  const tables = points.filter((point) => point.kind === "TABLE")
   const allowed = (key: SettingKey) => has(...TOGGLE_FEATURES[key])
 
   async function toggle(key: SettingKey, value: boolean) {
@@ -284,6 +288,7 @@ export function QrOrderingSettings({
             </Button>
           </div>
           <AddOrderPoint />
+          <AreasOrdering tables={tables} />
           {pointsQuery.loading && !pointsQuery.data ? (
             <LoadingState label="QR codes" />
           ) : pointsQuery.error ? (
@@ -296,11 +301,12 @@ export function QrOrderingSettings({
               No codes yet. Add your tables above.
             </p>
           ) : (
-            <ul className="mt-4 grid gap-2">
+            <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
               {points.map((point) => (
                 <OrderPointRow
                   key={point.id}
                   point={point}
+                  tables={tables}
                   restaurantName={restaurantName}
                 />
               ))}
@@ -410,23 +416,22 @@ function QrThumb({ url, label }: { url: string; label: string }) {
 
 function OrderPointRow({
   point,
+  tables,
   restaurantName,
 }: {
   point: OrderPoint
+  tables: OrderPoint[]
   restaurantName: string
 }) {
   const [editing, setEditing] = useState(false)
   const [label, setLabel] = useState(point.label)
   const [area, setArea] = useState(point.area ?? "")
+  const [moving, setMoving] = useState(false)
   const [confirmRotate, setConfirmRotate] = useState(false)
   const [update, { loading: updating }] = useMutation(UPDATE_ORDER_POINT)
   const [rotate, { loading: rotating }] = useMutation(ROTATE_ORDER_POINT_TOKEN)
 
-  async function save(input: {
-    label?: string
-    area?: string | null
-    active?: boolean
-  }) {
+  async function save(input: { label?: string; area?: string | null }) {
     try {
       await update({ variables: { id: point.id, input } })
       return true
@@ -467,7 +472,7 @@ function OrderPointRow({
 
   return (
     <li
-      className={`flex flex-wrap items-center gap-3 rounded-md border border-border/70 p-3 ${point.active ? "" : "opacity-60"}`}
+      className={`flex flex-wrap items-center gap-3 rounded-md border border-border/70 p-3 ${takesOrders(point) ? "" : "opacity-60"}`}
     >
       <QrThumb url={point.url} label={point.label} />
       <div className="min-w-0 flex-1">
@@ -528,7 +533,7 @@ function OrderPointRow({
           </>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center sm:gap-1">
         {confirmRotate ? (
           <>
             <span className="text-xs text-muted-foreground">
@@ -607,6 +612,18 @@ function OrderPointRow({
             >
               <PencilSimpleIcon />
             </Button>
+            {point.kind === "TABLE" && tables.length > 1 && (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Move ${point.label} code to another table`}
+                title="Move to another table"
+                onClick={() => setMoving(true)}
+              >
+                <ArrowsLeftRightIcon />
+              </Button>
+            )}
             <Button
               type="button"
               size="icon-sm"
@@ -619,15 +636,19 @@ function OrderPointRow({
             </Button>
           </>
         )}
-        <Switch
-          aria-label={`${point.label} accepts orders`}
-          title={point.active ? "Taking orders" : "Paused"}
-          checked={point.active}
-          disabled={updating}
-          onCheckedChange={(active) => void save({ active })}
+        <OrderingSwitch
+          label={`${point.label} accepts orders`}
+          tables={[point]}
           className="ml-2"
         />
       </div>
+      {moving && (
+        <MoveCodeDialog
+          point={point}
+          tables={tables}
+          onClose={() => setMoving(false)}
+        />
+      )}
     </li>
   )
 }

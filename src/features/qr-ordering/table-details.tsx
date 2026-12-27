@@ -8,6 +8,7 @@ import { LoadingState } from "@/components/loading-state"
 import { MenuDialog } from "@/features/menu/modals/menu-dialog"
 import { formatPesewas } from "./labels"
 import { AddedBy } from "./order-guest-details"
+import { OrderingSwitch, takesOrders } from "./ordering-switch"
 import { SettleTable } from "./settle-table"
 import { TABLE_VISIT_ORDERS } from "./operations"
 import type { FloorTable, FloorVisit, ServiceRequest } from "./operations"
@@ -38,12 +39,14 @@ export function TableDetails({
   requests,
   now,
   changes,
+  canPause,
   onClose,
 }: {
   table: FloorTable | undefined
   requests: ServiceRequest[]
   now: number
   changes: number
+  canPause: boolean
   onClose: () => void
 }) {
   const { t } = useLanguage()
@@ -63,7 +66,7 @@ export function TableDetails({
         visit
           ? `${t("Opened")} ${minutesSince(visit.openedAt, now)}`
           : t("Free"),
-        shown && !shown.active && t("QR ordering is off"),
+        shown && !takesOrders(shown) && t("QR ordering is off"),
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -101,6 +104,24 @@ export function TableDetails({
         <p className="rounded-md border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">
           {t("No one is at this table.")}
         </p>
+      )}
+      {canPause && shown && (
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
+          <div>
+            <p className="text-sm font-medium">{t("Phone ordering")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                takesOrders(shown)
+                  ? "Guests here can order from their phone."
+                  : "Off. Guests can still see the menu and pay."
+              )}
+            </p>
+          </div>
+          <OrderingSwitch
+            label={`${t("Phone ordering")}, ${shown.label}`}
+            tables={[shown]}
+          />
+        </div>
       )}
     </MenuDialog>
   )

@@ -3,6 +3,7 @@ import { CheckIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from "@/features/guest/cart"
+import { unavailableLabel } from "@/features/guest/menu-cards"
 import type { NewCartLine } from "@/features/guest/cart"
 import { GuestButton, GuestSheet } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
@@ -121,7 +122,7 @@ export function ItemSheet({
             }}
           >
             {!item.available
-              ? "Sold out"
+              ? unavailableLabel(item)
               : missing.length > 0
                 ? `Choose ${missing[0].name.toLowerCase()}`
                 : `Add · ${formatMoney(unit * quantity, currency)}`}

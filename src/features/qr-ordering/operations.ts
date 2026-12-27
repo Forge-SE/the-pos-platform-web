@@ -24,6 +24,8 @@ export interface OrderPoint {
   label: string
   area: string | null
   active: boolean
+  /** Guests can still read the menu, call staff and pay, but not order. */
+  orderingPaused?: boolean
   url: string
   tokenRotatedAt: string
   createdAt: string
@@ -83,6 +85,7 @@ export interface FloorTable {
   label: string
   area: string | null
   active: boolean
+  orderingPaused?: boolean
   placement: FloorPlacement | null
   visit: FloorVisit | null
 }
@@ -137,7 +140,7 @@ export const ORDER_GUEST_FIELDS = `
 `
 
 const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents paystackConnected paystackWebhookUrl`
-const POINT_FIELDS = `id kind label area active url tokenRotatedAt createdAt`
+const POINT_FIELDS = `id kind label area active orderingPaused url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
 const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining paymentCount`
 
@@ -194,6 +197,24 @@ export const UPDATE_ORDER_POINT: TypedDocumentNode<
 > = gql`
   mutation UpdateOrderPoint($id: ID!, $input: UpdateOrderPointInput!) {
     updateOrderPoint(id: $id, input: $input) { ${POINT_FIELDS} }
+  }
+`
+
+export const SET_TABLE_ORDERING: TypedDocumentNode<
+  { setTableOrdering: OrderPoint[] },
+  { ids: string[]; enabled: boolean }
+> = gql`
+  mutation SetTableOrdering($ids: [ID!]!, $enabled: Boolean!) {
+    setTableOrdering(ids: $ids, enabled: $enabled) { ${POINT_FIELDS} }
+  }
+`
+
+export const SWAP_ORDER_POINT_CODES: TypedDocumentNode<
+  { swapOrderPointCodes: OrderPoint[] },
+  { id: string; withId: string }
+> = gql`
+  mutation SwapOrderPointCodes($id: ID!, $withId: ID!) {
+    swapOrderPointCodes(id: $id, withId: $withId) { ${POINT_FIELDS} }
   }
 `
 
@@ -355,7 +376,7 @@ export const STOP_TABLE_CHARGE: TypedDocumentNode<
 `
 
 const FLOOR_FIELDS = `
-  id label area active
+  id label area active orderingPaused
   placement { x y width height shape }
   visit { id openedAt orderCount waitingOrders readyOrders total paid remaining paymentCount }
 `

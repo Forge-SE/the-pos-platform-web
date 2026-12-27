@@ -48,6 +48,7 @@ export function CartSheet({
   onRequireSignIn,
   onEditProfile,
   onPlaced,
+  onRefused,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -61,6 +62,7 @@ export function CartSheet({
   onRequireSignIn: () => void
   onEditProfile: () => void
   onPlaced: (order: GuestOrder) => void
+  onRefused?: () => void
 }) {
   const currency = venue.restaurant.currency
   const walkIn = venue.point?.kind === "WALK_IN"
@@ -128,6 +130,8 @@ export function CartSheet({
       onPlaced(data.placeTableOrder)
     } catch (failure) {
       setError(errorMessage(failure))
+      // Something may have gone off since the page opened.
+      onRefused?.()
     }
   }
 

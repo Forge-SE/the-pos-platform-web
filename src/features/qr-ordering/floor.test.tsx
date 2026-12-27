@@ -236,6 +236,31 @@ describe("floor view", () => {
     expect(details.getByRole("button", { name: "Clear table" })).toBeTruthy()
   })
 
+  it("lets a manager stop phone ordering for the area shown", () => {
+    const tables = [
+      table({ orderingPaused: true }),
+      table({ id: "t2", label: "Table 2" }),
+      table({ id: "t3", label: "Patio 1", area: "Patio" }),
+    ]
+    view(tables)
+    expect(
+      screen.getByRole("button", { name: "Table 1, Free, QR ordering is off" })
+    ).toBeTruthy()
+    expect(screen.queryByRole("switch")).toBeNull()
+    cleanup()
+    runtime.mutate.mockReset().mockResolvedValue({})
+    render(
+      <FloorView tables={tables} requests={[]} now={NOW} changes={0} canPause />
+    )
+    expect(screen.getByText("On at 1 / 2 tables")).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Phone ordering, Main floor" })
+    )
+    expect(runtime.mutate).toHaveBeenCalledWith({
+      variables: { ids: ["t1", "t2"], enabled: true },
+    })
+  })
+
   it("switches areas and flags the one with a waiting guest", () => {
     view(
       [table(), table({ id: "t2", label: "Patio 1", area: "Patio" })],
