@@ -28,6 +28,7 @@ export const UI_ACTIONS = [
   "kitchen_order_advanced",
   "queue_payment_opened",
   // After the sale
+  "bill_opened",
   "receipt_printed",
   "receipt_delivery_retried",
   "order_comp_confirmed",
