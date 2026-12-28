@@ -6,8 +6,21 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Cart } from "./cart"
 import { CartSheet } from "./cart-sheet"
 import type { GuestSession } from "./guest-session"
-import { GUEST_PRICE_CART, PLACE_TABLE_ORDER } from "./operations"
+import {
+  GUEST_PRICE_CART,
+  PLACE_TABLE_ORDER,
+  REQUEST_ROOM_CHARGE,
+} from "./operations"
 import type { GuestVenue } from "./operations"
+
+// jsdom has none, and slide to pay measures itself.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  }
+)
 
 const venue: GuestVenue = {
   restaurant: {
@@ -44,7 +57,10 @@ const cart = {
 
 const offers = vi.fn()
 
-function show(account: Partial<GuestSession["account"]>) {
+function show(
+  account: Partial<GuestSession["account"]>,
+  over: Partial<Parameters<typeof CartSheet>[0]> = {}
+) {
   const placed = vi.fn()
   const session: GuestSession = {
     accessToken: "a",
@@ -85,6 +101,29 @@ function show(account: Partial<GuestSession["account"]>) {
           },
           error: new Error("stop here"),
         },
+        {
+          request: {
+            query: REQUEST_ROOM_CHARGE,
+            variables: (variables: { input: object }) => {
+              placed(variables.input)
+              return true
+            },
+          },
+          result: {
+            data: {
+              requestRoomCharge: {
+                id: "c1",
+                status: "PENDING_STAFF",
+                roomNumber: "204",
+                total: 4500,
+                notes: null,
+                refusalReason: null,
+                createdAt: "2026-12-28T10:00:00Z",
+                items: [],
+              },
+            },
+          },
+        },
       ]}
     >
       <CartSheet
@@ -100,6 +139,7 @@ function show(account: Partial<GuestSession["account"]>) {
         onRequireSignIn={vi.fn()}
         onEditProfile={vi.fn()}
         onPlaced={vi.fn()}
+        {...over}
       />
     </MockedProvider>
   )
@@ -168,5 +208,43 @@ describe("offers from the restaurant", () => {
     await send()
     expect(offers).toHaveBeenCalledWith(true)
     expect(placed).toHaveBeenCalledWith(false)
+  })
+})
+
+describe("ordering to a hotel room", () => {
+  const room: GuestVenue = {
+    ...venue,
+    point: { kind: "ROOM", label: "Room 204" },
+  }
+
+  it("pays up front, and offers no room charge unless the hotel allows it", () => {
+    show({}, { venue: room })
+    expect(screen.getByText(/pay by card or mobile money/i)).toBeTruthy()
+    expect(screen.getByRole("button", { name: /slide to pay/i })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Charge to room" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Takeaway" })).toBeNull()
+  })
+
+  it("asks for the name and room before asking staff to charge it", async () => {
+    const onRoomCharge = vi.fn()
+    const asked = show(
+      {},
+      { venue: room, roomChargeAllowed: true, onRoomCharge }
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Charge to room" }))
+    const charge = screen.getByRole("button", { name: /to my room/i })
+    expect(charge).toHaveProperty("disabled", true)
+    fireEvent.change(screen.getByLabelText("Name on the booking"), {
+      target: { value: "Ama Mensah" },
+    })
+    fireEvent.change(screen.getByLabelText("Room number"), {
+      target: { value: " 204 " },
+    })
+    fireEvent.click(charge)
+    await vi.waitFor(() => expect(onRoomCharge).toHaveBeenCalled())
+    expect(asked).toHaveBeenCalledWith(
+      expect.objectContaining({ guestName: "Ama Mensah", roomNumber: "204" })
+    )
+    expect(cart.clear).toHaveBeenCalled()
   })
 })

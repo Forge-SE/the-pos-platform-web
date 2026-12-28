@@ -14,6 +14,11 @@ export interface ProgressStep {
 
 const atTable = (order: Pick<TrackedOrder, "channel">) =>
   order.channel === "qr_table"
+const toRoom = (order: Pick<TrackedOrder, "channel">) =>
+  order.channel === "qr_room"
+
+const finishedLabel = (order: Pick<TrackedOrder, "channel">) =>
+  toRoom(order) ? "Delivered" : atTable(order) ? "Served" : "Collected"
 
 export function progressCopy(order: Pick<TrackedOrder, "status" | "channel">): {
   title: string
@@ -31,6 +36,11 @@ export function progressCopy(order: Pick<TrackedOrder, "status" | "channel">): {
         detail: "The kitchen is working on your order.",
       }
     case "READY":
+      if (toRoom(order))
+        return {
+          title: "On its way",
+          detail: "Someone will bring it to your room.",
+        }
       return atTable(order)
         ? {
             title: "Ready",
@@ -42,7 +52,7 @@ export function progressCopy(order: Pick<TrackedOrder, "status" | "channel">): {
           }
     case "COMPLETED":
       return {
-        title: atTable(order) ? "Served" : "Collected",
+        title: finishedLabel(order),
         detail: "Enjoy!",
       }
     case "CANCELLED":
@@ -70,8 +80,15 @@ export function progressSteps(order: TrackedOrder): ProgressStep[] {
   return [
     { label: "Order sent", at: order.createdAt },
     { label: "Being prepared", at: order.preparingAt },
-    { label: atTable(order) ? "Ready" : "Ready to collect", at: order.readyAt },
-    { label: atTable(order) ? "Served" : "Collected", at: order.completedAt },
+    {
+      label: toRoom(order)
+        ? "On its way"
+        : atTable(order)
+          ? "Ready"
+          : "Ready to collect",
+      at: order.readyAt,
+    },
+    { label: finishedLabel(order), at: order.completedAt },
   ].map((step, index) => ({
     ...step,
     state:

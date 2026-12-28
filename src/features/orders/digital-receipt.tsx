@@ -43,6 +43,7 @@ const paymentLabels: Record<string, string> = {
   TRANSFER: "Bank transfer",
   PLATFORM: "Delivery app",
   CARD: "Card",
+  ROOM: "Charged to room",
 }
 
 export function DigitalReceipt({

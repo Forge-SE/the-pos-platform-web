@@ -297,6 +297,9 @@ function OrderItems({
           </span>
         </li>
       ))}
+      {order.declaredPaymentMethod === "ROOM" ? (
+        <li className="font-medium text-neutral-900">Charged to your room</li>
+      ) : null}
     </ul>
   )
 }

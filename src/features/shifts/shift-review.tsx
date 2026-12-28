@@ -140,6 +140,7 @@ const methodLabels: Record<string, string> = {
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
   CARD: "Card",
+  ROOM: "Charged to room",
 }
 
 function bounds(range: DateRange | undefined) {

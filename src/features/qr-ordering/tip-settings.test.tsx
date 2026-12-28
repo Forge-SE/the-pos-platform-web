@@ -19,6 +19,8 @@ const settings = {
   slug: "mamas",
   tableOrderingEnabled: true,
   walkInOrderingEnabled: false,
+  roomOrderingEnabled: false,
+  roomChargeEnabled: false,
   tableCashEnabled: true,
   tipsEnabled: false,
   tipPercents: [5, 10, 15],

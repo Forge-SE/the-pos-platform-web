@@ -64,10 +64,12 @@ import {
   MY_GUEST_ORDERS,
   MY_LAST_ROUND,
   MY_RECENT_ORDERS,
+  ROOM_CHARGE_ALLOWED,
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
 import type { GuestPause, GuestMenuItem } from "@/features/guest/operations"
 import { RefundNotice } from "@/features/guest/refund-notice"
+import { RoomCharges, useRoomCharges } from "@/features/guest/room-charges"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
 import { MenuSplitInvite } from "@/features/guest/split-invite"
@@ -252,6 +254,22 @@ export function GuestVenueScreen({
   )
   const currency = venue?.restaurant.currency ?? "GHS"
   const tableMode = venue?.point?.kind === "TABLE"
+  const inRoom = venue?.point?.kind === "ROOM"
+  // Only asked in a room, so an API without room service is never asked.
+  const roomChargeQuery = useQuery(ROOM_CHARGE_ALLOWED, {
+    variables: { slug, token: token ?? "" },
+    skip: !inRoom || !token,
+  })
+  const refetchOrders = recentOrders.refetch
+  const roomCharges = useRoomCharges({
+    slug,
+    token,
+    active: Boolean(inRoom && session),
+    onAnswered: useCallback(
+      () => void refetchOrders().catch(() => undefined),
+      [refetchOrders]
+    ),
+  })
   const canOrder = Boolean(venue?.acceptingOrders && venue.point && token)
   const waits = canOrder ? (waitsQuery.data?.guestVenue.waits ?? []) : []
   // The wait may have changed while the guest was choosing.
@@ -551,7 +569,7 @@ export function GuestVenueScreen({
                     </button>
                   ) : venue.point ? (
                     <span className="font-medium text-neutral-700">
-                      Dine-in
+                      {inRoom ? "Room service" : "Dine-in"}
                     </span>
                   ) : null}
                   {venue.point ? (
@@ -626,12 +644,22 @@ export function GuestVenueScreen({
             {venue.point && token && !venue.acceptingOrders ? (
               <Notice>
                 {venue.orderingPausedHere
-                  ? "Phone ordering is off at this table right now. Please order with staff. You can still browse and pay."
+                  ? "Phone ordering is off here right now. Please order with staff. You can still browse and pay."
                   : "Not taking phone orders right now. You can still browse."}
               </Notice>
             ) : null}
 
             {session ? <RefundNotice slug={slug} /> : null}
+
+            {inRoom && token ? (
+              <RoomCharges
+                charges={roomCharges.charges}
+                slug={slug}
+                token={token}
+                currency={currency}
+                onChanged={roomCharges.refetch}
+              />
+            ) : null}
 
             <OrderStatusCard
               orders={ordersToShow(orders, now)}
@@ -828,7 +856,20 @@ export function GuestVenueScreen({
             })
           }}
           onEditProfile={() => setAccountOpen(true)}
-          onRefused={refresh}
+          roomChargeAllowed={roomChargeQuery.data?.roomChargeAllowed}
+          onRoomCharge={() => {
+            setCartOpen(false)
+            // Its status shows at the top of the front page.
+            homeScroll.current = 0
+            if (menuOpen) window.history.back()
+            else window.scrollTo({ top: 0, behavior: "smooth" })
+            void roomCharges.refetch().catch(() => undefined)
+          }}
+          onRefused={() => {
+            refresh()
+            // The hotel may have just stopped taking room charges.
+            if (inRoom) roomChargeQuery.refetch().catch(() => undefined)
+          }}
           menuItems={safeToOffer(menuItems, session?.account.allergyNotes)}
           onChoose={(item) => {
             setCartOpen(false)

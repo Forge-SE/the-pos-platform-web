@@ -7,6 +7,7 @@ import { DownloadSimpleIcon, XIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { getAccessTokenProfile } from "@/lib/auth-token"
+import { downloadCsv } from "@/lib/download-csv"
 
 const ACCOUNTANT_EXPORT = gql`
   query AccountantSalesExport(
@@ -36,19 +37,6 @@ interface ExportPack {
   taxesCsv: string
   paymentsCsv: string
   refundsCsv: string
-}
-
-function downloadCsv(name: string, csv: string) {
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" })
-  )
-  const link = document.createElement("a")
-  link.href = url
-  link.download = name
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function AccountantExport({ from, to }: { from: string; to: string }) {

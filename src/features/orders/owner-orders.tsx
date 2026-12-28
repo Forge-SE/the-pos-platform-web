@@ -180,6 +180,7 @@ const paymentLabels: Record<string, string> = {
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
   CARD: "Card",
+  ROOM: "Charged to room",
 }
 
 export function OwnerOrders({ switcher }: { switcher?: ReactNode }) {

@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react"
-import { ShiftPayments } from "./shift-payments"
+import { ElectronicPayments, ShiftPayments } from "./shift-payments"
 import type { ClosureCheck, UnpaidShiftOrder } from "./shift-payments"
 
 const actions = vi.hoisted(() => ({
@@ -244,4 +244,29 @@ describe("offline price differences", () => {
       screen.queryByRole("region", { name: "Offline price differences" })
     ).toBeNull()
   })
+})
+
+it("keeps room charges apart from the money to check at cash-up", () => {
+  const staff = { staffId: "u1", name: "Kofi", count: 1 }
+  render(
+    <ElectronicPayments
+      check={{
+        ...check([]),
+        electronicPayments: [
+          { label: "CARD", count: 1, amount: 4500, refundedAmount: 0 },
+          { label: "ROOM", count: 2, amount: 9000, refundedAmount: 2000 },
+        ],
+        electronicByStaff: [
+          { ...staff, label: "CARD", amount: 4500 },
+          { ...staff, label: "ROOM", amount: 9000 },
+        ],
+      }}
+    />
+  )
+  const toCheck = screen.getByRole("region", { name: "Not in the drawer" })
+  expect(toCheck.textContent).toContain("45.00")
+  expect(toCheck.textContent).not.toMatch(/90\.00|70\.00|ROOM/)
+  expect(
+    screen.getByRole("region", { name: "Charged to rooms" }).textContent
+  ).toContain("70.00")
 })

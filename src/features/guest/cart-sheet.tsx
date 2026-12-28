@@ -31,6 +31,7 @@ import { WaitLine } from "@/features/guest/wait-line"
 import {
   GUEST_PRICE_CART,
   PLACE_TABLE_ORDER,
+  REQUEST_ROOM_CHARGE,
   START_WALK_IN_CHECKOUT,
 } from "@/features/guest/operations"
 import type {
@@ -57,6 +58,8 @@ export function CartSheet({
   onRequireSignIn,
   onEditProfile,
   onPlaced,
+  roomChargeAllowed = false,
+  onRoomCharge,
   onRefused,
   menuItems = [],
   onChoose,
@@ -76,6 +79,9 @@ export function CartSheet({
   onRequireSignIn: () => void
   onEditProfile: () => void
   onPlaced: (order: GuestOrder) => void
+  /** The hotel lets guests ask to put an order on their room. */
+  roomChargeAllowed?: boolean
+  onRoomCharge?: () => void
   onRefused?: () => void
   /** Today's menu, to offer something from it. */
   menuItems?: GuestMenuItem[]
@@ -84,6 +90,12 @@ export function CartSheet({
 }) {
   const currency = venue.restaurant.currency
   const walkIn = venue.point?.kind === "WALK_IN"
+  const inRoom = venue.point?.kind === "ROOM"
+  const payFirst = walkIn || inRoom
+  const [chargeChosen, setChargeChosen] = useState(false)
+  const toRoom = inRoom && roomChargeAllowed && chargeChosen
+  const [guestName, setGuestName] = useState("")
+  const [roomNumber, setRoomNumber] = useState("")
   const [notes, setNotes] = useState("")
   // Null until the guest touches the tick box.
   const [shareChoice, setShareChoice] = useState<boolean | null>(null)
@@ -101,9 +113,10 @@ export function CartSheet({
   })
   const [placeOrder, placeState] = useMutation(PLACE_TABLE_ORDER)
   const [checkout, checkoutState] = useMutation(START_WALK_IN_CHECKOUT)
-  const busy = placeState.loading || checkoutState.loading
+  const [askRoom, roomState] = useMutation(REQUEST_ROOM_CHARGE)
+  const busy = placeState.loading || checkoutState.loading || roomState.loading
   const total = priced.data?.guestPriceCart.total ?? cart.estimate
-  const tip = useTip(walkIn ? venue.tipPercents : [], total)
+  const tip = useTip(payFirst && !toRoom ? venue.tipPercents : [], total)
   const account = session?.account
   const phone = account?.phone ?? account?.contactPhone
   // Typing a number for order texts is asking for them. Signing in with one is not.
@@ -125,7 +138,25 @@ export function CartSheet({
       ...(phone && wantsOffers ? { marketingConsent: true } : {}),
     }
     try {
-      if (walkIn) {
+      if (toRoom) {
+        const input = {
+          ...base,
+          guestName: guestName.trim(),
+          roomNumber: roomNumber.trim(),
+        }
+        const { data } = await askRoom({
+          variables: {
+            input: { ...input, idempotencyKey: retryKey.current.keyFor(input) },
+          },
+        })
+        if (!data) return
+        retryKey.current.reset()
+        cart.clear()
+        setNotes("")
+        onRoomCharge?.()
+        return
+      }
+      if (payFirst) {
         const input = { ...base, diningType, tip: tip.amount || null }
         const { data } = await checkout({
           variables: {
@@ -171,10 +202,13 @@ export function CartSheet({
         cart.lines.length > 0 ? (
           <div className="space-y-2">
             <GuestError message={error} />
-            {walkIn && venue.acceptingOrders && venue.atMomoPaused ? (
+            {payFirst &&
+            !toRoom &&
+            venue.acceptingOrders &&
+            venue.atMomoPaused ? (
               <AtNotice cashAllowed={false} />
             ) : null}
-            {walkIn && session && venue.acceptingOrders ? (
+            {payFirst && !toRoom && session && venue.acceptingOrders ? (
               <>
                 <TipPicker
                   percents={venue.tipPercents}
@@ -191,7 +225,13 @@ export function CartSheet({
             ) : (
               <GuestButton
                 className="w-full"
-                disabled={busy || !venue.acceptingOrders}
+                disabled={
+                  busy ||
+                  !venue.acceptingOrders ||
+                  (toRoom &&
+                    session !== null &&
+                    (!guestName.trim() || !roomNumber.trim()))
+                }
                 onClick={() => void submit()}
               >
                 {!venue.acceptingOrders
@@ -199,18 +239,24 @@ export function CartSheet({
                   : !session
                     ? "Continue to order"
                     : busy
-                      ? walkIn
+                      ? payFirst && !toRoom
                         ? "Opening payment…"
                         : "Sending…"
-                      : walkIn
-                        ? `Pay ${formatMoney(total, currency)}`
-                        : `Send to kitchen · ${formatMoney(total, currency)}`}
+                      : toRoom
+                        ? `Charge ${formatMoney(total, currency)} to my room`
+                        : payFirst
+                          ? `Pay ${formatMoney(total, currency)}`
+                          : `Send to kitchen · ${formatMoney(total, currency)}`}
               </GuestButton>
             )}
             <p className="text-center text-xs text-neutral-400">
-              {walkIn
-                ? "Pay with mobile money. The kitchen starts once payment clears."
-                : "Goes on your table tab. Pay when you're ready."}
+              {toRoom
+                ? "Staff check your name and room first. The kitchen starts once they accept."
+                : inRoom
+                  ? "Pay by card or mobile money. The kitchen starts once payment clears."
+                  : walkIn
+                    ? "Pay with mobile money. The kitchen starts once payment clears."
+                    : "Goes on your table tab. Pay when you're ready."}
             </p>
           </div>
         ) : null
@@ -384,6 +430,53 @@ export function CartSheet({
             </button>
           ) : null}
 
+          {inRoom && roomChargeAllowed ? (
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-sm font-semibold">
+                How will you pay?
+              </legend>
+              <div className="grid grid-cols-2 gap-2 rounded-full bg-neutral-100 p-1">
+                {[
+                  { charge: false, label: "Card or MoMo" },
+                  { charge: true, label: "Charge to room" },
+                ].map(({ charge, label }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={chargeChosen === charge}
+                    onClick={() => setChargeChosen(charge)}
+                    className={cn(
+                      "h-10 rounded-full text-sm font-semibold transition",
+                      chargeChosen === charge
+                        ? "bg-white shadow-sm"
+                        : "text-neutral-500"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {toRoom ? (
+                <>
+                  <RoomField
+                    label="Name on the booking"
+                    value={guestName}
+                    maxLength={80}
+                    autoComplete="name"
+                    onChange={setGuestName}
+                  />
+                  <RoomField
+                    label="Room number"
+                    value={roomNumber}
+                    maxLength={20}
+                    autoComplete="off"
+                    onChange={setRoomNumber}
+                  />
+                </>
+              ) : null}
+            </fieldset>
+          ) : null}
+
           <label className="block">
             <span className="mb-2 block text-sm font-semibold">
               Note for the restaurant
@@ -429,5 +522,32 @@ export function CartSheet({
         </div>
       )}
     </GuestSheet>
+  )
+}
+
+function RoomField({
+  label,
+  value,
+  maxLength,
+  autoComplete,
+  onChange,
+}: {
+  label: string
+  value: string
+  maxLength: number
+  autoComplete: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block text-neutral-600">{label}</span>
+      <input
+        value={value}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        onChange={(event) => onChange(event.target.value)}
+        className="ph-mask h-11 w-full rounded-2xl border border-neutral-200 px-4 text-base outline-none focus:border-neutral-900"
+      />
+    </label>
   )
 }
