@@ -67,6 +67,8 @@ export interface GuestMenuItem {
   diet?: ItemDiet
   /** For a guest with saved allergies: it has one, or nobody has checked. */
   allergyWarning?: AllergyWarning | null
+  /** The bar or kitchen that makes it is taking no phone orders for now. */
+  pausedNow?: boolean
   imageUrl: string | null
   modifierGroups: GuestModifierGroup[]
 }
@@ -324,6 +326,25 @@ export const GUEST_MENU: TypedDocumentNode<
           }
         }
       }
+    }
+  }
+`
+
+/** Items of a station that takes no phone orders for now. */
+export interface GuestPause {
+  name: string | null
+  itemIds: string[]
+}
+
+/** Apart from GUEST_MENU so an older API still serves the menu. */
+export const GUEST_PAUSES: TypedDocumentNode<
+  { guestPauses: GuestPause[] },
+  { slug: string }
+> = gql`
+  query GuestPauses($slug: String!) {
+    guestPauses(slug: $slug) {
+      name
+      itemIds
     }
   }
 `

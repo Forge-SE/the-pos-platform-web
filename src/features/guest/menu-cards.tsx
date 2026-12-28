@@ -199,7 +199,8 @@ export function FeaturedCard({
 
 /** Why an item can't be ordered: its category is off, or it ran out. */
 export function unavailableLabel(item: GuestMenuItem) {
-  return item.categoryOff ? "Not served now" : "Sold out"
+  if (item.categoryOff) return "Not served now"
+  return item.pausedNow ? "Paused for now" : "Sold out"
 }
 
 /** Under a category's name while the restaurant isn't serving it. */

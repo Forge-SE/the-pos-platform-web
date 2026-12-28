@@ -449,9 +449,17 @@ export interface WaitTime {
   /** What staff set; null while it is estimated. */
   setMinutes: number | null
   until: string | null
+  /** Phone orders still being made here. */
+  openGuestOrders: number
+  /** Null is no limit. */
+  orderLimit: number | null
+  /** At the limit: pause new phone orders, or show a longer wait. */
+  limitPauses: boolean
+  /** Why it takes no phone orders; null while it does. */
+  paused: "STAFF" | "LIMIT" | null
 }
 
-const WAIT_FIELDS = `stationId name minutes setMinutes until`
+const WAIT_FIELDS = `stationId name minutes setMinutes until openGuestOrders orderLimit limitPauses paused`
 
 export const WAIT_TIMES: TypedDocumentNode<{ waitTimes: WaitTime[] }> = gql`
   query WaitTimes {
@@ -465,6 +473,24 @@ export const SET_WAIT_TIME: TypedDocumentNode<
 > = gql`
   mutation SetWaitTime($stationId: ID, $minutes: Int) {
     setWaitTime(stationId: $stationId, minutes: $minutes) { ${WAIT_FIELDS} }
+  }
+`
+
+export const SET_STATION_ORDERING: TypedDocumentNode<
+  { setStationOrdering: WaitTime[] },
+  { stationId: string | null; paused: boolean }
+> = gql`
+  mutation SetStationOrdering($stationId: ID, $paused: Boolean!) {
+    setStationOrdering(stationId: $stationId, paused: $paused) { ${WAIT_FIELDS} }
+  }
+`
+
+export const SET_STATION_LIMIT: TypedDocumentNode<
+  { setStationLimit: WaitTime[] },
+  { stationId: string | null; limit: number | null; pauses: boolean }
+> = gql`
+  mutation SetStationLimit($stationId: ID, $limit: Int, $pauses: Boolean!) {
+    setStationLimit(stationId: $stationId, limit: $limit, pauses: $pauses) { ${WAIT_FIELDS} }
   }
 `
 
