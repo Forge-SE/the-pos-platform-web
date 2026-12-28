@@ -23,6 +23,7 @@ const settings = {
   tipsEnabled: false,
   tipPercents: [5, 10, 15],
   suggestionsEnabled: false,
+  roundReminderMinutes: 0,
   paystackConnected: true,
   paystackWebhookUrl: null,
 }

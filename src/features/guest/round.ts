@@ -3,6 +3,7 @@ import type { NewCartLine } from "@/features/guest/cart"
 import type {
   GuestMenu,
   GuestMenuItem,
+  GuestOrderStatus,
   GuestRound,
 } from "@/features/guest/operations"
 
@@ -64,6 +65,23 @@ export function buildRound(
     })
   }
   return { lines: [...drinks, ...food], missing }
+}
+
+/** How long a slow kitchen can hold the reminder back. */
+const HOLD_MS = 30 * 60_000
+
+/**
+ * Whether to ask about another round yet. A guest still waiting for this one
+ * is asked later, but not never: some bars don't mark their orders as ready.
+ */
+export function isRoundDue(
+  round: Pick<GuestRound, "remindAt">,
+  status: GuestOrderStatus | undefined,
+  now: number
+): boolean {
+  if (!round.remindAt) return false
+  const waiting = status === "NEW" || status === "PREPARING"
+  return now >= new Date(round.remindAt).getTime() + (waiting ? HOLD_MS : 0)
 }
 
 export const roundSummary = (lines: NewCartLine[]) =>

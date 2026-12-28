@@ -180,6 +180,8 @@ export interface GuestServiceRequest {
 export interface GuestRound {
   orderId: string
   orderedAt: string
+  /** When to ask about another round. Null when the restaurant doesn't. */
+  remindAt: string | null
   lines: {
     menuItemId: string | null
     name: string
@@ -376,6 +378,7 @@ export const MY_LAST_ROUND: TypedDocumentNode<
     myLastRound(slug: $slug, token: $token) {
       orderId
       orderedAt
+      remindAt
       lines {
         menuItemId
         name

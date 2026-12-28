@@ -42,6 +42,7 @@ import type {
 } from "./operations"
 import { MoveCodeDialog } from "./move-code"
 import { AreasOrdering, OrderingSwitch, takesOrders } from "./ordering-switch"
+import { RoundReminderRow } from "./round-reminder-setting"
 import { TipPercentsRow } from "./tip-settings"
 import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 
@@ -180,6 +181,17 @@ export function QrOrderingSettings({
     }
   }
 
+  async function saveRoundReminder(roundReminderMinutes: number) {
+    try {
+      await updateSettings({ variables: { input: { roundReminderMinutes } } })
+    } catch (error) {
+      toast({
+        title: mutationMessage(error, "Could not save the reminder."),
+        status: "error",
+      })
+    }
+  }
+
   return (
     <>
       <SettingsHeader
@@ -231,6 +243,11 @@ export function QrOrderingSettings({
                 onSave={saveTips}
               />
             )}
+            <RoundReminderRow
+              minutes={settings.roundReminderMinutes}
+              allowed={has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING")}
+              onSave={saveRoundReminder}
+            />
             {settings.paystackWebhookUrl && (
               <SettingRow
                 title="Paystack webhook"

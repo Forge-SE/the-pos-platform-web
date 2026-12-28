@@ -16,6 +16,8 @@ export interface GuestOrderingSettings {
   tipPercents: number[]
   /** Whether guests are offered something to go with their cart. */
   suggestionsEnabled: boolean
+  /** Minutes after a guest's last order to offer it again. 0 is off. */
+  roundReminderMinutes: number
   paystackConnected: boolean
   paystackWebhookUrl: string | null
 }
@@ -141,7 +143,7 @@ export const ORDER_GUEST_FIELDS = `
   declaredPayment { method cashTendered changeDue }
 `
 
-const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents suggestionsEnabled paystackConnected paystackWebhookUrl`
+const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents suggestionsEnabled roundReminderMinutes paystackConnected paystackWebhookUrl`
 const POINT_FIELDS = `id kind label area active orderingPaused url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
 const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining paymentCount`
@@ -166,6 +168,7 @@ export const UPDATE_GUEST_ORDERING_SETTINGS: TypedDocumentNode<
         | "tipsEnabled"
         | "tipPercents"
         | "suggestionsEnabled"
+        | "roundReminderMinutes"
       >
     >
   }
