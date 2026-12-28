@@ -73,6 +73,8 @@ const ticket = (id: string, stationId: string, batchId: string | null) => ({
   batchId,
   batchClosesAt: null,
 })
+// One time for all: the screen puts the last updated first.
+const now = new Date().toISOString()
 const order = (number: number, batchId: string | null = null) => ({
   id: `o${number}`,
   ticketNumber: `T${number}`,
@@ -82,8 +84,8 @@ const order = (number: number, batchId: string | null = null) => ({
   paymentStatus: "UNPAID",
   notes: null,
   version: 1,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
+  createdAt: now,
+  updatedAt: now,
   items: [
     {
       id: `c${number}`,
