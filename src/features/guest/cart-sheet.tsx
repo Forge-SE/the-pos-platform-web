@@ -27,6 +27,7 @@ import { codeLabel } from "@/features/guest/labels"
 import { formatMoney } from "@/features/guest/money"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
 import { TipPicker, useTip } from "@/features/guest/tip-picker"
+import { WaitLine } from "@/features/guest/wait-line"
 import {
   GUEST_PRICE_CART,
   PLACE_TABLE_ORDER,
@@ -36,6 +37,7 @@ import type {
   GuestMenuItem,
   GuestOrder,
   GuestVenue,
+  GuestWait,
 } from "@/features/guest/operations"
 
 export type DiningType = "DINE_IN" | "TAKEAWAY"
@@ -45,6 +47,7 @@ export function CartSheet({
   onOpenChange,
   cart,
   venue,
+  waits = [],
   slug,
   token,
   session,
@@ -61,6 +64,7 @@ export function CartSheet({
   onOpenChange: (open: boolean) => void
   cart: Cart
   venue: GuestVenue
+  waits?: GuestWait[]
   slug: string
   token: string
   session: GuestSession | null
@@ -309,6 +313,7 @@ export function CartSheet({
               onChoose={onChoose}
             />
           ) : null}
+          <WaitLine waits={waits} />
 
           <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
             {priced.data ? (

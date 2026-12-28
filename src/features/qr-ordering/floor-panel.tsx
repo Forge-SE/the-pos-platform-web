@@ -31,6 +31,7 @@ import {
 } from "./operations"
 import type { ServiceRequest, TableSession } from "./operations"
 import { SettleTable } from "./settle-table"
+import { WaitTimes } from "./wait-times"
 import {
   PaymentCount,
   ClearTable,
@@ -161,6 +162,9 @@ export function FloorPanel() {
             </Button>
           )}
         </div>
+      )}
+      {!editing && has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING") && (
+        <WaitTimes changes={changes} />
       )}
       {!listView &&
         (floor.loading && !floor.data ? (

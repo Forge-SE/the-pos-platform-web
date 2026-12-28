@@ -33,6 +33,12 @@ export interface GuestVenue {
   atMomoPaused: boolean
 }
 
+/** How long orders take now. No name when everything is made in one place. */
+export interface GuestWait {
+  name: string | null
+  minutes: number
+}
+
 export interface GuestModifierOption {
   id: string
   name: string
@@ -312,6 +318,21 @@ export const GUEST_MENU: TypedDocumentNode<
             imageUrl
           }
         }
+      }
+    }
+  }
+`
+
+/** Apart from GUEST_VENUE so an older API still serves the menu. */
+export const GUEST_WAITS: TypedDocumentNode<
+  { guestVenue: { waits: GuestWait[] } },
+  { slug: string; token?: string | null }
+> = gql`
+  query GuestWaits($slug: String!, $token: String) {
+    guestVenue(slug: $slug, token: $token) {
+      waits {
+        name
+        minutes
       }
     }
   }

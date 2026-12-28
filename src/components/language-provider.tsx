@@ -1143,6 +1143,16 @@ const french: Record<string, string> = {
   "Accountant export": "Export comptable",
   "Custom staff permissions": "Permissions personnalisées",
   "Phone ordering": "Commande par téléphone",
+  "Wait times guests see": "Temps d’attente affichés aux clients",
+  "All orders": "Toutes les commandes",
+  Automatic: "Automatique",
+  Quiet: "Calme",
+  Busy: "Chargé",
+  "Very busy": "Très chargé",
+  About: "Environ",
+  until: "jusqu’à",
+  "No wait shown. Add preparation times to your menu.":
+    "Aucune attente affichée. Ajoutez des temps de préparation à votre menu.",
   "Promotions and discount codes at the till.":
     "Promotions et codes de réduction à la caisse.",
   "Stock levels, recipes and shift stock counts.":
