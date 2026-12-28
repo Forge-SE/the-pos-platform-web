@@ -12,6 +12,7 @@ import { useMutation, useQuery } from "@apollo/client/react"
 import { ClockIcon, SpinnerGapIcon } from "@phosphor-icons/react"
 
 import { EmptyState, ErrorState } from "@/components/content-state"
+import { RegularNote, RegularsProvider } from "@/features/orders/regulars"
 import { useLanguage } from "@/components/language-provider"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { useListMotion } from "@/components/motion/use-list-motion"
@@ -299,131 +300,133 @@ export function LiveQueue({
   useListMotion(listRef)
 
   return (
-    <section
-      aria-label={t("Live orders")}
-      className="flex h-full min-h-0 flex-col bg-muted/20"
-    >
-      <div className="shrink-0 px-4 pt-4 md:pt-5 lg:pt-8">
-        <h2 className="hidden text-xl font-semibold tracking-[-0.03em] md:block">
-          {t("Live orders")}
-        </h2>
-        <div className="md:mt-3">
-          <MobileTabs
-            compact
-            label="Order stage"
-            value={filter}
-            onChange={(value) => setFilter(value as QueueFilter)}
-            items={[
-              { id: "ALL", label: "All" },
-              { id: "NEW", label: "New", count: countOf("NEW") || undefined },
-              {
-                id: "PREPARING",
-                label: "Preparing",
-                count: countOf("PREPARING") || undefined,
-              },
-              {
-                id: "READY",
-                label: "Ready",
-                count: countOf("READY") || undefined,
-              },
-            ]}
-          />
-        </div>
-        <OrderAgeFilter
-          className="mt-3"
-          liveCount={live.length}
-          staleCount={stale.length}
-          showStale={showStale}
-          onChange={setShowStale}
-        />
-        {notice && (
-          <p
-            role="status"
-            className="mt-3 rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground"
-          >
-            {notice}
-          </p>
-        )}
-      </div>
-      <div className="content-region min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {error && !data ? (
-          <ErrorState
-            title="Orders couldn’t load."
-            description="Check the connection and try again."
-            onRetry={refetch}
-          />
-        ) : loading && !data ? (
-          <div className="space-y-3" aria-busy="true">
-            {[0, 1, 2].map((item) => (
-              <div
-                key={item}
-                className="h-40 animate-pulse rounded-xl bg-muted motion-reduce:animate-none"
-              />
-            ))}
+    <RegularsProvider orders={data?.activeOrders}>
+      <section
+        aria-label={t("Live orders")}
+        className="flex h-full min-h-0 flex-col bg-muted/20"
+      >
+        <div className="shrink-0 px-4 pt-4 md:pt-5 lg:pt-8">
+          <h2 className="hidden text-xl font-semibold tracking-[-0.03em] md:block">
+            {t("Live orders")}
+          </h2>
+          <div className="md:mt-3">
+            <MobileTabs
+              compact
+              label="Order stage"
+              value={filter}
+              onChange={(value) => setFilter(value as QueueFilter)}
+              items={[
+                { id: "ALL", label: "All" },
+                { id: "NEW", label: "New", count: countOf("NEW") || undefined },
+                {
+                  id: "PREPARING",
+                  label: "Preparing",
+                  count: countOf("PREPARING") || undefined,
+                },
+                {
+                  id: "READY",
+                  label: "Ready",
+                  count: countOf("READY") || undefined,
+                },
+              ]}
+            />
           </div>
-        ) : orders.length === 0 ? (
-          <EmptyState
-            title={filter === "ALL" ? "No live orders" : "Nothing here"}
-            description="New orders from the till, QR codes and the phone appear here by themselves."
+          <OrderAgeFilter
+            className="mt-3"
+            liveCount={live.length}
+            staleCount={stale.length}
+            showStale={showStale}
+            onChange={setShowStale}
           />
-        ) : (
-          <ul ref={listRef} className="space-y-3">
-            {orders.map((order) => (
-              <QueueCard
-                key={order.id}
-                order={order}
-                now={now}
-                canAdvance={canAdvance}
-                canPay={canPay}
-                pending={pendingId === order.id}
-                onAdvance={onAdvance}
-                onPay={onPay}
-                onRefresh={onRefresh}
-              />
-            ))}
-          </ul>
+          {notice && (
+            <p
+              role="status"
+              className="mt-3 rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground"
+            >
+              {notice}
+            </p>
+          )}
+        </div>
+        <div className="content-region min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          {error && !data ? (
+            <ErrorState
+              title="Orders couldn’t load."
+              description="Check the connection and try again."
+              onRetry={refetch}
+            />
+          ) : loading && !data ? (
+            <div className="space-y-3" aria-busy="true">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-40 animate-pulse rounded-xl bg-muted motion-reduce:animate-none"
+                />
+              ))}
+            </div>
+          ) : orders.length === 0 ? (
+            <EmptyState
+              title={filter === "ALL" ? "No live orders" : "Nothing here"}
+              description="New orders from the till, QR codes and the phone appear here by themselves."
+            />
+          ) : (
+            <ul ref={listRef} className="space-y-3">
+              {orders.map((order) => (
+                <QueueCard
+                  key={order.id}
+                  order={order}
+                  now={now}
+                  canAdvance={canAdvance}
+                  canPay={canPay}
+                  pending={pendingId === order.id}
+                  onAdvance={onAdvance}
+                  onPay={onPay}
+                  onRefresh={onRefresh}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+        {paying && (
+          <TakeOrderPayment
+            order={paying}
+            onClose={() => setPaying(null)}
+            onPaid={onRefresh}
+          />
         )}
-      </div>
-      {paying && (
-        <TakeOrderPayment
-          order={paying}
-          onClose={() => setPaying(null)}
-          onPaid={onRefresh}
-        />
-      )}
-      {unpaid && (
-        <PricingDialog
-          open
-          onOpenChange={(open) => !open && setUnpaid(null)}
-          title={`Order ${unpaid.ticketNumber} isn’t paid`}
-          description={`Some or all of its ${formatMoney(unpaid.total)} is still owed. Complete it only if you’ll collect the money later.`}
-        >
-          <div className="grid gap-2">
-            {canPay && unpaid.paymentStatus !== "PENDING" && (
+        {unpaid && (
+          <PricingDialog
+            open
+            onOpenChange={(open) => !open && setUnpaid(null)}
+            title={`Order ${unpaid.ticketNumber} isn’t paid`}
+            description={`Some or all of its ${formatMoney(unpaid.total)} is still owed. Complete it only if you’ll collect the money later.`}
+          >
+            <div className="grid gap-2">
+              {canPay && unpaid.paymentStatus !== "PENDING" && (
+                <Button
+                  className="h-11"
+                  onClick={() => {
+                    setPaying(unpaid)
+                    setUnpaid(null)
+                  }}
+                >
+                  {t("Take payment")}
+                </Button>
+              )}
               <Button
                 className="h-11"
+                variant="outline"
                 onClick={() => {
-                  setPaying(unpaid)
+                  void advance(unpaid)
                   setUnpaid(null)
                 }}
               >
-                {t("Take payment")}
+                {t("Complete without payment")}
               </Button>
-            )}
-            <Button
-              className="h-11"
-              variant="outline"
-              onClick={() => {
-                void advance(unpaid)
-                setUnpaid(null)
-              }}
-            >
-              {t("Complete without payment")}
-            </Button>
-          </div>
-        </PricingDialog>
-      )}
-    </section>
+            </div>
+          </PricingDialog>
+        )}
+      </section>
+    </RegularsProvider>
   )
 }
 
@@ -514,6 +517,7 @@ const QueueCard = memo(function QueueCard({
         </p>
       )}
       <OrderGuestDetails order={order} className="mt-2" />
+      <RegularNote orderId={order.id} className="mt-2" />
       {(order.customerName || order.customerPhone || order.deliveryAddress) && (
         <p className="ph-mask mt-2 text-xs text-muted-foreground">
           {[order.customerName, order.customerPhone, order.deliveryAddress]

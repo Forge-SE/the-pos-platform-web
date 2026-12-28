@@ -38,6 +38,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
+import { RegularNote, RegularsProvider } from "@/features/orders/regulars"
 import { useLanguage } from "@/components/language-provider"
 import { MealPreparationTime } from "@/components/meal-preparation-time"
 import { EmptyState, ErrorState } from "@/components/content-state"
@@ -638,229 +639,231 @@ export function KitchenDisplay({
     )
 
   return (
-    <div
-      className={`content-page mx-auto w-full max-w-[1680px] px-4 py-5 sm:px-6 lg:px-8 lg:py-8 ${view === "table" ? "lg:flex lg:h-full lg:min-h-0 lg:flex-col" : ""} ${readOnly ? "lg:max-h-[calc(100svh-1rem)] lg:overflow-y-auto" : ""}`}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-emerald-700 uppercase dark:text-emerald-400">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-50 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
-            </span>
-            {t(readOnly ? "Live orders" : "Live kitchen")}
+    <RegularsProvider orders={data?.activeOrders}>
+      <div
+        className={`content-page mx-auto w-full max-w-[1680px] px-4 py-5 sm:px-6 lg:px-8 lg:py-8 ${view === "table" ? "lg:flex lg:h-full lg:min-h-0 lg:flex-col" : ""} ${readOnly ? "lg:max-h-[calc(100svh-1rem)] lg:overflow-y-auto" : ""}`}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-emerald-700 uppercase dark:text-emerald-400">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-50 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-600" />
+              </span>
+              {t(readOnly ? "Live orders" : "Live kitchen")}
+            </div>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-balance sm:text-4xl">
+              {readOnly
+                ? t("Order status")
+                : (station?.name ?? t("Kitchen display"))}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {t(
+                readOnly
+                  ? "See each ticket move from new, to preparing, to ready."
+                  : "Track incoming orders in real time and move every ticket through a clear, one-way cooking flow."
+              )}
+            </p>
           </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-balance sm:text-4xl">
-            {readOnly
-              ? t("Order status")
-              : (station?.name ?? t("Kitchen display"))}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            {t(
-              readOnly
-                ? "See each ticket move from new, to preparing, to ready."
-                : "Track incoming orders in real time and move every ticket through a clear, one-way cooking flow."
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {switcher}
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            title={fullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
-            aria-pressed={fullscreen}
-            {...uiAction("fullscreen_toggled")}
-            onClick={() => void toggleFullscreen()}
-          >
-            {fullscreen ? (
-              <ArrowsInIcon aria-hidden="true" />
-            ) : (
-              <ArrowsOutIcon aria-hidden="true" />
-            )}
-          </Button>
-        </div>
-      </header>
-
-      {stations.length > 0 && (
-        <div className="mt-5 max-w-2xl">
-          <MobileTabs
-            label="Station"
-            value={station?.id ?? "ALL"}
-            onChange={(id) => {
-              setMoved(false)
-              setScreenStation(id === "ALL" ? null : id)
-            }}
-            items={[
-              { id: "ALL", label: "All stations" },
-              ...stations.map(({ id, name }) => ({ id, label: name })),
-            ]}
-          />
-        </div>
-      )}
-
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-        {view === "board" && (
-          <label className="relative min-w-0 sm:w-64">
-            <MagnifyingGlassIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search ticket or dish"
-              className="h-10 w-full rounded-lg border border-input bg-muted/30 pr-3 pl-9 text-sm shadow-xs transition-[background-color,border-color,box-shadow] outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/20"
-            />
-          </label>
-        )}
-        <div
-          className={`grid rounded-lg border border-border/70 bg-muted/50 p-1 sm:ml-auto ${readOnly ? "grid-cols-2" : "grid-cols-3"}`}
-          aria-label="Order view"
-        >
-          <ViewButton
-            active={view === "board"}
-            onClick={() => chooseView("board")}
-            icon={<SquaresFourIcon aria-hidden="true" />}
-          >
-            Board
-          </ViewButton>
-          <ViewButton
-            active={view === "table"}
-            onClick={() => chooseView("table")}
-            icon={<ListBulletsIcon aria-hidden="true" />}
-          >
-            Table
-          </ViewButton>
-          {!readOnly && (
-            <ViewButton
-              active={view === "cups"}
-              onClick={() => chooseView("cups")}
-              icon={<TextAaIcon aria-hidden="true" />}
+          <div className="flex flex-wrap items-center gap-3">
+            {switcher}
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+              title={fullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+              aria-pressed={fullscreen}
+              {...uiAction("fullscreen_toggled")}
+              onClick={() => void toggleFullscreen()}
             >
-              {t("Large text")}
-            </ViewButton>
+              {fullscreen ? (
+                <ArrowsInIcon aria-hidden="true" />
+              ) : (
+                <ArrowsOutIcon aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        </header>
+
+        {stations.length > 0 && (
+          <div className="mt-5 max-w-2xl">
+            <MobileTabs
+              label="Station"
+              value={station?.id ?? "ALL"}
+              onChange={(id) => {
+                setMoved(false)
+                setScreenStation(id === "ALL" ? null : id)
+              }}
+              items={[
+                { id: "ALL", label: "All stations" },
+                ...stations.map(({ id, name }) => ({ id, label: name })),
+              ]}
+            />
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
+          {view === "board" && (
+            <label className="relative min-w-0 sm:w-64">
+              <MagnifyingGlassIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search ticket or dish"
+                className="h-10 w-full rounded-lg border border-input bg-muted/30 pr-3 pl-9 text-sm shadow-xs transition-[background-color,border-color,box-shadow] outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-background focus:ring-3 focus:ring-ring/20"
+              />
+            </label>
           )}
-        </div>
-      </div>
-
-      {!error && (
-        <OrderAgeFilter
-          className="mt-4"
-          liveCount={live.length}
-          staleCount={stale.length}
-          showStale={showStale}
-          onChange={setShowStale}
-        />
-      )}
-
-      {!readOnly && !canAdvance && !loading && !error && (
-        <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">
-          <WarningCircleIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0"
-          />
-          <p>
-            This role has a read-only view. Kitchen staff, managers, and owners
-            can advance tickets.
-          </p>
-        </div>
-      )}
-
-      {moved && !removed && (
-        <div
-          role="status"
-          className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
-        >
-          <span>
-            {t("The station this screen was showing has been removed.")}{" "}
-            {station
-              ? `${t("It now shows")} ${station.name}.`
-              : t("It now shows every order.")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMoved(false)}
-            className="shrink-0 font-semibold underline underline-offset-4"
+          <div
+            className={`grid rounded-lg border border-border/70 bg-muted/50 p-1 sm:ml-auto ${readOnly ? "grid-cols-2" : "grid-cols-3"}`}
+            aria-label="Order view"
           >
-            {t("Dismiss")}
-          </button>
+            <ViewButton
+              active={view === "board"}
+              onClick={() => chooseView("board")}
+              icon={<SquaresFourIcon aria-hidden="true" />}
+            >
+              Board
+            </ViewButton>
+            <ViewButton
+              active={view === "table"}
+              onClick={() => chooseView("table")}
+              icon={<ListBulletsIcon aria-hidden="true" />}
+            >
+              Table
+            </ViewButton>
+            {!readOnly && (
+              <ViewButton
+                active={view === "cups"}
+                onClick={() => chooseView("cups")}
+                icon={<TextAaIcon aria-hidden="true" />}
+              >
+                {t("Large text")}
+              </ViewButton>
+            )}
+          </div>
         </div>
-      )}
 
-      {notice && (
-        <div
-          role="status"
-          className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
-        >
-          <span className="flex items-start gap-3">
+        {!error && (
+          <OrderAgeFilter
+            className="mt-4"
+            liveCount={live.length}
+            staleCount={stale.length}
+            showStale={showStale}
+            onChange={setShowStale}
+          />
+        )}
+
+        {!readOnly && !canAdvance && !loading && !error && (
+          <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">
             <WarningCircleIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
             />
-            {notice}
-          </span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="shrink-0 font-semibold underline underline-offset-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+            <p>
+              This role has a read-only view. Kitchen staff, managers, and
+              owners can advance tickets.
+            </p>
+          </div>
+        )}
 
-      {error ? (
-        <ErrorState
-          className="mt-6"
-          title="The kitchen board is offline"
-          description="We couldn't load the latest tickets. Retry to reconcile anything missed while the connection was down."
-          onRetry={refetch}
-        />
-      ) : view === "cups" ? (
-        <CupBoard
-          orders={orders}
-          loading={loading}
-          now={now}
-          placeOf={placeOf}
-          canAdvance={canAdvance}
-          pendingOrderId={pendingOrderId}
-          onAdvance={onAdvance}
-        />
-      ) : view === "board" ? (
-        <BoardView
-          orders={orders}
-          counts={counts}
-          loading={loading}
-          searching={Boolean(search.trim())}
-          now={now}
-          canAdvance={canAdvance}
-          readOnly={readOnly}
-          pendingOrderId={pendingOrderId}
-          highlightId={highlightId}
-          onAdvance={onAdvance}
-          onAdvanceBatch={onAdvanceBatch}
-          onPrint={onPrint}
-          onPrintBatch={onPrintBatch}
-        />
-      ) : (
-        <TableView
-          orders={orders}
-          search={search}
-          onSearchChange={setSearch}
-          onRefresh={() => void refetch()}
-          loading={loading}
-          now={now}
-          canAdvance={canAdvance}
-          readOnly={readOnly}
-          pendingOrderId={pendingOrderId}
-          highlightId={highlightId}
-          onAdvance={onAdvance}
-        />
-      )}
-    </div>
+        {moved && !removed && (
+          <div
+            role="status"
+            className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
+          >
+            <span>
+              {t("The station this screen was showing has been removed.")}{" "}
+              {station
+                ? `${t("It now shows")} ${station.name}.`
+                : t("It now shows every order.")}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMoved(false)}
+              className="shrink-0 font-semibold underline underline-offset-4"
+            >
+              {t("Dismiss")}
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            className="mt-5 flex items-start justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100"
+          >
+            <span className="flex items-start gap-3">
+              <WarningCircleIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              {notice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="shrink-0 font-semibold underline underline-offset-4"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {error ? (
+          <ErrorState
+            className="mt-6"
+            title="The kitchen board is offline"
+            description="We couldn't load the latest tickets. Retry to reconcile anything missed while the connection was down."
+            onRetry={refetch}
+          />
+        ) : view === "cups" ? (
+          <CupBoard
+            orders={orders}
+            loading={loading}
+            now={now}
+            placeOf={placeOf}
+            canAdvance={canAdvance}
+            pendingOrderId={pendingOrderId}
+            onAdvance={onAdvance}
+          />
+        ) : view === "board" ? (
+          <BoardView
+            orders={orders}
+            counts={counts}
+            loading={loading}
+            searching={Boolean(search.trim())}
+            now={now}
+            canAdvance={canAdvance}
+            readOnly={readOnly}
+            pendingOrderId={pendingOrderId}
+            highlightId={highlightId}
+            onAdvance={onAdvance}
+            onAdvanceBatch={onAdvanceBatch}
+            onPrint={onPrint}
+            onPrintBatch={onPrintBatch}
+          />
+        ) : (
+          <TableView
+            orders={orders}
+            search={search}
+            onSearchChange={setSearch}
+            onRefresh={() => void refetch()}
+            loading={loading}
+            now={now}
+            canAdvance={canAdvance}
+            readOnly={readOnly}
+            pendingOrderId={pendingOrderId}
+            highlightId={highlightId}
+            onAdvance={onAdvance}
+          />
+        )}
+      </div>
+    </RegularsProvider>
   )
 }
 
@@ -1198,6 +1201,7 @@ const OrderCard = memo(function OrderCard({
         </div>
       )}
       <OrderGuestDetails order={order} className="mx-4 mb-3" />
+      <RegularNote orderId={order.id} className="mx-4 mb-3" />
       {(order.customerName || order.customerPhone) && (
         <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
           {order.customerName && (
@@ -1403,6 +1407,7 @@ function TableView({
                     ))}
                   </ul>
                   <OrderGuestDetails order={order} className="mt-2" />
+                  <RegularNote orderId={order.id} className="mt-2" />
                   {(order.customerName || order.customerPhone) && (
                     <dl className="mx-4 mb-3 grid gap-1 text-xs text-muted-foreground">
                       {order.customerName && (
