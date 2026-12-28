@@ -24,6 +24,7 @@ import { Sidebar } from "@/components/layout/sidebar"
 import { RestaurantBranding } from "@/features/branding/restaurant-branding"
 import { ErrorState } from "@/components/content-state"
 import { BillingBanner } from "@/features/subscriptions/billing-banner"
+import { Walkthrough } from "@/features/walkthrough/walkthrough"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
 import { pageFeatures, usePlanAccess } from "@/lib/plan-access"
 import { POLL_INTERVAL } from "@/lib/polling"
@@ -55,7 +56,11 @@ export function MainLayout() {
   const profile = useSessionProfile()
   useAccessSync()
   // The only poller of the plan: other screens read it from the cache.
-  const { has } = usePlanAccess({ pollInterval: POLL_INTERVAL.STATUS })
+  const { has, known: planKnown } = usePlanAccess({
+    pollInterval: POLL_INTERVAL.STATUS,
+  })
+  const [replay, setReplay] = useState(0)
+  const replayWalkthrough = () => setReplay((count) => count + 1)
   const [fullscreenParam] = useUrlState("fullscreen")
   const pathname = useLocation({ select: (location) => location.pathname })
   const needed = pageFeatures(pathname)
@@ -264,6 +269,7 @@ export function MainLayout() {
             onSignOut={signOut}
             onOpenSettings={canOpenSettings ? openSettings : undefined}
             onOpenPreferences={openPreferences}
+            onReplayWalkthrough={replayWalkthrough}
           />
         </div>
 
@@ -280,6 +286,7 @@ export function MainLayout() {
               onSignOut={signOut}
               onOpenSettings={canOpenSettings ? openSettings : undefined}
               onOpenPreferences={openPreferences}
+              onReplayWalkthrough={replayWalkthrough}
               showNotifications
               alarm={<StationAlarm inline />}
             />
@@ -350,6 +357,14 @@ export function MainLayout() {
         />
       )}
       <DeliveryOrders />
+      <Walkthrough
+        key={profile.sub}
+        profile={profile}
+        has={has}
+        ready={planKnown}
+        blocked={fullscreen}
+        replay={replay}
+      />
       {settingsOpen && !compact && (
         <RestaurantBranding
           open

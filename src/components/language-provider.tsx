@@ -1488,6 +1488,38 @@ const french: Record<string, string> = {
   "Cancel or refund this order in the delivery app.":
     "Annulez ou remboursez cette commande dans l’appli de livraison.",
   "Delivery app": "Appli de livraison",
+  "Show me around": "Me faire visiter",
+  Skip: "Passer",
+  "You’ll find it under More.": "Vous le trouverez sous Plus.",
+  "Welcome to Ovaal": "Bienvenue sur Ovaal",
+  "Here is a quick look at what you’ll use. Skip it whenever you like, and find it again in your profile menu.":
+    "Voici un aperçu rapide de ce que vous utiliserez. Passez-le quand vous voulez et retrouvez-le dans le menu de votre profil.",
+  "Open the shift": "Ouvrir le service",
+  "Orders need an open shift. Enter the cash in the drawer to open it, and count the cash again when you close.":
+    "Il faut un service ouvert pour prendre des commandes. Saisissez le montant en caisse pour l’ouvrir, puis recomptez la caisse à la fermeture.",
+  "Take an order": "Prendre une commande",
+  "Tap what the customer wants to add it to the bag. Open the bag to check the order.":
+    "Touchez ce que le client souhaite pour l’ajouter au panier. Ouvrez le panier pour vérifier la commande.",
+  "Take the payment": "Encaisser le paiement",
+  "In the bag, choose how the customer is paying, then place the order.":
+    "Dans le panier, choisissez le moyen de paiement du client, puis passez la commande.",
+  "Follow the kitchen tickets": "Suivre les tickets en cuisine",
+  "New orders appear by themselves. Use the button on a ticket to start cooking, mark it ready, then complete it.":
+    "Les nouvelles commandes s’affichent toutes seules. Utilisez le bouton du ticket pour lancer la préparation, la marquer prête, puis la terminer.",
+  "New orders appear by themselves, and you can see how far along each one is.":
+    "Les nouvelles commandes s’affichent toutes seules et vous voyez où en est chacune.",
+  "Set up the menu": "Préparer la carte",
+  "Add dishes and prices, and switch off anything that has run out.":
+    "Ajoutez les plats et les prix, et désactivez ce qui est épuisé.",
+  "Add your team": "Ajouter votre équipe",
+  "Give each person an account and their roles. They choose their own PIN the first time they sign in.":
+    "Donnez à chacun un compte et ses rôles. Chacun choisit son code PIN à sa première connexion.",
+  "Let guests order by QR": "Commandes des clients par QR",
+  "In Settings, open QR ordering to create your codes and print them.":
+    "Dans les Paramètres, ouvrez Commande QR pour créer vos codes et les imprimer.",
+  "See how you’re doing": "Suivre vos résultats",
+  "Performance shows your sales, best sellers and shifts for the dates you pick.":
+    "Performance affiche vos ventes, vos meilleures ventes et vos services pour les dates choisies.",
 }
 
 function readLanguage(): Language {

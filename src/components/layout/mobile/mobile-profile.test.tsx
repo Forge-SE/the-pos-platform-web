@@ -30,7 +30,8 @@ afterEach(() => {
 function mount(role: "CASHIER" | "MANAGER" = "MANAGER") {
   const preferences = vi.fn(),
     signOut = vi.fn(),
-    settings = vi.fn()
+    settings = vi.fn(),
+    replay = vi.fn()
   render(
     <ThemeProvider>
       <MobileProfile
@@ -44,11 +45,12 @@ function mount(role: "CASHIER" | "MANAGER" = "MANAGER") {
         restaurantCode="R0001"
         onOpenPreferences={preferences}
         onSignOut={signOut}
+        onReplayWalkthrough={replay}
         onOpenSettings={role === "MANAGER" ? settings : undefined}
       />
     </ThemeProvider>
   )
-  return { preferences, signOut, settings }
+  return { preferences, signOut, settings, replay }
 }
 
 describe("mobile account sheet", () => {
@@ -66,6 +68,14 @@ describe("mobile account sheet", () => {
     expect(actions.preferences).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(window.location.search).not.toContain("mobilePanel")
+  })
+
+  it("closes and replays the walkthrough", async () => {
+    const actions = mount("CASHIER")
+    fireEvent.click(screen.getByRole("button", { name: "Open your profile" }))
+    fireEvent.click(screen.getByRole("button", { name: "Show me around" }))
+    expect(actions.replay).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
   it("dismisses the sheet with device Back before leaving the page", async () => {
