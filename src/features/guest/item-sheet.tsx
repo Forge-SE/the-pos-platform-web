@@ -144,7 +144,7 @@ export function ItemSheet({
       ) : null}
       {item.preparationTimeMinutes ? (
         <p className="mb-4 text-sm text-neutral-500">
-          Ready in about {item.preparationTimeMinutes} min
+          Takes about {item.preparationTimeMinutes} min to make
         </p>
       ) : null}
 
