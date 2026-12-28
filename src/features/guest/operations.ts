@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client"
+import type { AllergyWarning, ItemDiet } from "@/features/guest/allergies"
 import type { GuestTheme } from "@/features/guest/guest-theme"
 import type { TypedDocumentNode } from "@apollo/client"
 
@@ -62,6 +63,10 @@ export interface GuestMenuItem {
   available: boolean
   /** Its whole category is off for now, so it isn't sold out. */
   categoryOff?: boolean
+  /** Missing until it loads, which counts as nobody having checked. */
+  diet?: ItemDiet
+  /** For a guest with saved allergies: it has one, or nobody has checked. */
+  allergyWarning?: AllergyWarning | null
   imageUrl: string | null
   modifierGroups: GuestModifierGroup[]
 }

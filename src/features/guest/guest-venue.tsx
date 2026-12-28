@@ -21,6 +21,15 @@ import {
 
 import { cn } from "@/lib/utils"
 import { useCart } from "@/features/guest/cart"
+import {
+  GUEST_MENU_DIET,
+  NO_FILTER,
+  allergyWarning,
+  dietsOn,
+  safeToOffer,
+  withDiet,
+} from "@/features/guest/allergies"
+import { DietFilter } from "@/features/guest/diet-filter"
 import { AnotherRound, RoundReminder } from "@/features/guest/another-round"
 import { AccountSheet } from "@/features/guest/account-sheet"
 import { CartSheet } from "@/features/guest/cart-sheet"
@@ -73,8 +82,10 @@ const ORDER_POLL_MS = 10_000
 const openCategory = () =>
   (window.history.state as { guestMenu?: string } | null)?.guestMenu ?? null
 
+/** One tap adds it, unless it needs choices or has a warning to read first. */
 const canQuickAdd = (item: GuestMenuItem) =>
   item.available &&
+  !item.allergyWarning &&
   item.modifierGroups.every((group) => group.minSelections === 0)
 
 /** The page a scanned QR code opens: the restaurant's menu, cart and tab. */
@@ -146,6 +157,10 @@ export function GuestVenueScreen({
   })
   // Both are extras: if either fails, the menu simply shows without it.
   const trendingQuery = useQuery(GUEST_TRENDING, { variables: { slug } })
+  const dietQuery = useQuery(GUEST_MENU_DIET, {
+    variables: { slug },
+    fetchPolicy: "no-cache",
+  })
   const forYouQuery = useQuery(GUEST_FOR_YOU, {
     variables: { slug },
     skip: !session,
@@ -180,12 +195,14 @@ export function GuestVenueScreen({
   const refetchVenue = venueQuery.refetch
   const refetchMenu = menuQuery.refetch
   const refetchWaits = waitsQuery.refetch
+  const refetchDiet = dietQuery.refetch
   /** What can be ordered changes during service. What is on screen stays if this fails. */
   const refresh = useCallback(() => {
     refetchVenue().catch(() => undefined)
     refetchMenu().catch(() => undefined)
     refetchWaits().catch(() => undefined)
-  }, [refetchVenue, refetchMenu, refetchWaits])
+    refetchDiet().catch(() => undefined)
+  }, [refetchVenue, refetchMenu, refetchWaits, refetchDiet])
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState === "visible") refresh()
@@ -200,6 +217,28 @@ export function GuestVenueScreen({
     if (restaurantName) document.title = `${restaurantName} · Order`
   }, [restaurantName])
   const menu = menuQuery.data?.guestMenu
+  const [filter, setFilter] = useState(NO_FILTER)
+  const allergies = useMemo(
+    () => session?.account.allergies ?? [],
+    [session?.account.allergies]
+  )
+  const diets = useMemo(
+    () =>
+      new Map(
+        dietQuery.data?.guestMenu.items.map((item) => [item.id, item]) ?? []
+      ),
+    [dietQuery.data]
+  )
+  const dietChoices = useMemo(() => dietsOn(diets), [diets])
+  const menuItems = useMemo(
+    () =>
+      withDiet(menu?.items ?? [], diets, allergies, {
+        // Neither outlives what it depends on, or the menu would stay empty.
+        diets: filter.diets.filter((code) => dietChoices.includes(code)),
+        hideAllergens: filter.hideAllergens && allergies.length > 0,
+      }),
+    [menu, diets, allergies, filter, dietChoices]
+  )
   const currency = venue?.restaurant.currency ?? "GHS"
   const tableMode = venue?.point?.kind === "TABLE"
   const canOrder = Boolean(venue?.acceptingOrders && venue.point && token)
@@ -226,7 +265,7 @@ export function GuestVenueScreen({
     )
     const off = new Set(cats.filter((cat) => isOff(cat)).map((cat) => cat.id))
     const byCategory = new Map<string, GuestMenuItem[]>()
-    const items = (menu?.items ?? []).map((item) =>
+    const items = menuItems.map((item) =>
       off.has(item.categoryId) ? { ...item, categoryOff: true } : item
     )
     for (const item of items) {
@@ -265,7 +304,7 @@ export function GuestVenueScreen({
         items.find((item) => item.imageUrl)?.imageUrl ??
         null,
     }
-  }, [menu, reorderNames])
+  }, [menu, menuItems, reorderNames])
 
   // Picks made before the guest changed their allergies or diet are never shown.
   const diet = JSON.stringify([
@@ -283,14 +322,14 @@ export function GuestVenueScreen({
   const picksReady = session && !forYouQuery.loading && !forYouQuery.error
 
   const [trending, forYou] = useMemo(() => {
-    const byId = new Map(menu?.items.map((item) => [item.id, item]))
+    const byId = new Map(menuItems.map((item) => [item.id, item]))
     const listed = (ids: string[] = []) =>
       ids.flatMap((id) => byId.get(id) ?? [])
     return [
       listed(trendingQuery.data?.guestTrendingItemIds),
       picksReady ? listed(forYouQuery.data?.guestForYou) : [],
     ]
-  }, [menu, trendingQuery.data, forYouQuery.data, picksReady])
+  }, [menuItems, trendingQuery.data, forYouQuery.data, picksReady])
 
   const round = lastRound.data?.myLastRound
   const again = useMemo(
@@ -427,6 +466,15 @@ export function GuestVenueScreen({
     ) : null
   )
 
+  const dietFilter = (
+    <DietFilter
+      diets={dietChoices}
+      hasAllergies={allergies.length > 0}
+      filter={filter}
+      onChange={setFilter}
+    />
+  )
+
   const renderItems = (items: GuestMenuItem[]) => (
     <ItemList
       items={items}
@@ -448,6 +496,7 @@ export function GuestVenueScreen({
           categories={categories}
           itemsByCategory={itemsByCategory}
           openAt={menuAt}
+          filters={dietFilter}
           onBack={() => window.history.back()}
           renderItems={renderItems}
         />
@@ -584,6 +633,8 @@ export function GuestVenueScreen({
               <Notice>{errorMessage(menuQuery.error)}</Notice>
             ) : null}
 
+            {dietFilter}
+
             {theme.paged ? null : rails}
 
             {categories.length > 0 ? (
@@ -632,6 +683,10 @@ export function GuestVenueScreen({
                   />
                 ))}
               </div>
+            ) : menu?.items.length ? (
+              <p className="mt-8 text-center text-neutral-500">
+                Nothing on the menu matches all of these.
+              </p>
             ) : null}
 
             {theme.paged
@@ -714,7 +769,12 @@ export function GuestVenueScreen({
         }
       />
       <ItemSheet
-        item={openItem}
+        // As it is now: signing in or a refresh may have changed its warning.
+        item={
+          openItem &&
+          (withDiet([openItem], diets, allergies, NO_FILTER)[0] ?? openItem)
+        }
+        allergyNotes={session?.account.allergyNotes}
         currency={currency}
         canOrder={canOrder}
         onClose={() => {
@@ -733,6 +793,9 @@ export function GuestVenueScreen({
           cart={cart}
           venue={venue}
           waits={waits}
+          warningFor={(id) =>
+            allergyWarning(diets.get(id), allergies)?.text ?? null
+          }
           slug={slug}
           token={token}
           session={hasName ? session : null}
@@ -748,7 +811,7 @@ export function GuestVenueScreen({
           }}
           onEditProfile={() => setAccountOpen(true)}
           onRefused={refresh}
-          menuItems={menu?.items}
+          menuItems={safeToOffer(menuItems, session?.account.allergyNotes)}
           onChoose={(item) => {
             setCartOpen(false)
             setFromCart(true)

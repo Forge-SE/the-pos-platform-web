@@ -143,12 +143,14 @@ export function MenuPage({
   categories,
   itemsByCategory,
   openAt,
+  filters,
   onBack,
   renderItems,
 }: {
   categories: GuestMenuCategory[]
   itemsByCategory: Map<string, GuestMenuItem[]>
   openAt: string
+  filters?: ReactNode
   onBack: () => void
   renderItems: (items: GuestMenuItem[]) => ReactNode
 }) {
@@ -228,6 +230,7 @@ export function MenuPage({
         />
       </div>
       <main className="px-5">
+        {filters}
         {shown.map(({ category, items }) => (
           <section
             key={category.id}

@@ -3,6 +3,7 @@ import { CheckIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from "@/features/guest/cart"
+import { ASK_STAFF, allergenLine } from "@/features/guest/allergies"
 import { unavailableLabel } from "@/features/guest/menu-cards"
 import type { NewCartLine } from "@/features/guest/cart"
 import { GuestButton, GuestSheet } from "@/features/guest/guest-sheet"
@@ -19,16 +20,62 @@ export function missingGroups(
   )
 }
 
+/** What the item contains, and louder when it matters to this guest. */
+function AllergenBox({
+  item,
+  allergyNotes,
+}: {
+  item: GuestMenuItem
+  allergyNotes?: string | null
+}) {
+  const warning = item.allergyWarning
+  const line = allergenLine(item.diet)
+  return (
+    <div
+      className={cn(
+        "mb-4 rounded-2xl px-4 py-3 text-sm",
+        warning?.contains
+          ? "bg-red-50 text-red-800"
+          : warning || allergyNotes
+            ? "bg-amber-50 text-amber-900"
+            : "bg-neutral-100 text-neutral-700"
+      )}
+    >
+      {warning?.contains ? (
+        <p className="font-semibold">
+          {warning.text}, which you told us you&apos;re allergic to.
+        </p>
+      ) : null}
+      {warning?.contains && line === warning.text ? null : (
+        <p>
+          {line === ASK_STAFF ? `${line}. Nobody has checked this one.` : line}
+        </p>
+      )}
+      {item.modifierGroups.length > 0 && line !== ASK_STAFF ? (
+        <p>Choices and extras can add others, so ask staff.</p>
+      ) : null}
+      {allergyNotes ? (
+        <p>
+          We can&apos;t check your own note, so tell staff: “{allergyNotes}”
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 export function ItemSheet({
   item,
   currency,
   canOrder,
+  allergyNotes,
   onClose,
   onAdd,
 }: {
   item: GuestMenuItem | null
   currency: string
   canOrder: boolean
+  /** What the guest wrote about their allergies, which we can't check for them. */
+  allergyNotes?: string | null
   onClose: () => void
   onAdd: (line: NewCartLine) => void
 }) {
@@ -147,6 +194,8 @@ export function ItemSheet({
           Takes about {item.preparationTimeMinutes} min to make
         </p>
       ) : null}
+
+      <AllergenBox item={item} allergyNotes={allergyNotes} />
 
       <div className="space-y-5">
         {item.modifierGroups.map((group) => {

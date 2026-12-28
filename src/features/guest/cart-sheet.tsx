@@ -48,6 +48,7 @@ export function CartSheet({
   cart,
   venue,
   waits = [],
+  warningFor,
   slug,
   token,
   session,
@@ -65,6 +66,8 @@ export function CartSheet({
   cart: Cart
   venue: GuestVenue
   waits?: GuestWait[]
+  /** What to tell a guest with allergies about an item in their order. */
+  warningFor?: (menuItemId: string) => string | null
   slug: string
   token: string
   session: GuestSession | null
@@ -259,6 +262,11 @@ export function CartSheet({
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{line.name}</p>
+                  {warningFor?.(line.menuItemId) ? (
+                    <p className="text-sm font-semibold text-amber-800">
+                      {warningFor(line.menuItemId)}
+                    </p>
+                  ) : null}
                   {line.modifiers.length > 0 ? (
                     <p className="text-sm text-neutral-500">
                       {line.modifiers.map((mod) => mod.name).join(", ")}
