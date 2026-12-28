@@ -13,6 +13,7 @@ import {
   writeGuestSession,
 } from "@/features/guest/guest-session"
 import type { GuestSession } from "@/features/guest/guest-session"
+import { MyOffers } from "@/features/guest/my-offers"
 import { ORDER_TEXT_HINT, codeLabel } from "@/features/guest/labels"
 import {
   DELETE_MY_ACCOUNT,
@@ -237,6 +238,8 @@ export function AccountSheet({
             className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>
+
+        {open ? <MyOffers /> : null}
 
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-xs leading-relaxed text-neutral-700">
           Saving shows your name, allergies and dietary needs to the restaurants

@@ -348,6 +348,7 @@ export function CashierDesk({
   const [customerName, setCustomerName] = useState("")
   const [contactPhone, setContactPhone] = useState("")
   const [smsConsent, setSmsConsent] = useState(false)
+  const [offersConsent, setOffersConsent] = useState(false)
   const [deliveryAddress, setDeliveryAddress] = useState("")
   const [deliveryFee, setDeliveryFee] = useState("")
   const [tender, setTender] = useState("")
@@ -582,6 +583,7 @@ export function CashierDesk({
     setCustomerName("")
     setContactPhone("")
     setSmsConsent(false)
+    setOffersConsent(false)
     setDeliveryAddress("")
     setDeliveryFee("")
     setDiscountCode("")
@@ -698,6 +700,8 @@ export function CashierDesk({
       return
     }
     const notes = null
+    // Left out unless ticked: no answer changes nothing.
+    const offers = guestPhone && offersConsent ? { marketingConsent: true } : {}
     // Left out rather than null, so an order without a table is sent as before.
     const table = diningType === "DINE_IN" && tableId ? { tableId } : {}
     if (!online) {
@@ -746,6 +750,7 @@ export function CashierDesk({
           customerName: customerName.trim() || null,
           customerPhone: guestPhone,
           customerConsent: guestPhone ? true : null,
+          ...offers,
           tip,
           notes,
           deviceId: deviceId(),
@@ -788,6 +793,7 @@ export function CashierDesk({
         customerName: customerName.trim() || null,
         customerPhone: guestPhone,
         customerConsent: guestPhone ? true : null,
+        ...offers,
         discountCode: appliedDiscountCode || null,
         tip,
         notes,
@@ -1279,9 +1285,15 @@ export function CashierDesk({
           customerName={customerName}
           onCustomerName={setCustomerName}
           contactPhone={contactPhone}
-          onContactPhone={setContactPhone}
+          onContactPhone={(phone) => {
+            setContactPhone(phone)
+            // They agreed for the number that was there.
+            setOffersConsent(false)
+          }}
           smsConsent={smsConsent}
           onSmsConsent={setSmsConsent}
+          offersConsent={offersConsent}
+          onOffersConsent={setOffersConsent}
           deliveryFee={deliveryFee}
           onDeliveryFee={setDeliveryFee}
           tender={tender}
@@ -1601,6 +1613,8 @@ function BagDrawer(props: {
   onContactPhone: (value: string) => void
   smsConsent: boolean
   onSmsConsent: (value: boolean) => void
+  offersConsent: boolean
+  onOffersConsent: (value: boolean) => void
   deliveryFee: string
   onDeliveryFee: (value: string) => void
   tender: string
@@ -1876,6 +1890,19 @@ function BagDrawer(props: {
                 Customer agrees to receive order and receipt messages on this
                 number.
               </label>
+              {props.contactPhone.trim() && (
+                <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={props.offersConsent}
+                    onChange={(event) =>
+                      props.onOffersConsent(event.target.checked)
+                    }
+                  />
+                  Customer also wants offers from us by text.
+                </label>
+              )}
               {props.diningType === "DELIVERY" && (
                 <Input
                   value={props.deliveryFee}

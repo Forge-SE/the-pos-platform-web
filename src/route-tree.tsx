@@ -441,6 +441,16 @@ const guestThanksRoute = createRoute({
   head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
 })
 
+const guestStopOffersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/stop/$token",
+  component: lazyRouteComponent(
+    () => import("@/pages/GuestStopOffers"),
+    "GuestStopOffers"
+  ),
+  head: () => ({ meta: [{ title: "Stop offers" }, ...noIndexMeta] }),
+})
+
 const readyScreenRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ready",
@@ -460,6 +470,7 @@ export const routeTree = rootRoute.addChildren([
   guestPaidRoute,
   guestBillRoute,
   guestThanksRoute,
+  guestStopOffersRoute,
   loginRoute,
   appLayoutRoute.addChildren([
     overviewRoute,
