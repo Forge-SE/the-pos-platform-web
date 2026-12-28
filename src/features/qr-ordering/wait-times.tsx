@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/language-provider"
 import { toast } from "@/components/ui/toaster"
 import { mutationMessage } from "@/features/menu/model"
 import { POLL_INTERVAL } from "@/lib/polling"
+import { StationOrdering } from "./station-ordering"
 import { SET_WAIT_TIME, WAIT_TIMES } from "./operations"
 import type { WaitTime } from "./operations"
 
@@ -16,7 +17,14 @@ const PRESETS = [
 ]
 
 /** One tap tells guests how long the bar or the kitchen takes right now. */
-export function WaitTimes({ changes }: { changes: number }) {
+export function WaitTimes({
+  changes,
+  canLimit,
+}: {
+  changes: number
+  /** Limits are a setting; pausing is for anyone on the floor. */
+  canLimit: boolean
+}) {
   const { t } = useLanguage()
   const { data, refetch } = useQuery(WAIT_TIMES, {
     pollInterval: POLL_INTERVAL.WATCHED,
@@ -32,18 +40,22 @@ export function WaitTimes({ changes }: { changes: number }) {
       className="content-region mt-4 rounded-md p-4"
     >
       <h2 id="waits-heading" className="text-base font-semibold">
-        {t("Wait times guests see")}
+        {t("Waits and phone orders")}
       </h2>
       <ul className="mt-3 grid gap-4">
         {waits.map((wait) => (
-          <WaitRow key={wait.stationId ?? "all"} wait={wait} />
+          <WaitRow
+            key={wait.stationId ?? "all"}
+            wait={wait}
+            canLimit={canLimit}
+          />
         ))}
       </ul>
     </section>
   )
 }
 
-function WaitRow({ wait }: { wait: WaitTime }) {
+function WaitRow({ wait, canLimit }: { wait: WaitTime; canLimit: boolean }) {
   const { t } = useLanguage()
   const [save, { loading }] = useMutation(SET_WAIT_TIME, {
     update: (cache, { data }) => {
@@ -102,6 +114,7 @@ function WaitRow({ wait }: { wait: WaitTime }) {
           </button>
         ))}
       </div>
+      <StationOrdering station={wait} name={name} canLimit={canLimit} />
     </li>
   )
 }

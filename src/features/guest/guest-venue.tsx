@@ -52,10 +52,12 @@ import {
   useNow,
 } from "@/features/guest/order-tracker"
 import { DRINKS, buildRound, isRoundDue } from "@/features/guest/round"
+import { pauseNotice, withPauses } from "@/features/guest/pauses"
 import { WaitLine } from "@/features/guest/wait-line"
 import {
   GUEST_FOR_YOU,
   GUEST_MENU,
+  GUEST_PAUSES,
   GUEST_TRENDING,
   GUEST_VENUE,
   GUEST_WAITS,
@@ -64,7 +66,7 @@ import {
   MY_RECENT_ORDERS,
   START_TABLE_VISIT,
 } from "@/features/guest/operations"
-import type { GuestMenuItem } from "@/features/guest/operations"
+import type { GuestPause, GuestMenuItem } from "@/features/guest/operations"
 import { RefundNotice } from "@/features/guest/refund-notice"
 import { SignInSheet } from "@/features/guest/sign-in-sheet"
 import { useGuestTheme } from "@/features/guest/use-guest-theme"
@@ -77,6 +79,7 @@ import {
 } from "@/features/guest/use-guest-session"
 
 const ORDER_POLL_MS = 10_000
+const NO_PAUSES: GuestPause[] = []
 
 /** Which category the menu page is open at, kept in the browser's history. */
 const openCategory = () =>
@@ -167,6 +170,7 @@ export function GuestVenueScreen({
     // Their allergies may have changed since.
     fetchPolicy: "network-only",
   })
+  const pausesQuery = useQuery(GUEST_PAUSES, { variables: { slug } })
   // Not cached: its venue has no id, so it would replace the one above.
   const waitsQuery = useQuery(GUEST_WAITS, {
     variables: { slug, token },
@@ -196,13 +200,15 @@ export function GuestVenueScreen({
   const refetchMenu = menuQuery.refetch
   const refetchWaits = waitsQuery.refetch
   const refetchDiet = dietQuery.refetch
+  const refetchPauses = pausesQuery.refetch
   /** What can be ordered changes during service. What is on screen stays if this fails. */
   const refresh = useCallback(() => {
     refetchVenue().catch(() => undefined)
     refetchMenu().catch(() => undefined)
     refetchWaits().catch(() => undefined)
     refetchDiet().catch(() => undefined)
-  }, [refetchVenue, refetchMenu, refetchWaits, refetchDiet])
+    refetchPauses().catch(() => undefined)
+  }, [refetchVenue, refetchMenu, refetchWaits, refetchDiet, refetchPauses])
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState === "visible") refresh()
@@ -216,7 +222,12 @@ export function GuestVenueScreen({
   useEffect(() => {
     if (restaurantName) document.title = `${restaurantName} · Order`
   }, [restaurantName])
-  const menu = menuQuery.data?.guestMenu
+  const pauses = pausesQuery.data?.guestPauses ?? NO_PAUSES
+  const fullMenu = menuQuery.data?.guestMenu
+  const menu = useMemo(
+    () => fullMenu && withPauses(fullMenu, pauses),
+    [fullMenu, pauses]
+  )
   const [filter, setFilter] = useState(NO_FILTER)
   const allergies = useMemo(
     () => session?.account.allergies ?? [],
@@ -245,8 +256,10 @@ export function GuestVenueScreen({
   const waits = canOrder ? (waitsQuery.data?.guestVenue.waits ?? []) : []
   // The wait may have changed while the guest was choosing.
   useEffect(() => {
-    if (cartOpen) refetchWaits().catch(() => undefined)
-  }, [cartOpen, refetchWaits])
+    if (!cartOpen) return
+    refetchWaits().catch(() => undefined)
+    refetchPauses().catch(() => undefined)
+  }, [cartOpen, refetchWaits, refetchPauses])
 
   const reorderNames = useMemo(
     () =>
@@ -369,7 +382,9 @@ export function GuestVenueScreen({
       .refetch()
       .then(({ data }) => data?.guestMenu)
       .catch(() => undefined)
-    const latest = current ? buildRound(round, current) : again
+    const latest = current
+      ? buildRound(round, withPauses(current, pauses))
+      : again
     // Something has just sold out: the card now says what, so let them see it.
     if (latest.missing.some((name) => !again.missing.includes(name))) return
     for (const line of latest.lines) cart.add(line)
@@ -604,6 +619,9 @@ export function GuestVenueScreen({
             ) : null}
 
             <WaitLine waits={waits} className="mt-3" />
+            {canOrder && pauseNotice(pauses) ? (
+              <Notice>{pauseNotice(pauses)}</Notice>
+            ) : null}
 
             {venue.point && token && !venue.acceptingOrders ? (
               <Notice>

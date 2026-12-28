@@ -164,7 +164,7 @@ export function FloorPanel() {
         </div>
       )}
       {!editing && has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING") && (
-        <WaitTimes changes={changes} />
+        <WaitTimes changes={changes} canLimit={canEdit} />
       )}
       {!listView &&
         (floor.loading && !floor.data ? (

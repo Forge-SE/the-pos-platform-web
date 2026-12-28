@@ -1203,6 +1203,22 @@ const french: Record<string, string> = {
   "No beef": "Sans bœuf",
   "Low spice": "Peu épicé",
   "Wait times guests see": "Temps d’attente affichés aux clients",
+  "Waits and phone orders": "Attente et commandes par téléphone",
+  "Taking phone orders": "Accepte les commandes par téléphone",
+  "Paused by staff. Guests can’t order from here.":
+    "En pause par l’équipe. Les clients ne peuvent pas commander ici.",
+  "Paused: at its limit of open phone orders.":
+    "En pause : limite de commandes par téléphone atteinte.",
+  "Pause phone orders": "Mettre les commandes en pause",
+  "Resume phone orders": "Reprendre les commandes",
+  "open now": "en cours",
+  "Limit of open phone orders": "Limite de commandes par téléphone en cours",
+  "No limit": "Sans limite",
+  "At the limit": "Une fois la limite atteinte",
+  "Pause new orders": "Mettre les nouvelles commandes en pause",
+  "Show a longer wait": "Afficher une attente plus longue",
+  "Resumed. The limit is ignored for 30 minutes.":
+    "Reprise. La limite est ignorée pendant 30 minutes.",
   "All orders": "Toutes les commandes",
   Automatic: "Automatique",
   Quiet: "Calme",
