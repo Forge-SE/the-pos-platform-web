@@ -26,6 +26,7 @@ import type {
 } from "@/features/performance/model"
 import { AnalyticsCards } from "@/features/performance/analytics"
 import { QrReportSection } from "@/features/performance/qr-report"
+import { StaffUpsellsCard } from "@/features/performance/staff-upsells"
 import { GuestRatingsCard } from "@/features/performance/guest-ratings"
 import { AccountantExport } from "@/features/performance/accountant-export"
 import { getAccessTokenProfile } from "@/lib/auth-token"
@@ -236,6 +237,9 @@ export function Performance() {
                 staff={staffData?.staff}
                 staffLoading={staffLoading}
               />
+              {manages(profile) && (
+                <StaffUpsellsCard {...salesRangeVariables(range)} />
+              )}
             </div>
           )}
 

@@ -41,6 +41,7 @@ import { OrderTextSetting } from "@/features/order-texts/order-text-setting"
 import { PaymentAlertSettings } from "@/features/payouts/payment-alert-settings"
 import { ReadyScreenSetting } from "@/features/ready-screen/ready-screen-setting"
 import { SmallTeamSetting } from "@/features/staff/small-team-setting"
+import { SuggestionPairings } from "@/features/qr-ordering/suggestion-settings"
 import { QrOrderingSettings } from "@/features/qr-ordering/qr-ordering-settings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -380,6 +381,7 @@ export function RestaurantBranding({
                 {canManage && <ReadyScreenSetting />}
                 {profile?.role === "OWNER" && <SmallTeamSetting />}
                 {canManage && has("ORDER_READY_SMS") && <OrderTextSetting />}
+                {canManage && <SuggestionPairings />}
                 {canManage && <GoogleReviewSetting />}
                 {profile?.role === "OWNER" && <PaymentAlertSettings />}
                 {profile?.role === "OWNER" && has("DAILY_EMAIL") && (

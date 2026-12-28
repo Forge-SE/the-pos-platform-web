@@ -42,7 +42,6 @@ import type {
 } from "./operations"
 import { MoveCodeDialog } from "./move-code"
 import { AreasOrdering, OrderingSwitch, takesOrders } from "./ordering-switch"
-import { SuggestionPairings } from "./suggestion-settings"
 import { TipPercentsRow } from "./tip-settings"
 import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 
@@ -92,7 +91,7 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
       key: "suggestionsEnabled",
       title: "Suggestions in the cart",
       description:
-        "Offers guests up to three things that go with what they have picked.",
+        "Offers guests up to three things that go with what they have picked. Choose what goes together under Restaurant, or leave it and they see what is often bought together here.",
     },
   ]
 
@@ -231,9 +230,6 @@ export function QrOrderingSettings({
                 percents={settings.tipPercents}
                 onSave={saveTips}
               />
-            )}
-            {settings.suggestionsEnabled && allowed("suggestionsEnabled") && (
-              <SuggestionPairings />
             )}
             {settings.paystackWebhookUrl && (
               <SettingRow

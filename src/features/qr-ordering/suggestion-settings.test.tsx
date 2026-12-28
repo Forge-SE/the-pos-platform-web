@@ -115,7 +115,7 @@ async function pick(label: string, typed: string) {
 
 it("pairs an item with a category and lists it", async () => {
   show([])
-  await pick("When a guest orders", "Burger")
+  await pick("When someone orders", "Burger")
   await pick("Offer", "Drinks")
   fireEvent.click(screen.getByRole("button", { name: "Add" }))
   expect(await screen.findByText("Any Drinks")).toBeTruthy()
