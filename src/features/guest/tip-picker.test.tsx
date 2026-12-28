@@ -229,5 +229,7 @@ describe("tips when paying by phone", () => {
     press("5%")
     pay("Slide to pay GHS 47.25")
     await waitFor(() => expect(paid).toHaveBeenCalledWith(225))
+    // An answer that arrives after the last test ends would throw.
+    await screen.findByText(/stop here/)
   })
 })
