@@ -8,6 +8,7 @@ import {
   allergenLine,
   allergyWarning,
   dietsOn,
+  safeToOffer,
   withDiet,
 } from "./allergies"
 import type { ItemDiet } from "./allergies"
@@ -45,6 +46,16 @@ const diets = new Map([
   ["Salad", diet([], ["VEGAN", "HALAL"])],
 ])
 const names = (list: GuestMenuItem[]) => list.map(({ name }) => name)
+
+describe("offering items unasked", () => {
+  it("offers only what is checked and free of their allergens", () => {
+    const offered = (allergies: string[], notes?: string) =>
+      names(safeToOffer(withDiet(items, diets, allergies, NO_FILTER), notes))
+    expect(offered(["PEANUT"])).toEqual(["Salad"])
+    expect(offered([])).toEqual(["Waakye", "Groundnut soup", "Salad"])
+    expect(offered([], "No kiwi please")).toEqual([])
+  })
+})
 
 describe("allergy warnings", () => {
   it("warns unless the restaurant has checked and found none of theirs", () => {

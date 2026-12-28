@@ -26,6 +26,7 @@ import {
   NO_FILTER,
   allergyWarning,
   dietsOn,
+  safeToOffer,
   withDiet,
 } from "@/features/guest/allergies"
 import { DietFilter } from "@/features/guest/diet-filter"
@@ -810,7 +811,7 @@ export function GuestVenueScreen({
           }}
           onEditProfile={() => setAccountOpen(true)}
           onRefused={refresh}
-          menuItems={menu?.items}
+          menuItems={safeToOffer(menuItems, session?.account.allergyNotes)}
           onChoose={(item) => {
             setCartOpen(false)
             setFromCart(true)

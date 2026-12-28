@@ -89,6 +89,17 @@ export function withDiet(
   })
 }
 
+/**
+ * What can be offered with one tap, unasked: nothing a guest with allergies
+ * would need to check first, and nothing at all if we can't read their note.
+ */
+export function safeToOffer(
+  items: GuestMenuItem[],
+  allergyNotes?: string | null
+) {
+  return allergyNotes ? [] : items.filter((item) => !item.allergyWarning)
+}
+
 /** The diets worth offering: ones at least one item on this menu suits. */
 export function dietsOn(diets: Map<string, ItemDiet>) {
   return [
