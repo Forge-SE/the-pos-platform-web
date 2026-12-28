@@ -16,6 +16,7 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge"
 import { toast } from "@/components/ui/toaster"
 import { formatMoney, mutationMessage } from "@/features/menu/model"
+import { AutomatedMessages } from "@/features/offers/automated-messages"
 import { ComposeOffer } from "@/features/offers/compose-offer"
 import { GroupDialog } from "@/features/offers/group-dialog"
 import {
@@ -292,6 +293,8 @@ export function OffersPage() {
               </ul>
             )}
           </section>
+
+          <AutomatedMessages texts={shown.offerTexts} visitDays={visitDays} />
 
           {composing && (
             <ComposeOffer

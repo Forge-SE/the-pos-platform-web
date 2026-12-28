@@ -13,6 +13,8 @@ export interface GuestRecord {
   ratings: number
   /** Null when they don't collect points there. */
   points?: number | null
+  /** MM-DD, when staff wrote one down. */
+  birthday: string | null
   orderTexts: boolean
   offers: boolean
 }
@@ -27,6 +29,7 @@ const FIELDS = `
   totalSpent
   ratings
   points
+  birthday
   orderTexts
   offers
 `

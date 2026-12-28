@@ -405,6 +405,12 @@ export const guestFrench: Record<string, string> = {
   "May text you when an order is ready":
     "Peut vous envoyer un SMS quand une commande est prête",
   "May text you offers": "Peut vous envoyer des offres par SMS",
+  "Birthday {date}": "Anniversaire : {date}",
+  Birthday: "Anniversaire",
+  Day: "Jour",
+  Month: "Mois",
+  "Add it if you'd like birthday offers by text. Only restaurants you get offers from see it. Clear it any time.":
+    "Ajoutez-le si vous souhaitez recevoir des offres d’anniversaire par SMS. Seuls les restaurants dont vous recevez les offres le voient. Effacez-le quand vous voulez.",
   "Delete what {restaurant} holds": "Supprimer ce que garde {restaurant}",
   Delete: "Supprimer",
   "Deleting…": "Suppression…",

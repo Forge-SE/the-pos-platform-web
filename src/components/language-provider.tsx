@@ -1810,6 +1810,44 @@ const french: Record<string, string> = {
     "Seuls {name} et {code} peuvent être entre accolades.",
   "Offers can't be sent until Ovaal sets the price of a text.":
     "Les offres ne peuvent pas être envoyées tant qu’Ovaal n’a pas fixé le prix d’un SMS.",
+  "Automatic messages": "Messages automatiques",
+  "Could not load automatic messages.":
+    "Impossible de charger les messages automatiques.",
+  Welcome: "Bienvenue",
+  "A couple of hours after a guest's first visit.":
+    "Quelques heures après la première visite d’un client.",
+  "Birthday offer": "Offre d’anniversaire",
+  "On the guest's birthday, if they agreed to share it.":
+    "Le jour de l’anniversaire du client, s’il a accepté de le communiquer.",
+  "We miss you": "Vous nous manquez",
+  "When a guest hasn't visited for a while.":
+    "Quand un client n’est pas venu depuis un moment.",
+  "This message is on": "Ce message est activé",
+  "Saved. This message is off": "Enregistré. Ce message est désactivé",
+  "Turn on": "Activer",
+  "Save, but keep off": "Enregistrer sans activer",
+  "Save, at {cost} per guest": "Enregistrer, à {cost} par client",
+  "Turn on, at {cost} per guest": "Activer, à {cost} par client",
+  "Counts from when you turn this on. To reach guests who are already away, text the Not seen lately group.":
+    "Compte à partir de l’activation. Pour joindre les clients déjà absents, écrivez au groupe Pas revenus depuis un moment.",
+  "Texts per guest:": "SMS par client :",
+  "Guests a month, about:": "Clients par mois, environ :",
+  "Cost a month, about:": "Coût par mois, environ :",
+  On: "Activé",
+  "Set up": "Configurer",
+  "The price of a text went up. Open this and save it to carry on at the new price.":
+    "Le prix d’un SMS a augmenté. Ouvrez ce message et enregistrez-le pour continuer au nouveau prix.",
+  "Its discount code isn't active, so nothing is sent.":
+    "Son code de remise n’est pas actif, donc rien n’est envoyé.",
+  "The price of a text has changed. Check it, then try again.":
+    "Le prix d’un SMS a changé. Vérifiez-le, puis réessayez.",
+  "Choose from 14 to 365 days.": "Choisissez entre 14 et 365 jours.",
+  Birthday: "Anniversaire",
+  Day: "Jour",
+  Month: "Mois",
+  "Change birthday": "Modifier l’anniversaire",
+  "Ask first, and save it only if they agree to a birthday offer by text.":
+    "Demandez d’abord, et n’enregistrez qu’avec leur accord pour recevoir une offre d’anniversaire par SMS.",
 }
 
 function readLanguage(): Language {

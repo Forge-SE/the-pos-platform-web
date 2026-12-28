@@ -12,6 +12,7 @@ import { MY_OFFERS } from "@/features/guest/offers"
 import { DELETE_MY_RECORD, MY_RECORDS } from "@/features/guest/records"
 import type { GuestRecord } from "@/features/guest/records"
 import { formatPesewas } from "@/features/qr-ordering/labels"
+import { birthdayLabel } from "@/lib/birthday"
 
 function held(record: GuestRecord, t: Translate, language: GuestLanguage) {
   const amount = formatPesewas(record.totalSpent)
@@ -34,6 +35,14 @@ function held(record: GuestRecord, t: Translate, language: GuestLanguage) {
         : t("{count} ratings", { count: record.ratings })
       : "",
     record.points == null ? "" : t("{count} points", { count: record.points }),
+    record.birthday
+      ? t("Birthday {date}", {
+          date: birthdayLabel(
+            record.birthday,
+            language === "en" ? "en-GH" : language
+          ),
+        })
+      : "",
     record.orderTexts ? t("May text you when an order is ready") : "",
     record.offers ? t("May text you offers") : "",
   ].filter(Boolean)

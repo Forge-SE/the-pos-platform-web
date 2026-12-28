@@ -24,6 +24,7 @@ const record = (slug: string, restaurantName: string) => ({
   totalSpent: 45000,
   ratings: 1,
   points: 120,
+  birthday: null,
   orderTexts: true,
   offers: false,
 })

@@ -597,6 +597,7 @@ export const UPDATE_MY_PROFILE: TypedDocumentNode<
       allergies?: string[]
       dietaryPreferences?: string[]
       allergyNotes?: string | null
+      birthday?: string | null
       acceptProfileTerms?: boolean
     }
   }
