@@ -34,6 +34,7 @@ const busy: QrReport = {
   tableVisits: 2,
   ordersPerVisit: 2,
   reorders: { orderCount: 1, revenue: 5000 },
+  upsells: { orderCount: 2, revenue: 6000 },
   payments: { count: 4, tippedCount: 2, tipRate: 0.5, averageTip: 300 },
   ratings: { count: 2, average: 3.5 },
   readyMinutes: 10.4,
@@ -54,6 +55,7 @@ const quiet: QrReport = {
   tableVisits: 0,
   ordersPerVisit: null,
   reorders: { orderCount: 0, revenue: 0 },
+  upsells: { orderCount: 0, revenue: 0 },
   payments: { count: 0, tippedCount: 0, tipRate: null, averageTip: null },
   ratings: { count: 0, average: null },
   readyMinutes: null,
@@ -80,8 +82,10 @@ it("shows QR's share, spend, repeats, tips, ratings and waits", () => {
   expect(tile("Spend per guest")).toMatch(/43\.33.*3 guests ordered by QR/)
   expect(tile("Orders per table visit")).toContain("2.0")
   expect(tile("Ordered again")).toMatch(/50\.00.*1 order repeated/)
-  expect(tile("Tip rate")).toMatch(/50%.*2 of 4 phone payments/)
-  expect(tile("Average tip")).toContain("3.00")
+  expect(tile("Tip rate")).toMatch(
+    /50%.*2 of 4 phone payments had a tip, .*3\.00 on average/
+  )
+  expect(tile("Added from suggestions")).toMatch(/60\.00.*2 orders took/)
   expect(tile("Average rating")).toMatch(/3\.5.*2 ratings/)
   const waits = within(screen.getByRole("region", { name: "Order to ready" }))
   expect(waits.getAllByText("10 min")).toHaveLength(2)

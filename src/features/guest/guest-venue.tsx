@@ -86,6 +86,8 @@ export function GuestVenueScreen({
   const cart = useCart(slug)
   const [openItem, setOpenItem] = useState<GuestMenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
+  /** The open item was offered in the cart, which is where the guest returns to. */
+  const [fromCart, setFromCart] = useState(false)
   const [tabOpen, setTabOpen] = useState(false)
   const [joins, setJoins] = useState(0)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -637,8 +639,14 @@ export function GuestVenueScreen({
         item={openItem}
         currency={currency}
         canOrder={canOrder}
-        onClose={() => setOpenItem(null)}
-        onAdd={cart.add}
+        onClose={() => {
+          setOpenItem(null)
+          if (fromCart) setCartOpen(true)
+          setFromCart(false)
+        }}
+        onAdd={(line) =>
+          cart.add(fromCart ? { ...line, suggested: true } : line)
+        }
       />
       {token ? (
         <CartSheet
@@ -661,6 +669,12 @@ export function GuestVenueScreen({
           }}
           onEditProfile={() => setAccountOpen(true)}
           onRefused={refresh}
+          menuItems={menu?.items}
+          onChoose={(item) => {
+            setCartOpen(false)
+            setFromCart(true)
+            setOpenItem(item)
+          }}
           onPlaced={() => {
             setCartOpen(false)
             setOrdersOpen(true)

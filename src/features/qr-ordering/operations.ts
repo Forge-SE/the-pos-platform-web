@@ -14,6 +14,8 @@ export interface GuestOrderingSettings {
   /** Whether guests paying by phone are asked for a tip. */
   tipsEnabled: boolean
   tipPercents: number[]
+  /** Whether guests are offered something to go with their cart. */
+  suggestionsEnabled: boolean
   paystackConnected: boolean
   paystackWebhookUrl: string | null
 }
@@ -139,7 +141,7 @@ export const ORDER_GUEST_FIELDS = `
   declaredPayment { method cashTendered changeDue }
 `
 
-const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents paystackConnected paystackWebhookUrl`
+const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents suggestionsEnabled paystackConnected paystackWebhookUrl`
 const POINT_FIELDS = `id kind label area active orderingPaused url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
 const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining paymentCount`
@@ -163,12 +165,58 @@ export const UPDATE_GUEST_ORDERING_SETTINGS: TypedDocumentNode<
         | "tableCashEnabled"
         | "tipsEnabled"
         | "tipPercents"
+        | "suggestionsEnabled"
       >
     >
   }
 > = gql`
   mutation UpdateGuestOrderingSettings($input: GuestOrderingSettingsInput!) {
     updateGuestOrderingSettings(input: $input) { ${SETTINGS_FIELDS} }
+  }
+`
+
+/** Guests with the first item, or anything in the first category, are offered the second. */
+export interface MenuPairing {
+  id: string
+  itemId: string | null
+  categoryId: string | null
+  name: string
+  suggestedItemId: string | null
+  suggestedCategoryId: string | null
+  suggestedName: string
+}
+
+const PAIRING_FIELDS = `id itemId categoryId name suggestedItemId suggestedCategoryId suggestedName`
+
+export const MENU_PAIRINGS: TypedDocumentNode<{ menuPairings: MenuPairing[] }> =
+  gql`
+  query MenuPairings {
+    menuPairings { ${PAIRING_FIELDS} }
+  }
+`
+
+export const ADD_MENU_PAIRING: TypedDocumentNode<
+  { addMenuPairing: MenuPairing[] },
+  {
+    input: {
+      itemId?: string
+      categoryId?: string
+      suggestedItemId?: string
+      suggestedCategoryId?: string
+    }
+  }
+> = gql`
+  mutation AddMenuPairing($input: MenuPairingInput!) {
+    addMenuPairing(input: $input) { ${PAIRING_FIELDS} }
+  }
+`
+
+export const REMOVE_MENU_PAIRING: TypedDocumentNode<
+  { removeMenuPairing: MenuPairing[] },
+  { id: string }
+> = gql`
+  mutation RemoveMenuPairing($id: ID!) {
+    removeMenuPairing(id: $id) { ${PAIRING_FIELDS} }
   }
 `
 

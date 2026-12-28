@@ -42,6 +42,7 @@ import type {
 } from "./operations"
 import { MoveCodeDialog } from "./move-code"
 import { AreasOrdering, OrderingSwitch, takesOrders } from "./ordering-switch"
+import { SuggestionPairings } from "./suggestion-settings"
 import { TipPercentsRow } from "./tip-settings"
 import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 
@@ -50,6 +51,7 @@ type SettingKey =
   | "walkInOrderingEnabled"
   | "tableCashEnabled"
   | "tipsEnabled"
+  | "suggestionsEnabled"
 
 /** A mode the plan leaves out can be seen here but not switched on. */
 const TOGGLE_FEATURES: Record<SettingKey, PlanFeature[]> = {
@@ -57,6 +59,7 @@ const TOGGLE_FEATURES: Record<SettingKey, PlanFeature[]> = {
   walkInOrderingEnabled: ["QR_WALK_IN_ORDERING"],
   tableCashEnabled: ["QR_TABLE_ORDERING"],
   tipsEnabled: ["QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
+  suggestionsEnabled: ["QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
 }
 
 const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
@@ -84,6 +87,12 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
       title: "Tips",
       description:
         "Asks guests paying by phone if they want to add a tip. Nothing is chosen for them.",
+    },
+    {
+      key: "suggestionsEnabled",
+      title: "Suggestions in the cart",
+      description:
+        "Offers guests up to three things that go with what they have picked.",
     },
   ]
 
@@ -222,6 +231,9 @@ export function QrOrderingSettings({
                 percents={settings.tipPercents}
                 onSave={saveTips}
               />
+            )}
+            {settings.suggestionsEnabled && allowed("suggestionsEnabled") && (
+              <SuggestionPairings />
             )}
             {settings.paystackWebhookUrl && (
               <SettingRow

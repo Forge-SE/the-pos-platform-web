@@ -228,6 +228,7 @@ export interface CartItemInput {
   quantity: number
   modifierOptionIds: string[]
   notes: string | null
+  suggested?: boolean
 }
 
 const ORDER_FIELDS = `
@@ -355,6 +356,15 @@ export const GUEST_TRENDING: TypedDocumentNode<
 > = gql`
   query GuestTrending($slug: String!) {
     guestTrendingItemIds(slug: $slug)
+  }
+`
+
+export const GUEST_SUGGESTIONS: TypedDocumentNode<
+  { guestSuggestions: string[] },
+  { slug: string; menuItemIds: string[] }
+> = gql`
+  query GuestSuggestions($slug: String!, $menuItemIds: [ID!]!) {
+    guestSuggestions(slug: $slug, menuItemIds: $menuItemIds)
   }
 `
 

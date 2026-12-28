@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
 import { AtNotice } from "@/features/guest/at-notice"
+import { CartSuggestions } from "@/features/guest/cart-suggestions"
 import { MAX_NOTE_LENGTH, toCartInput } from "@/features/guest/cart"
 import type { Cart } from "@/features/guest/cart"
 import {
@@ -31,7 +32,11 @@ import {
   PLACE_TABLE_ORDER,
   START_WALK_IN_CHECKOUT,
 } from "@/features/guest/operations"
-import type { GuestOrder, GuestVenue } from "@/features/guest/operations"
+import type {
+  GuestMenuItem,
+  GuestOrder,
+  GuestVenue,
+} from "@/features/guest/operations"
 
 export type DiningType = "DINE_IN" | "TAKEAWAY"
 
@@ -49,6 +54,8 @@ export function CartSheet({
   onEditProfile,
   onPlaced,
   onRefused,
+  menuItems = [],
+  onChoose,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -63,6 +70,10 @@ export function CartSheet({
   onEditProfile: () => void
   onPlaced: (order: GuestOrder) => void
   onRefused?: () => void
+  /** Today's menu, to offer something from it. */
+  menuItems?: GuestMenuItem[]
+  /** Opens an offered item that needs a choice first. */
+  onChoose?: (item: GuestMenuItem) => void
 }) {
   const currency = venue.restaurant.currency
   const walkIn = venue.point?.kind === "WALK_IN"
@@ -288,6 +299,16 @@ export function CartSheet({
               </li>
             ))}
           </MotionList>
+
+          {venue.acceptingOrders && onChoose ? (
+            <CartSuggestions
+              slug={slug}
+              cart={cart}
+              menuItems={menuItems}
+              currency={currency}
+              onChoose={onChoose}
+            />
+          ) : null}
 
           <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
             {priced.data ? (
