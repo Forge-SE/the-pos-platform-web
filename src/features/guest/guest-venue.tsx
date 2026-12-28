@@ -45,6 +45,7 @@ import {
 import { DRINKS, buildRound, isRoundDue } from "@/features/guest/round"
 import { WaitLine } from "@/features/guest/wait-line"
 import {
+  GUEST_FOR_YOU,
   GUEST_MENU,
   GUEST_TRENDING,
   GUEST_VENUE,
@@ -145,6 +146,12 @@ export function GuestVenueScreen({
   })
   // Both are extras: if either fails, the menu simply shows without it.
   const trendingQuery = useQuery(GUEST_TRENDING, { variables: { slug } })
+  const forYouQuery = useQuery(GUEST_FOR_YOU, {
+    variables: { slug },
+    skip: !session,
+    // Their allergies may have changed since.
+    fetchPolicy: "network-only",
+  })
   // Not cached: its venue has no id, so it would replace the one above.
   const waitsQuery = useQuery(GUEST_WAITS, {
     variables: { slug, token },
@@ -260,12 +267,30 @@ export function GuestVenueScreen({
     }
   }, [menu, reorderNames])
 
-  const trending = useMemo(() => {
+  // Picks made before the guest changed their allergies or diet are never shown.
+  const diet = JSON.stringify([
+    session?.account.allergies,
+    session?.account.dietaryPreferences,
+    session?.account.allergyNotes,
+  ])
+  const pickedFor = useRef(diet)
+  const refetchForYou = forYouQuery.refetch
+  useEffect(() => {
+    if (pickedFor.current === diet) return
+    pickedFor.current = diet
+    if (session) refetchForYou().catch(() => undefined)
+  }, [diet, session, refetchForYou])
+  const picksReady = session && !forYouQuery.loading && !forYouQuery.error
+
+  const [trending, forYou] = useMemo(() => {
     const byId = new Map(menu?.items.map((item) => [item.id, item]))
-    return (trendingQuery.data?.guestTrendingItemIds ?? []).flatMap(
-      (id) => byId.get(id) ?? []
-    )
-  }, [menu, trendingQuery.data])
+    const listed = (ids: string[] = []) =>
+      ids.flatMap((id) => byId.get(id) ?? [])
+    return [
+      listed(trendingQuery.data?.guestTrendingItemIds),
+      picksReady ? listed(forYouQuery.data?.guestForYou) : [],
+    ]
+  }, [menu, trendingQuery.data, forYouQuery.data, picksReady])
 
   const round = lastRound.data?.myLastRound
   const again = useMemo(
@@ -376,6 +401,7 @@ export function GuestVenueScreen({
   const rails = [
     // Category photos already lead to the drinks, so only what they had before.
     theme.paged && !featured?.isReorder ? null : featured,
+    { title: "For you", items: forYou },
     { title: "Trending now", items: trending },
   ].map((rail) =>
     rail && rail.items.length > 0 ? (

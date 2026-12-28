@@ -23,6 +23,9 @@ export interface SharedItem {
   price: number
   preparationTimeMinutes: number | null
   imageUrl: string | null
+  /** Null means nobody has checked. Empty means checked, with none. */
+  allergens?: string[] | null
+  dietaryTags?: string[]
   active: boolean
   /** Goes up with every save, by anyone. */
   version: number
@@ -64,6 +67,8 @@ export const SHARED_MENU: TypedDocumentNode<SharedMenuData> = gql`
         price
         preparationTimeMinutes
         imageUrl
+        allergens
+        dietaryTags
         active
         version
         groupIds
@@ -160,6 +165,27 @@ export const SET_SHARED_ITEM_ACTIVE: TypedDocumentNode<
 > = gql`
   mutation SetBrandMenuItemActive($id: ID!, $active: Boolean!) {
     setBrandMenuItemActive(id: $id, active: $active) {
+      items {
+        id
+      }
+    }
+  }
+`
+
+export const SET_SHARED_ITEM_TAGS: TypedDocumentNode<
+  unknown,
+  { id: string; allergens: string[] | null; dietaryTags: string[] }
+> = gql`
+  mutation SetBrandMenuItemTags(
+    $id: ID!
+    $allergens: [String!]
+    $dietaryTags: [String!]!
+  ) {
+    setBrandMenuItemTags(
+      id: $id
+      allergens: $allergens
+      dietaryTags: $dietaryTags
+    ) {
       items {
         id
       }

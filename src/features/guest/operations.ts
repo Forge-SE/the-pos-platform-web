@@ -391,6 +391,16 @@ export const GUEST_SUGGESTIONS: TypedDocumentNode<
   }
 `
 
+/** Picked from the guest's past orders and diet, without what they are allergic to. */
+export const GUEST_FOR_YOU: TypedDocumentNode<
+  { guestForYou: string[] },
+  { slug: string }
+> = gql`
+  query GuestForYou($slug: String!) {
+    guestForYou(slug: $slug)
+  }
+`
+
 export const MY_LAST_ROUND: TypedDocumentNode<
   { myLastRound: GuestRound | null },
   { slug: string; token: string }

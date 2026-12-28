@@ -42,6 +42,8 @@ import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { isOff } from "@/features/menu/category-pause"
 import { CategorySwitch } from "@/features/menu/category-switch"
+import { CategoryOrderDialog } from "@/features/menu/category-order"
+import { ItemTagsDialog, allergenSummary } from "@/features/menu/item-tags"
 import { CategoryColors } from "@/features/menu/category-colors"
 import { ConfigureOptionsModal } from "@/features/menu/modals/configure-options-modal"
 import { StationSettings } from "@/features/stations/station-settings"
@@ -96,12 +98,16 @@ export function MenuManagement() {
   const [colorsParam, setColorsParam] = useUrlState("categoryColors")
   const [stationsParam, setStationsParam] = useUrlState("stations")
   const [editItemParam, setEditItemParam] = useUrlState("editItem")
+  const [orderParam, setOrderParam] = useUrlState("order")
+  const [tagsParam, setTagsParam] = useUrlState("tags")
   const [importParam, setImportParam] = useUrlState("import")
   const [configMenuOpen, setConfigMenuOpen] = useState(false)
 
   const categories = data?.menuCategories ?? []
   const items = data?.menuItems ?? []
   const groups = data?.modifierGroups ?? []
+  const orderedCategory = categories.find(({ id }) => id === orderParam)
+  const taggedItem = items.find(({ id, shared }) => id === tagsParam && !shared)
   const editingItem = items.find((item) => item.id === editItemParam) ?? null
 
   const filteredItems = useMemo(() => {
@@ -464,9 +470,19 @@ export function MenuManagement() {
                       <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
                         {category.name} · {category.items.length}
                       </h2>
-                      {manages(profile) && (
-                        <CategorySwitch category={category} />
-                      )}
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`${t("Order of")} ${category.name}`}
+                          onClick={() => setOrderParam(category.id)}
+                        >
+                          {t("Arrange")}
+                        </Button>
+                        {manages(profile) && (
+                          <CategorySwitch category={category} />
+                        )}
+                      </div>
                     </div>
                     <div
                       className={`mobile-stacked-list mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${isOff(category) ? "opacity-60" : ""}`}
@@ -577,6 +593,20 @@ export function MenuManagement() {
                                 minutes={item.preparationTimeMinutes}
                                 showUnset
                               />
+                              {item.shared ? (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {allergenSummary(item, t)}
+                                </p>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`${allergenSummary(item, t)}. ${t("Change")}: ${item.name}`}
+                                  onClick={() => setTagsParam(item.id)}
+                                  className="mt-1 block text-left text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+                                >
+                                  {allergenSummary(item, t)}
+                                </button>
+                              )}
                               {uploadState.status === "error" && (
                                 <p className="mt-2 flex items-center gap-1.5 text-xs text-destructive">
                                   <WarningCircleIcon className="size-3.5" />
@@ -648,6 +678,21 @@ export function MenuManagement() {
         groups={groups}
         onAddCategory={openCategoryModal}
       />
+      {orderedCategory && (
+        <CategoryOrderDialog
+          key={orderedCategory.id}
+          category={orderedCategory}
+          items={items.filter((item) => item.categoryId === orderedCategory.id)}
+          onClose={() => setOrderParam(null)}
+        />
+      )}
+      {taggedItem && (
+        <ItemTagsDialog
+          key={taggedItem.id}
+          item={taggedItem}
+          onClose={() => setTagsParam(null)}
+        />
+      )}
       {editingItem?.shared && (
         <SharedPriceDialog
           key={editingItem.id}
