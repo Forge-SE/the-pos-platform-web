@@ -3,6 +3,7 @@ import {
   ForkKnifeIcon,
   LightningIcon,
   PlusIcon,
+  WarningIcon,
 } from "@phosphor-icons/react"
 
 import { backAt, isOff } from "@/features/menu/category-pause"
@@ -33,6 +34,34 @@ export const NoPhoto = () => (
     <ForkKnifeIcon weight="light" className="size-10 opacity-35" />
   </span>
 )
+
+/** Shown to a guest with saved allergies, wherever the item is. */
+export function AllergyNote({
+  item,
+  className,
+}: {
+  item: GuestMenuItem
+  className?: string
+}) {
+  const warning = item.allergyWarning
+  if (!warning) return null
+  return (
+    <span
+      className={cn(
+        "mt-1 flex items-start gap-1 text-xs font-semibold",
+        warning.contains ? "text-red-700" : "text-amber-800",
+        className
+      )}
+    >
+      <WarningIcon
+        aria-hidden
+        weight="fill"
+        className="mt-px size-3.5 shrink-0"
+      />
+      {warning.text}
+    </span>
+  )
+}
 
 export type ItemBadge = "reorder" | "quick" | null
 
@@ -163,6 +192,7 @@ export function FeaturedCard({
       <p className="text-sm text-neutral-500">
         {formatMoney(item.price, currency)}
       </p>
+      <AllergyNote item={item} />
     </div>
   )
 }
@@ -264,6 +294,7 @@ export function ItemRow({
             <Badge badge={badge} />
           ) : null}
         </p>
+        <AllergyNote item={item} />
       </div>
       {item.imageUrl ? (
         <div className="relative size-24 shrink-0 overflow-hidden rounded-[calc(var(--guest-card-radius)*0.8)] bg-neutral-100">
@@ -354,6 +385,7 @@ function WideCard({
             {item.description}
           </p>
         ) : null}
+        <AllergyNote item={item} />
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <span className="text-sm">
             <span className="font-semibold">
@@ -411,6 +443,7 @@ function GridCard({
       <p className="mt-2.5 line-clamp-2 px-1.5 text-[15px] leading-tight font-semibold">
         {item.name}
       </p>
+      <AllergyNote item={item} className="px-1.5" />
       <div className="mt-auto flex items-center justify-between gap-2 px-1.5 pt-1.5 pb-1">
         <span className="text-sm text-neutral-600">
           {item.available
@@ -476,6 +509,7 @@ function PosterCard({
       <p className="mt-2 line-clamp-3 font-heading text-xl leading-[1.05] break-words">
         {item.name}
       </p>
+      <AllergyNote item={item} className="rounded-md bg-white px-1.5 py-1" />
     </div>
   )
 }
