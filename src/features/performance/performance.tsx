@@ -25,6 +25,7 @@ import type {
   StaffRosterData,
 } from "@/features/performance/model"
 import { AnalyticsCards } from "@/features/performance/analytics"
+import { QrReportSection } from "@/features/performance/qr-report"
 import { GuestRatingsCard } from "@/features/performance/guest-ratings"
 import { AccountantExport } from "@/features/performance/accountant-export"
 import { getAccessTokenProfile } from "@/lib/auth-token"
@@ -33,13 +34,14 @@ import { manages } from "@/lib/roles"
 import { useUrlState } from "@/lib/url-state"
 import { resolveCustomRange, salesRangeVariables } from "./date-range"
 
-type PerfTab = "all" | "revenue" | "orders" | "staff"
+type PerfTab = "all" | "revenue" | "orders" | "staff" | "qr"
 
 const TABS: Array<{ id: PerfTab; label: string }> = [
   { id: "all", label: "All" },
   { id: "revenue", label: "Revenue" },
   { id: "orders", label: "Orders" },
   { id: "staff", label: "Staff" },
+  { id: "qr", label: "QR ordering" },
 ]
 
 function isTab(value: string | null): value is PerfTab {
@@ -47,7 +49,8 @@ function isTab(value: string | null): value is PerfTab {
     value === "all" ||
     value === "revenue" ||
     value === "orders" ||
-    value === "staff"
+    value === "staff" ||
+    value === "qr"
   )
 }
 
@@ -56,8 +59,14 @@ export function Performance() {
   const { has } = usePlanAccess()
   const profile = getAccessTokenProfile()
   const canSeeSales = hasPermission(profile, "REPORTS_VIEW")
-  const tabs = TABS.filter(
-    (entry) => canSeeSales || (entry.id !== "revenue" && entry.id !== "staff")
+  const canSeeQr =
+    canSeeSales &&
+    manages(profile) &&
+    has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING")
+  const tabs = TABS.filter((entry) =>
+    entry.id === "qr"
+      ? canSeeQr
+      : canSeeSales || (entry.id !== "revenue" && entry.id !== "staff")
   )
   const [tabParam, setTabParam] = useUrlState("perfTab")
   const tab: PerfTab =
@@ -142,7 +151,7 @@ export function Performance() {
           <div
             role="tablist"
             aria-label={t("Analytics categories")}
-            className={`grid gap-1 rounded-lg bg-muted/50 p-1 sm:max-w-md ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-2"}`}
+            className={`grid gap-1 rounded-lg bg-muted/50 p-1 ${tabs.length === 5 ? "grid-cols-5 sm:max-w-xl" : tabs.length === 4 ? "grid-cols-4 sm:max-w-md" : "grid-cols-2 sm:max-w-md"}`}
           >
             {tabs.map((entry) => {
               const selected = entry.id === tab
@@ -230,7 +239,9 @@ export function Performance() {
             </div>
           )}
 
-          {canSeeSales && (
+          {tab === "qr" && <QrReportSection {...salesRangeVariables(range)} />}
+
+          {canSeeSales && tab !== "qr" && (
             <AnalyticsCards
               operations={data?.operationsSummary}
               sales={data?.salesSummary}
