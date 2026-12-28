@@ -23,6 +23,8 @@ import {
   validateImageFile,
 } from "@/features/menu/model"
 import type { MenuCategory } from "@/features/menu/model"
+import { ItemTagsEditor } from "@/features/menu/item-tags"
+import { toast } from "@/components/ui/toaster"
 import { fill } from "@/features/subscriptions/model"
 import { uploadImageToCloudinary } from "@/lib/cloudinary"
 import { hasErrorCode } from "@/lib/error-code"
@@ -35,6 +37,7 @@ import {
   SET_BRANCH_ITEM,
   SET_SHARED_ITEM_ACTIVE,
   SET_SHARED_ITEM_IMAGE,
+  SET_SHARED_ITEM_TAGS,
 } from "./shared-menu-model"
 import type {
   SharedGroup,
@@ -215,6 +218,7 @@ export function SharedItemDialog({
     SET_SHARED_ITEM_ACTIVE,
     AFTER_CHANGE
   )
+  const [setTags] = useMutation(SET_SHARED_ITEM_TAGS, AFTER_CHANGE)
   const [setImage] = useMutation(SET_SHARED_ITEM_IMAGE, AFTER_CHANGE)
   const busy = saving.loading || activating.loading || uploading
 
@@ -461,6 +465,21 @@ export function SharedItemDialog({
               />
             </label>
           </div>
+          <section className="mt-8">
+            <h3 className="mb-3 text-sm font-semibold">
+              {t("Allergens and diets")}
+            </h3>
+            <ItemTagsEditor
+              tags={item}
+              onSave={async (tags) => {
+                await setTags({ variables: { id: item.id, ...tags } })
+                toast({
+                  title: t("Saved at every branch."),
+                  status: "success",
+                })
+              }}
+            />
+          </section>
           <section className="mt-8">
             <h3 className="text-sm font-semibold">{t("At each branch")}</h3>
             <p className="mt-1 text-xs text-muted-foreground">

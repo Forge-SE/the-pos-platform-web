@@ -22,6 +22,9 @@ export const MENU_MANAGEMENT_QUERY = gql`
       active
       available
       imageUrl
+      allergens
+      dietaryTags
+      pinnedPosition
       shared
       sharedPrice
       ownPrice
@@ -218,6 +221,11 @@ export interface MenuItem {
   available: boolean
   imageUrl: string | null
   modifierGroups: Array<{ id: string; name: string }>
+  /** Null means nobody has checked. Empty means checked, with none. */
+  allergens?: string[] | null
+  dietaryTags?: string[]
+  /** Its place among the pinned items of its category. Null goes by popularity. */
+  pinnedPosition?: number | null
   /** This branch's copy of an item on its brand's shared menu. */
   shared?: boolean
   sharedPrice?: number | null
