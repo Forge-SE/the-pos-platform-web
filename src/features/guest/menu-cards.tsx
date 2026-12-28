@@ -19,7 +19,7 @@ import type {
 const TINTS = ["#ccfbf1", "#fef3c7", "#ffe4e6", "#ede9fe", "#e0f2fe", "#ecfccb"]
 
 /** The colour behind an item, from the restaurant's theme when it sets one. */
-function tintStyle(index: number): CSSProperties {
+export function tintStyle(index: number): CSSProperties {
   const slot = index % TINTS.length
   return {
     backgroundColor: `var(--guest-tint-${slot + 1}, ${TINTS[slot]})`,
@@ -28,7 +28,7 @@ function tintStyle(index: number): CSSProperties {
 }
 
 /** Stands in for a photo the restaurant hasn't added. */
-const NoPhoto = () => (
+export const NoPhoto = () => (
   <span className="grid size-full place-items-center">
     <ForkKnifeIcon weight="light" className="size-10 opacity-35" />
   </span>

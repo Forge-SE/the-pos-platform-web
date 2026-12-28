@@ -21,6 +21,8 @@ export interface CartLine {
   quantity: number
   modifiers: CartModifier[]
   notes: string
+  /** Added from a suggestion in the cart, so the restaurant can see they help. */
+  suggested?: boolean
 }
 
 export type NewCartLine = Omit<CartLine, "key">
@@ -96,6 +98,7 @@ export function toCartInput(lines: CartLine[]) {
     quantity: line.quantity,
     modifierOptionIds: line.modifiers.map((modifier) => modifier.id),
     notes: line.notes.trim() || null,
+    ...(line.suggested ? { suggested: true } : {}),
   }))
 }
 

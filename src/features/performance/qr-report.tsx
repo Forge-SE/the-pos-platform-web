@@ -32,6 +32,7 @@ export interface QrReport {
   tableVisits: number
   ordersPerVisit: number | null
   reorders: { orderCount: number; revenue: number }
+  upsells: { orderCount: number; revenue: number }
   payments: {
     count: number
     tippedCount: number
@@ -87,6 +88,10 @@ const QR_REPORT: TypedDocumentNode<
       tableVisits
       ordersPerVisit
       reorders {
+        orderCount
+        revenue
+      }
+      upsells {
         orderCount
         revenue
       }
@@ -244,7 +249,7 @@ function Choice({
 }
 
 function Figures({ report }: { report: QrReport }) {
-  const { qr, till, other, payments, ratings, reorders } = report
+  const { qr, till, other, payments, ratings, reorders, upsells } = report
   const sources = [
     { label: "QR", ...qr },
     { label: "Till", ...till },
@@ -272,15 +277,18 @@ function Figures({ report }: { report: QrReport }) {
       note: `${count(reorders.orderCount, "order")} repeated something from earlier in the visit`,
     },
     {
-      label: "Tip rate",
-      value: payments.tipRate === null ? NONE : percent(payments.tipRate),
-      note: `${payments.tippedCount} of ${count(payments.count, "phone payment")} had a tip`,
+      label: "Added from suggestions",
+      value: formatMoney(upsells.revenue),
+      note: `${count(upsells.orderCount, "order")} took something offered in the cart`,
     },
     {
-      label: "Average tip",
-      value:
-        payments.averageTip === null ? NONE : formatMoney(payments.averageTip),
-      note: "When guests tipped",
+      label: "Tip rate",
+      value: payments.tipRate === null ? NONE : percent(payments.tipRate),
+      note:
+        `${payments.tippedCount} of ${count(payments.count, "phone payment")} had a tip` +
+        (payments.averageTip === null
+          ? ""
+          : `, ${formatMoney(payments.averageTip)} on average`),
     },
     {
       label: "Average rating",

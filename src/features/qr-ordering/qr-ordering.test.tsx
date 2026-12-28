@@ -46,6 +46,7 @@ const settings: GuestOrderingSettings = {
   tableCashEnabled: true,
   tipsEnabled: false,
   tipPercents: [5, 10, 15],
+  suggestionsEnabled: false,
   paystackConnected: false,
   paystackWebhookUrl: "https://api.example.com/webhooks/paystack/r-kitchen",
 }

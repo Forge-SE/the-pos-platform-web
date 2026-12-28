@@ -22,6 +22,7 @@ const settings = {
   tableCashEnabled: true,
   tipsEnabled: false,
   tipPercents: [5, 10, 15],
+  suggestionsEnabled: false,
   paystackConnected: true,
   paystackWebhookUrl: null,
 }
