@@ -393,8 +393,12 @@ const opsAuditRoute = createRoute({
 const guestOrderRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/r/$slug",
-  validateSearch: (search: Record<string, unknown>): { t?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { t?: string; v?: "tap" } => ({
     t: typeof search.t === "string" && search.t ? search.t : undefined,
+    // On links written to NFC tags.
+    v: search.v === "tap" ? "tap" : undefined,
   }),
   component: lazyRouteComponent(
     () => import("@/pages/GuestOrder"),

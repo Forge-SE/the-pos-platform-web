@@ -30,6 +30,8 @@ export interface ClientEvents {
     changed_number: boolean
     changed_network: boolean
   }
+  /** A guest opened a table's menu from its NFC tag, or its QR code or link. */
+  guest_menu_opened: { restaurant_slug: string; opened_by: "tap" | "scan" }
   pwa_installed: Record<string, never>
 }
 

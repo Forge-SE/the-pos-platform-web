@@ -30,6 +30,17 @@ describe("the printed card", () => {
     expect(svg).toContain("Powered by Ovaal")
   })
 
+  it("tells guests they can tap only when the stand has a tag", () => {
+    const tap = qrCardSvg("Mama's", {
+      label: "Table 4",
+      url,
+      caption: "Tap or scan to order & pay",
+      tap: true,
+    })
+    expect(tap).toContain("Hold your phone here")
+    expect(card("Table 4")).not.toContain("Hold your phone here")
+  })
+
   it("shrinks a long name to fit, and cuts one that is far too long", () => {
     const long = "VIP Lounge Terrace Table 12"
     expect(sizeOf(card(long), long)).toBeLessThan(

@@ -5,6 +5,7 @@ import {
   ArrowsClockwiseIcon,
   ArrowsLeftRightIcon,
   CheckIcon,
+  ContactlessPaymentIcon,
   CopyIcon,
   DownloadSimpleIcon,
   PencilSimpleIcon,
@@ -43,6 +44,7 @@ import type {
 import { MoveCodeDialog } from "./move-code"
 import { AreasOrdering, OrderingSwitch, takesOrders } from "./ordering-switch"
 import { RoundReminderRow } from "./round-reminder-setting"
+import { TagDialog } from "./tag-dialog"
 import { TipPercentsRow } from "./tip-settings"
 import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 
@@ -97,11 +99,13 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
   ]
 
 /** What a point's printed card says. */
-function cardFor(point: OrderPoint) {
+function cardFor(point: OrderPoint, tap: boolean) {
+  const how = tap ? "Tap or scan" : "Scan"
   return {
     label: point.label,
     url: point.url,
-    caption: point.kind === "WALK_IN" ? "Scan to order" : "Scan to order & pay",
+    caption: `${how} to order${point.kind === "WALK_IN" ? "" : " & pay"}`,
+    tap,
   }
 }
 
@@ -139,6 +143,7 @@ export function QrOrderingSettings({
     },
   })
   const [saving, setSaving] = useState<SettingKey | null>(null)
+  const [tapCards, setTapCards] = useState(false)
 
   const settings = settingsQuery.data?.guestOrderingSettings
   const points = pointsQuery.data?.orderPoints ?? []
@@ -302,7 +307,9 @@ export function QrOrderingSettings({
               onClick={() =>
                 printQrCodes(
                   restaurantName,
-                  points.filter((point) => point.active).map(cardFor)
+                  points
+                    .filter((point) => point.active)
+                    .map((point) => cardFor(point, tapCards))
                 )
               }
             >
@@ -310,6 +317,14 @@ export function QrOrderingSettings({
               Print all
             </Button>
           </div>
+          <label className="mt-3 flex items-center gap-3 text-xs leading-5 text-muted-foreground">
+            <Switch
+              aria-label="Cards for stands with NFC tags"
+              checked={tapCards}
+              onCheckedChange={setTapCards}
+            />
+            Print “Tap or scan” cards, for stands that also have an NFC tag
+          </label>
           <AddOrderPoint />
           <AreasOrdering tables={tables} />
           {pointsQuery.loading && !pointsQuery.data ? (
@@ -330,6 +345,7 @@ export function QrOrderingSettings({
                   key={point.id}
                   point={point}
                   tables={tables}
+                  tapCards={tapCards}
                   restaurantName={restaurantName}
                 />
               ))}
@@ -440,16 +456,19 @@ function QrThumb({ url, label }: { url: string; label: string }) {
 function OrderPointRow({
   point,
   tables,
+  tapCards,
   restaurantName,
 }: {
   point: OrderPoint
   tables: OrderPoint[]
+  tapCards: boolean
   restaurantName: string
 }) {
   const [editing, setEditing] = useState(false)
   const [label, setLabel] = useState(point.label)
   const [area, setArea] = useState(point.area ?? "")
   const [moving, setMoving] = useState(false)
+  const [tagging, setTagging] = useState(false)
   const [confirmRotate, setConfirmRotate] = useState(false)
   const [update, { loading: updating }] = useMutation(UPDATE_ORDER_POINT)
   const [rotate, { loading: rotating }] = useMutation(ROTATE_ORDER_POINT_TOKEN)
@@ -482,7 +501,8 @@ function OrderPointRow({
       setConfirmRotate(false)
       toast({
         title: `New code for ${point.label}`,
-        description: "Print it again: the old one no longer works.",
+        description:
+          "Print it again, and write its NFC tag again if it has one. The old ones no longer work.",
         status: "success",
       })
     } catch (error) {
@@ -560,7 +580,8 @@ function OrderPointRow({
         {confirmRotate ? (
           <>
             <span className="text-xs text-muted-foreground">
-              The printed code will stop working.
+              The printed code and any NFC tag will stop working. A locked tag
+              has to be replaced.
             </span>
             <Button
               type="button"
@@ -589,7 +610,10 @@ function OrderPointRow({
               aria-label={`Download ${point.label} QR code`}
               title="Download"
               onClick={() =>
-                void downloadQrCard(restaurantName, cardFor(point)).catch(() =>
+                void downloadQrCard(
+                  restaurantName,
+                  cardFor(point, tapCards)
+                ).catch(() =>
                   toast({
                     title: "Could not download the code. Print it instead.",
                     status: "error",
@@ -605,7 +629,9 @@ function OrderPointRow({
               variant="ghost"
               aria-label={`Print ${point.label} QR code`}
               title="Print"
-              onClick={() => printQrCodes(restaurantName, [cardFor(point)])}
+              onClick={() =>
+                printQrCodes(restaurantName, [cardFor(point, tapCards)])
+              }
             >
               <PrinterIcon />
             </Button>
@@ -618,6 +644,16 @@ function OrderPointRow({
               onClick={() => void copyText(point.url, "Link")}
             >
               <CopyIcon />
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Write ${point.label} NFC tag`}
+              title="Write tag"
+              onClick={() => setTagging(true)}
+            >
+              <ContactlessPaymentIcon />
             </Button>
             <Button
               type="button"
@@ -659,6 +695,7 @@ function OrderPointRow({
           className="ml-2"
         />
       </div>
+      {tagging && <TagDialog point={point} onClose={() => setTagging(false)} />}
       {moving && (
         <MoveCodeDialog
           point={point}
