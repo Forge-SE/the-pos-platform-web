@@ -16,6 +16,7 @@ const LOOKUP = gql`
       name
       phone
       consentStatus
+      getsOffers
     }
   }
 `
@@ -24,6 +25,7 @@ interface CustomerOption {
   name: string
   phone: string
   consentStatus: string
+  getsOffers: boolean
 }
 
 export function CustomerLookup({
@@ -77,6 +79,7 @@ export function CustomerLookup({
                   <span>{item.name}</span>
                   <span className="text-xs text-muted-foreground">
                     {item.phone}
+                    {item.getsOffers ? " · Gets offers" : null}
                   </span>
                 </span>
               </ComboboxItem>

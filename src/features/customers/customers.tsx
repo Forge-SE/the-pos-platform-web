@@ -22,6 +22,10 @@ const CUSTOMERS_QUERY = gql`
       name
       phone
       consentStatus
+      getsOffers
+      offersAgreedAt
+      offersSource
+      offersStoppedAt
       source
       orderCount
       lastOrderAt
@@ -61,11 +65,25 @@ const OPT_OUT = gql`
   }
 `
 
+const STOP_OFFERS = gql`
+  mutation StopCustomerOffers($customerId: ID!) {
+    stopCustomerOffers(customerId: $customerId) {
+      id
+      getsOffers
+      offersStoppedAt
+    }
+  }
+`
+
 interface Customer {
   id: string
   name: string
   phone: string
   consentStatus: string
+  getsOffers: boolean
+  offersAgreedAt: string | null
+  offersSource: string | null
+  offersStoppedAt: string | null
   source: string
   orderCount: number
   lastOrderAt: string | null
@@ -99,6 +117,14 @@ function dateTime(value: string | null) {
     : "—"
 }
 
+function offersNote(customer: Customer) {
+  if (customer.getsOffers)
+    return `Agreed ${customer.offersSource === "qr" ? "on their phone" : "at the till"}, ${dateTime(customer.offersAgreedAt)}`
+  return customer.offersStoppedAt
+    ? `Stopped ${dateTime(customer.offersStoppedAt)}`
+    : "Hasn't agreed to offers"
+}
+
 export function Customers() {
   const [searchParam, setSearch] = useUrlState("customersSearch")
   const [selected, setSelected] = useState<Customer | null>(null)
@@ -121,16 +147,39 @@ export function Customers() {
     fetchPolicy: "network-only",
   })
   const [optOut, { loading: optingOut }] = useMutation(OPT_OUT)
+  const [stopOffers, { loading: stoppingOffers }] = useMutation(STOP_OFFERS)
 
   async function stopMessages() {
     if (!selected) return
     setActionError(null)
     try {
       await optOut({ variables: { customerId: selected.id } })
-      setSelected({ ...selected, consentStatus: "denied" })
+      setSelected({
+        ...selected,
+        consentStatus: "denied",
+        ...(selected.getsOffers
+          ? { getsOffers: false, offersStoppedAt: new Date().toISOString() }
+          : {}),
+      })
       await directory.refetch()
     } catch {
       setActionError("Could not stop messages. Please try again.")
+    }
+  }
+
+  async function stopOffersOnly() {
+    if (!selected) return
+    setActionError(null)
+    try {
+      await stopOffers({ variables: { customerId: selected.id } })
+      setSelected({
+        ...selected,
+        getsOffers: false,
+        offersStoppedAt: new Date().toISOString(),
+      })
+      await directory.refetch()
+    } catch {
+      setActionError("Could not stop offers. Please try again.")
     }
   }
 
@@ -273,6 +322,26 @@ export function Customers() {
                   </Button>
                 )}
               </section>
+              {selected && (
+                <section className="flex items-center justify-between gap-3 rounded-md bg-muted/40 p-4">
+                  <div>
+                    <p className="text-sm font-medium">Offers</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {offersNote(selected)}
+                    </p>
+                  </div>
+                  {selected.getsOffers && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={stoppingOffers}
+                      onClick={() => void stopOffersOnly()}
+                    >
+                      {stoppingOffers ? "Stopping…" : "Stop offers"}
+                    </Button>
+                  )}
+                </section>
+              )}
               {actionError && (
                 <p role="alert" className="text-sm text-destructive">
                   {actionError}

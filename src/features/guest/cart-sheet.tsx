@@ -87,6 +87,7 @@ export function CartSheet({
   const [notes, setNotes] = useState("")
   // Null until the guest touches the tick box.
   const [shareChoice, setShareChoice] = useState<boolean | null>(null)
+  const [wantsOffers, setWantsOffers] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Stays on while the browser leaves for Paystack, so the slider can't be reused.
   const [redirecting, setRedirecting] = useState(false)
@@ -120,6 +121,8 @@ export function CartSheet({
       items,
       notes: notes.trim() || null,
       shareContactWithRestaurant: shareContact,
+      // Left out unless ticked, so an older API still takes the order.
+      ...(phone && wantsOffers ? { marketingConsent: true } : {}),
     }
     try {
       if (walkIn) {
@@ -145,6 +148,7 @@ export function CartSheet({
       retryKey.current.reset()
       cart.clear()
       setNotes("")
+      setWantsOffers(false)
       onPlaced(data.placeTableOrder)
     } catch (failure) {
       setError(errorMessage(failure))
@@ -395,18 +399,32 @@ export function CartSheet({
           </label>
 
           {phone ? (
-            <label className="flex items-start gap-3 text-sm text-neutral-600">
-              <input
-                type="checkbox"
-                checked={shareContact}
-                onChange={(event) => setShareChoice(event.target.checked)}
-                className="mt-0.5 size-4 accent-neutral-900"
-              />
-              <span>
-                Text {phone} when my order is ready. {venue.restaurant.name}{" "}
-                will keep my number.
-              </span>
-            </label>
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 text-sm text-neutral-600">
+                <input
+                  type="checkbox"
+                  checked={shareContact}
+                  onChange={(event) => setShareChoice(event.target.checked)}
+                  className="mt-0.5 size-4 accent-neutral-900"
+                />
+                <span>
+                  Text {phone} when my order is ready. {venue.restaurant.name}{" "}
+                  will keep my number.
+                </span>
+              </label>
+              <label className="flex items-start gap-3 text-sm text-neutral-600">
+                <input
+                  type="checkbox"
+                  checked={wantsOffers}
+                  onChange={(event) => setWantsOffers(event.target.checked)}
+                  className="mt-0.5 size-4 accent-neutral-900"
+                />
+                <span>
+                  Send me offers from {venue.restaurant.name} by text. I can
+                  stop them any time in my profile.
+                </span>
+              </label>
+            </div>
           ) : null}
         </div>
       )}
