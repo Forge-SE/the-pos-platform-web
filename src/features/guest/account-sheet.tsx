@@ -14,6 +14,7 @@ import {
 } from "@/features/guest/guest-session"
 import type { GuestSession } from "@/features/guest/guest-session"
 import { MyOffers } from "@/features/guest/my-offers"
+import { MyRecords } from "@/features/guest/my-records"
 import { ORDER_TEXT_HINT, codeLabel } from "@/features/guest/labels"
 import {
   DELETE_MY_ACCOUNT,
@@ -240,6 +241,7 @@ export function AccountSheet({
         </label>
 
         {open ? <MyOffers /> : null}
+        {open ? <MyRecords /> : null}
 
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-xs leading-relaxed text-neutral-700">
           Saving shows your name, allergies and dietary needs to the restaurants
@@ -257,8 +259,9 @@ export function AccountSheet({
           {confirmDelete ? (
             <div className="space-y-2 rounded-2xl bg-red-50 p-4 text-sm text-red-800">
               <p>
-                This deletes your profile and signs you out everywhere. Past
-                orders stay with the restaurants. This can't be undone.
+                This deletes your profile and signs you out everywhere. To
+                remove your details from a restaurant's past orders too, do that
+                first under What restaurants hold. This can't be undone.
               </p>
               <div className="flex gap-2">
                 <GuestButton

@@ -9,6 +9,7 @@ import { SectionPage } from "@/components/layout/section-page"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { CustomerProfile } from "@/features/customers/customer-profile"
 import { formatMoney } from "@/features/menu/model"
 import { useTablePagination } from "@/lib/table-state"
 import { RATING_FIELDS, RatingList } from "@/features/ratings/ratings"
@@ -347,6 +348,7 @@ export function Customers() {
                   {actionError}
                 </p>
               )}
+              {selected && <CustomerProfile customerId={selected.id} />}
               {history.loading && !history.data ? (
                 <p className="text-sm text-muted-foreground">
                   Loading history…
