@@ -3,6 +3,11 @@ import { useMutation, useQuery } from "@apollo/client/react"
 import { CaretLeftIcon, UsersThreeIcon } from "@phosphor-icons/react"
 
 import { MotionValue } from "@/components/motion/motion-value"
+import {
+  LanguageSwitch,
+  useGuestLanguage,
+  useMenuLanguage,
+} from "@/features/guest/guest-language"
 import { AtNotice } from "@/features/guest/at-notice"
 import { BillProgress } from "@/features/guest/bill-progress"
 import {
@@ -40,6 +45,7 @@ const POLL_MS = 5_000
 
 /** What the QR code on a printed bill opens: that order alone, to pay by phone. */
 export function OrderBillScreen({ code }: { code: string }) {
+  const { t } = useGuestLanguage()
   const { data, error, refetch } = useQuery(GUEST_ORDER_BILL, {
     variables: { code },
     pollInterval: POLL_MS,
@@ -58,21 +64,21 @@ export function OrderBillScreen({ code }: { code: string }) {
   if (error)
     return (
       <FullPageMessage
-        title="This bill didn't open"
-        body={errorMessage(error)}
+        title={t("This bill didn't open")}
+        body={t(errorMessage(error))}
         action={
           <GuestButton
             variant="secondary"
             onClick={() => void refetch().catch(() => undefined)}
           >
-            Try again
+            {t("Try again")}
           </GuestButton>
         }
       />
     )
   return (
     <div
-      aria-label="Loading the bill"
+      aria-label={t("Loading the bill")}
       className="mx-auto min-h-dvh max-w-lg animate-pulse space-y-4 bg-white p-6 pt-12"
     >
       <div className="size-14 rounded-2xl bg-neutral-100" />
@@ -94,6 +100,8 @@ function OrderBill({
   const { restaurant, bill, status } = view
   const { slug, currency } = restaurant
   useGuestTheme(slug)
+  useMenuLanguage(slug)
+  const { t, menuText } = useGuestLanguage()
   const [choosing, setChoosing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paying, setPaying] = useState(false)
@@ -104,8 +112,8 @@ function OrderBill({
   const tip = useTip(view.tipPercents, share.amount)
 
   useEffect(() => {
-    document.title = `${restaurant.name} · Bill`
-  }, [restaurant.name])
+    document.title = `${restaurant.name} · ${t("Bill")}`
+  }, [restaurant.name, t])
   useEffect(() => rememberBill(slug, code), [slug, code])
   useEffect(() => {
     // Phones bring this page back as it was when the guest returns from paying.
@@ -187,7 +195,7 @@ function OrderBill({
             <header className="flex items-center gap-3">
               <button
                 type="button"
-                aria-label="Back to the bill"
+                aria-label={t("Back to the bill")}
                 onClick={back}
                 className="grid size-11 shrink-0 place-items-center rounded-full bg-neutral-100 transition active:scale-95"
               >
@@ -195,10 +203,12 @@ function OrderBill({
               </button>
               <div className="min-w-0">
                 <h1 className="font-heading text-2xl font-bold">
-                  {splitting ? SPLIT_TITLE[splitting] : "Split the bill"}
+                  {splitting ? t(SPLIT_TITLE[splitting]) : t("Split the bill")}
                 </h1>
                 <p className="text-sm text-neutral-600">
-                  {formatMoney(payable(bill), currency)} left to pay
+                  {t("{amount} left to pay", {
+                    amount: formatMoney(payable(bill), currency),
+                  })}
                 </p>
               </div>
             </header>
@@ -225,17 +235,18 @@ function OrderBill({
                     </span>
                   )}
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{restaurant.name}</p>
                   <p className="text-sm text-neutral-600">
-                    Order {view.ticketNumber}
+                    {t("Order {number}", { number: view.ticketNumber })}
                     {view.tableLabel ? ` · ${view.tableLabel}` : ""}
                   </p>
                 </div>
+                <LanguageSwitch />
               </div>
               {status === "OPEN" ? (
                 <div className="mt-7">
-                  <p className="text-sm text-neutral-600">Left to pay</p>
+                  <p className="text-sm text-neutral-600">{t("Left to pay")}</p>
                   <h1 className="font-heading text-[40px] leading-tight font-bold tracking-tight tabular-nums">
                     <MotionValue
                       value={formatMoney(bill.remaining, currency)}
@@ -246,19 +257,21 @@ function OrderBill({
                 <div className="motion-enter mt-7 text-center">
                   <PaidArt className="mx-auto h-24 w-32" />
                   <h1 className="mt-2 font-heading text-2xl font-bold">
-                    This bill is paid
+                    {t("This bill is paid")}
                   </h1>
                   <p className="mt-1 text-neutral-600">
-                    Thank you. There's nothing left to pay.
+                    {t("Thank you. There's nothing left to pay.")}
                   </p>
                 </div>
               ) : (
                 <div className="mt-7">
                   <h1 className="font-heading text-2xl font-bold">
-                    This order was cancelled
+                    {t("This order was cancelled")}
                   </h1>
                   <p className="mt-1 text-neutral-600">
-                    There's nothing to pay. Ask staff if that's a surprise.
+                    {t(
+                      "There's nothing to pay. Ask staff if that's a surprise."
+                    )}
                   </p>
                 </div>
               )}
@@ -268,17 +281,19 @@ function OrderBill({
 
             {order ? (
               <section
-                aria-label="What was ordered"
+                aria-label={t("What was ordered")}
                 className="rounded-3xl bg-neutral-50 p-5 text-sm"
               >
                 <ul className="space-y-2.5">
                   {order.items.map((item, index) => (
                     <li key={index} className="flex justify-between gap-3">
                       <span className="min-w-0">
-                        {item.quantity}× {item.name}
+                        {item.quantity}× {menuText(item.name)}
                         {item.modifiers.length > 0 ? (
                           <span className="block text-neutral-600">
-                            {item.modifiers.map((mod) => mod.name).join(", ")}
+                            {item.modifiers
+                              .map((mod) => menuText(mod.name))
+                              .join(", ")}
                           </span>
                         ) : null}
                       </span>
@@ -290,16 +305,19 @@ function OrderBill({
                 </ul>
                 <dl className="mt-4 space-y-1.5 border-t border-neutral-200 pt-4">
                   {order.tip > 0 ? (
-                    <Row label="Tip" value={formatMoney(order.tip, currency)} />
+                    <Row
+                      label={t("Tip")}
+                      value={formatMoney(order.tip, currency)}
+                    />
                   ) : null}
                   {bill.paid > 0 && status === "OPEN" ? (
                     <Row
-                      label="Paid"
+                      label={t("Paid")}
                       value={formatMoney(bill.paid, currency)}
                     />
                   ) : null}
                   <div className="flex justify-between text-base font-semibold">
-                    <dt>Total</dt>
+                    <dt>{t("Total")}</dt>
                     <dd className="tabular-nums">
                       {formatMoney(bill.total, currency)}
                     </dd>
@@ -316,12 +334,13 @@ function OrderBill({
           <GuestError message={error} />
           {!view.payable ? (
             <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              {view.problem}
+              {view.problem ? t(view.problem) : null}
             </p>
           ) : !canPay ? (
             <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
-              Someone else is paying the rest now. If they stop, you can pay in
-              about 5 minutes.
+              {t(
+                "Someone else is paying the rest now. If they stop, you can pay in about 5 minutes."
+              )}
             </p>
           ) : (
             <>
@@ -341,7 +360,7 @@ function OrderBill({
                   onClick={() => setChoosing(true)}
                 >
                   <UsersThreeIcon className="size-5" />
-                  Split the bill
+                  {t("Split the bill")}
                 </GuestButton>
               )}
             </>

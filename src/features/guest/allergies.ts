@@ -1,6 +1,8 @@
 import { gql } from "@apollo/client"
 import type { TypedDocumentNode } from "@apollo/client"
 
+import { guestText, inEnglish } from "@/features/guest/guest-language"
+import type { Translate } from "@/features/guest/guest-language"
 import { codeLabel } from "@/features/guest/labels"
 import type { GuestMenuItem } from "@/features/guest/operations"
 
@@ -29,7 +31,7 @@ export const GUEST_MENU_DIET: TypedDocumentNode<
   }
 `
 
-export const ASK_STAFF = "Ask staff about allergens"
+export const ASK_STAFF = guestText("Ask staff about allergens")
 
 export interface AllergyWarning {
   text: string
@@ -37,8 +39,10 @@ export interface AllergyWarning {
   contains: boolean
 }
 
-const listed = (codes: string[]) =>
-  codes.map((code) => codeLabel(code).toLowerCase()).join(", ")
+const contains = (codes: string[], t: Translate) =>
+  t("Contains {allergens}", {
+    allergens: codes.map((code) => t(codeLabel(code)).toLowerCase()).join(", "),
+  })
 
 /**
  * What to tell a guest with saved allergies about an item. Null only when the
@@ -46,22 +50,24 @@ const listed = (codes: string[]) =>
  */
 export function allergyWarning(
   diet: ItemDiet | undefined,
-  allergies: string[]
+  allergies: string[],
+  t: Translate = inEnglish
 ): AllergyWarning | null {
   if (allergies.length === 0) return null
-  if (!diet?.allergens) return { text: ASK_STAFF, contains: false }
+  if (!diet?.allergens) return { text: t(ASK_STAFF), contains: false }
   const found = diet.allergens.filter((code) => allergies.includes(code))
-  return found.length > 0
-    ? { text: `Contains ${listed(found)}`, contains: true }
-    : null
+  return found.length > 0 ? { text: contains(found, t), contains: true } : null
 }
 
 /** The line on the item itself, for every guest. */
-export function allergenLine(diet: ItemDiet | undefined) {
-  if (!diet?.allergens) return ASK_STAFF
+export function allergenLine(
+  diet: ItemDiet | undefined,
+  t: Translate = inEnglish
+) {
+  if (!diet?.allergens) return t(ASK_STAFF)
   if (diet.allergens.length === 0)
-    return "The restaurant lists no common allergens in this."
-  return `Contains ${listed(diet.allergens)}`
+    return t("The restaurant lists no common allergens in this.")
+  return contains(diet.allergens, t)
 }
 
 export interface MenuFilter {
@@ -77,11 +83,12 @@ export function withDiet(
   items: GuestMenuItem[],
   diets: Map<string, ItemDiet>,
   allergies: string[],
-  filter: MenuFilter
+  filter: MenuFilter,
+  t: Translate = inEnglish
 ): GuestMenuItem[] {
   return items.flatMap((item) => {
     const diet = diets.get(item.id)
-    const warning = allergyWarning(diet, allergies)
+    const warning = allergyWarning(diet, allergies, t)
     if (filter.hideAllergens && warning?.contains) return []
     if (!filter.diets.every((code) => diet?.dietaryTags.includes(code)))
       return []

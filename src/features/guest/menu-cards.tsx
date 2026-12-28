@@ -10,6 +10,11 @@ import { backAt, isOff } from "@/features/menu/category-pause"
 import type { CSSProperties, KeyboardEvent } from "react"
 
 import { cn } from "@/lib/utils"
+import {
+  OriginalText,
+  guestText,
+  useGuestLanguage,
+} from "@/features/guest/guest-language"
 import type { ResolvedTheme } from "@/features/guest/guest-theme"
 import { formatMoney } from "@/features/guest/money"
 import type {
@@ -58,7 +63,10 @@ export function AllergyNote({
         weight="fill"
         className="mt-px size-3.5 shrink-0"
       />
-      {warning.text}
+      <span>
+        {warning.text}
+        <OriginalText of={item.name} className="text-xs" />
+      </span>
     </span>
   )
 }
@@ -77,18 +85,19 @@ export function badgeFor(
 }
 
 function Badge({ badge }: { badge: ItemBadge }) {
+  const { t } = useGuestLanguage()
   if (badge === "reorder")
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
         <ArrowCounterClockwiseIcon weight="bold" className="size-3" />
-        Reorder
+        {t("Reorder")}
       </span>
     )
   if (badge === "quick")
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-neutral-800 shadow-sm">
         <LightningIcon weight="fill" className="size-3" />
-        Quick
+        {t("Quick")}
       </span>
     )
   return null
@@ -103,10 +112,11 @@ function QuickAdd({
   onClick: () => void
   className?: string
 }) {
+  const { t } = useGuestLanguage()
   return (
     <button
       type="button"
-      aria-label={`Add ${label}`}
+      aria-label={t("Add {name}", { name: label })}
       onClick={(event) => {
         event.stopPropagation()
         onClick()
@@ -126,8 +136,12 @@ function QuickAdd({
  * options open their sheet from it; before, they had no "+" and looked as if
  * they couldn't be added.
  */
-function plusLabel(name: string, quickAdd: (() => void) | null) {
-  return quickAdd ? name : `${name}, choose options`
+function usePlusLabel() {
+  const { t, menuText } = useGuestLanguage()
+  return (name: string, quickAdd: (() => void) | null) =>
+    quickAdd
+      ? menuText(name)
+      : t("{name}, choose options", { name: menuText(name) })
 }
 
 export function FeaturedCard({
@@ -147,6 +161,8 @@ export function FeaturedCard({
   canOrder: boolean
   onQuickAdd: (() => void) | null
 }) {
+  const { t, menuText } = useGuestLanguage()
+  const plusLabel = usePlusLabel()
   return (
     <div className="w-[148px] shrink-0">
       <div
@@ -177,7 +193,7 @@ export function FeaturedCard({
             <Badge badge={badge} />
           ) : (
             <span className="rounded-full bg-neutral-900 px-2 py-1 text-[11px] font-semibold text-white">
-              {unavailableLabel(item)}
+              {t(unavailableLabel(item))}
             </span>
           )}
         </div>
@@ -188,7 +204,9 @@ export function FeaturedCard({
           />
         ) : null}
       </div>
-      <p className="mt-2 truncate text-[15px] font-semibold">{item.name}</p>
+      <p className="mt-2 truncate text-[15px] font-semibold">
+        {menuText(item.name)}
+      </p>
       <p className="text-sm text-neutral-500">
         {formatMoney(item.price, currency)}
       </p>
@@ -199,17 +217,20 @@ export function FeaturedCard({
 
 /** Why an item can't be ordered: its category is off, or it ran out. */
 export function unavailableLabel(item: GuestMenuItem) {
-  if (item.categoryOff) return "Not served now"
-  return item.pausedNow ? "Paused for now" : "Sold out"
+  if (item.categoryOff) return guestText("Not served now")
+  return item.pausedNow ? guestText("Paused for now") : guestText("Sold out")
 }
 
 /** Under a category's name while the restaurant isn't serving it. */
 export function CategoryOffNote({ category }: { category: GuestMenuCategory }) {
+  const { t } = useGuestLanguage()
   if (!isOff(category)) return null
   return (
     <p className="mt-0.5 text-sm text-neutral-500">
-      Not served right now
-      {category.offUntil ? ` · back at ${backAt(category.offUntil)}` : ""}
+      {t("Not served right now")}
+      {category.offUntil
+        ? ` · ${t("back at {time}", { time: backAt(category.offUntil) })}`
+        : ""}
     </p>
   )
 }
@@ -225,6 +246,7 @@ export function CategoryTile({
   index: number
   onOpen: () => void
 }) {
+  const { menuText } = useGuestLanguage()
   const image = items.find((item) => item.imageUrl)?.imageUrl
   return (
     <button type="button" onClick={onOpen} className="text-left">
@@ -251,7 +273,9 @@ export function CategoryTile({
           <NoPhoto />
         )}
       </div>
-      <p className="mt-2 text-[15px] font-semibold">{category.name}</p>
+      <p className="mt-2 text-[15px] font-semibold">
+        {menuText(category.name)}
+      </p>
       <CategoryOffNote category={category} />
     </button>
   )
@@ -265,6 +289,8 @@ export function ItemRow({
   canOrder,
   onQuickAdd,
 }: Omit<ItemProps, "index">) {
+  const { t, menuText } = useGuestLanguage()
+  const plusLabel = usePlusLabel()
   return (
     <div
       role="button"
@@ -279,10 +305,10 @@ export function ItemRow({
       )}
     >
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{item.name}</p>
+        <p className="font-semibold">{menuText(item.name)}</p>
         {item.description ? (
           <p className="mt-0.5 line-clamp-2 text-sm text-neutral-500">
-            {item.description}
+            {menuText(item.description)}
           </p>
         ) : null}
         <p className="mt-1.5 flex items-center gap-2 text-sm">
@@ -290,7 +316,9 @@ export function ItemRow({
             {formatMoney(item.price, currency)}
           </span>
           {!item.available ? (
-            <span className="text-neutral-400">{unavailableLabel(item)}</span>
+            <span className="text-neutral-400">
+              {t(unavailableLabel(item))}
+            </span>
           ) : badge ? (
             <Badge badge={badge} />
           ) : null}
@@ -367,6 +395,8 @@ function WideCard({
   canOrder,
   onQuickAdd,
 }: ItemProps) {
+  const { t, menuText } = useGuestLanguage()
+  const plusLabel = usePlusLabel()
   return (
     <div
       {...openOn(onOpen)}
@@ -380,10 +410,10 @@ function WideCard({
         <ItemPicture item={item} index={index} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-3.5">
-        <p className="leading-tight font-semibold">{item.name}</p>
+        <p className="leading-tight font-semibold">{menuText(item.name)}</p>
         {item.description ? (
           <p className="mt-1 line-clamp-2 text-sm leading-snug text-neutral-500">
-            {item.description}
+            {menuText(item.description)}
           </p>
         ) : null}
         <AllergyNote item={item} />
@@ -395,11 +425,11 @@ function WideCard({
             <span className="block text-xs text-neutral-500">
               {item.available
                 ? badge === "reorder"
-                  ? "Ordered before"
+                  ? t("Ordered before")
                   : item.preparationTimeMinutes
                     ? `${item.preparationTimeMinutes} min`
                     : null
-                : unavailableLabel(item)}
+                : t(unavailableLabel(item))}
             </span>
           </span>
           {canOrder && item.available ? (
@@ -425,6 +455,8 @@ function GridCard({
   canOrder,
   onQuickAdd,
 }: ItemProps) {
+  const { t, menuText } = useGuestLanguage()
+  const plusLabel = usePlusLabel()
   return (
     <div
       {...openOn(onOpen)}
@@ -442,14 +474,14 @@ function GridCard({
         ) : null}
       </div>
       <p className="mt-2.5 line-clamp-2 px-1.5 text-[15px] leading-tight font-semibold">
-        {item.name}
+        {menuText(item.name)}
       </p>
       <AllergyNote item={item} className="px-1.5" />
       <div className="mt-auto flex items-center justify-between gap-2 px-1.5 pt-1.5 pb-1">
         <span className="text-sm text-neutral-600">
           {item.available
             ? formatMoney(item.price, currency)
-            : unavailableLabel(item)}
+            : t(unavailableLabel(item))}
         </span>
         {canOrder && item.available ? (
           <QuickAdd
@@ -472,6 +504,8 @@ function PosterCard({
   canOrder,
   onQuickAdd,
 }: ItemProps) {
+  const { t, menuText } = useGuestLanguage()
+  const plusLabel = usePlusLabel()
   return (
     <div
       {...openOn(onOpen)}
@@ -486,7 +520,7 @@ function PosterCard({
         <span>
           {item.available
             ? formatMoney(item.price, currency)
-            : unavailableLabel(item)}
+            : t(unavailableLabel(item))}
         </span>
         {item.preparationTimeMinutes ? (
           <span className="rounded-full border border-current px-1.5 py-px">
@@ -508,7 +542,7 @@ function PosterCard({
         ) : null}
       </div>
       <p className="mt-2 line-clamp-3 font-heading text-xl leading-[1.05] break-words">
-        {item.name}
+        {menuText(item.name)}
       </p>
       <AllergyNote item={item} className="rounded-md bg-white px-1.5 py-1" />
     </div>

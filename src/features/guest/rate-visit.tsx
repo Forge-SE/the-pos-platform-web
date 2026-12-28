@@ -6,6 +6,7 @@ import {
   StarIcon,
 } from "@phosphor-icons/react"
 
+import { guestText, useGuestLanguage } from "@/features/guest/guest-language"
 import {
   GuestButton,
   GuestError,
@@ -16,12 +17,19 @@ import { GOOGLE_REVIEW_OPENED, RATE_VISIT } from "@/features/guest/operations"
 import type { GuestRatingTag } from "@/features/guest/operations"
 import { cn } from "@/lib/utils"
 
-const WORDS = ["", "Poor", "Not great", "Okay", "Good", "Great"]
+const WORDS = [
+  "",
+  guestText("Poor"),
+  guestText("Not great"),
+  guestText("Okay"),
+  guestText("Good"),
+  guestText("Great"),
+]
 const TAGS: { value: GuestRatingTag; label: string }[] = [
-  { value: "FOOD", label: "Food" },
-  { value: "DRINKS", label: "Drinks" },
-  { value: "SERVICE", label: "Service" },
-  { value: "WAIT_TIME", label: "Wait time" },
+  { value: "FOOD", label: guestText("Food") },
+  { value: "DRINKS", label: guestText("Drinks") },
+  { value: "SERVICE", label: guestText("Service") },
+  { value: "WAIT_TIME", label: guestText("Wait time") },
 ]
 /** The API tells the manager about ratings this low. */
 const LOW_STARS = 3
@@ -42,6 +50,7 @@ export function RateVisit({
   reference: string
   googleReviewUrl?: string | null
 }) {
+  const { t } = useGuestLanguage()
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(false)
   const [stars, setStars] = useState(0)
@@ -91,18 +100,18 @@ export function RateVisit({
           onClick={() => setOpen(true)}
         >
           <StarIcon aria-hidden weight="bold" className="size-4" />
-          Rate your visit
+          {t("Rate your visit")}
         </GuestButton>
       )}
       <GuestSheet
         open={open}
         onOpenChange={changeOpen}
-        title={sent ? "Thanks for telling us" : "How was it?"}
-        description={sent ? undefined : "Only the restaurant sees this."}
+        title={sent ? t("Thanks for telling us") : t("How was it?")}
+        description={sent ? undefined : t("Only the restaurant sees this.")}
         footer={
           sent ? (
             <GuestButton className="w-full" onClick={() => changeOpen(false)}>
-              Done
+              {t("Done")}
             </GuestButton>
           ) : stars > 0 ? (
             <GuestButton
@@ -110,7 +119,7 @@ export function RateVisit({
               disabled={loading}
               onClick={() => void submit()}
             >
-              {loading ? "Sending…" : "Send"}
+              {loading ? t("Sending…") : t("Send")}
             </GuestButton>
           ) : (
             <GuestButton
@@ -118,7 +127,7 @@ export function RateVisit({
               className="w-full"
               onClick={() => changeOpen(false)}
             >
-              Not now
+              {t("Not now")}
             </GuestButton>
           )
         }
@@ -132,13 +141,13 @@ export function RateVisit({
             />
             <p className="mt-3 text-neutral-600">
               {low
-                ? "We've let the manager know."
-                : "The team will be glad to hear it."}
+                ? t("We've let the manager know.")
+                : t("The team will be glad to hear it.")}
             </p>
             {googleReviewUrl ? (
               <div className="mt-6 border-t border-neutral-200 pt-5">
                 <p className="mb-3 text-sm text-neutral-600">
-                  You can also share your experience publicly.
+                  {t("You can also share your experience publicly.")}
                 </p>
                 <GoogleReviewLink
                   reference={reference}
@@ -152,7 +161,7 @@ export function RateVisit({
           <>
             <div
               role="radiogroup"
-              aria-label="Your rating"
+              aria-label={t("Your rating")}
               className="pt-2 text-center"
             >
               <div className="flex justify-center gap-1">
@@ -167,7 +176,10 @@ export function RateVisit({
                       value={value}
                       checked={stars === value}
                       onChange={() => setStars(value)}
-                      aria-label={`${value} out of 5, ${WORDS[value]}`}
+                      aria-label={t("{stars} out of 5, {word}", {
+                        stars: value,
+                        word: t(WORDS[value]),
+                      })}
                       className="sr-only"
                     />
                     <StarIcon
@@ -184,7 +196,7 @@ export function RateVisit({
                 ))}
               </div>
               <p aria-hidden className="mt-1 h-5 text-sm font-semibold">
-                {WORDS[stars]}
+                {t(WORDS[stars])}
               </p>
             </div>
 
@@ -192,7 +204,7 @@ export function RateVisit({
               <div className="motion-enter mt-4 space-y-3 text-left">
                 <fieldset>
                   <legend className="mb-2 text-sm font-semibold">
-                    {low ? "What could be better?" : "What did you like?"}
+                    {low ? t("What could be better?") : t("What did you like?")}
                   </legend>
                   <div className="flex flex-wrap gap-1.5">
                     {TAGS.map(({ value, label }) => {
@@ -216,15 +228,15 @@ export function RateVisit({
                               : "border-neutral-200 bg-white"
                           )}
                         >
-                          {label}
+                          {t(label)}
                         </button>
                       )
                     })}
                   </div>
                 </fieldset>
                 <textarea
-                  aria-label="Anything else? (optional)"
-                  placeholder="Anything else? (optional)"
+                  aria-label={t("Anything else? (optional)")}
+                  placeholder={t("Anything else? (optional)")}
                   rows={2}
                   maxLength={500}
                   value={comment}
@@ -254,6 +266,7 @@ function GoogleReviewLink({
   url: string
   className?: string
 }) {
+  const { t } = useGuestLanguage()
   const [opened] = useMutation(GOOGLE_REVIEW_OPENED)
   return (
     <a
@@ -269,9 +282,9 @@ function GoogleReviewLink({
         className
       )}
     >
-      Leave a Google review
+      {t("Leave a Google review")}
       <ArrowSquareOutIcon aria-hidden weight="bold" className="size-4" />
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{t("(opens in a new tab)")}</span>
     </a>
   )
 }

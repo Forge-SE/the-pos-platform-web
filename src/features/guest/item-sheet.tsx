@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react"
 import { CheckIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
+import { OriginalText, useGuestLanguage } from "@/features/guest/guest-language"
 import { MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from "@/features/guest/cart"
-import { ASK_STAFF, allergenLine } from "@/features/guest/allergies"
+import { allergenLine } from "@/features/guest/allergies"
 import { unavailableLabel } from "@/features/guest/menu-cards"
 import type { NewCartLine } from "@/features/guest/cart"
 import { GuestButton, GuestSheet } from "@/features/guest/guest-sheet"
@@ -28,8 +29,13 @@ function AllergenBox({
   item: GuestMenuItem
   allergyNotes?: string | null
 }) {
+  const { t, menuText } = useGuestLanguage()
   const warning = item.allergyWarning
-  const line = allergenLine(item.diet)
+  const line = allergenLine(item.diet, t)
+  const unknown = !item.diet?.allergens
+  const translated =
+    menuText(item.name) !== item.name ||
+    menuText(item.description ?? "") !== (item.description ?? "")
   return (
     <div
       className={cn(
@@ -43,20 +49,31 @@ function AllergenBox({
     >
       {warning?.contains ? (
         <p className="font-semibold">
-          {warning.text}, which you told us you&apos;re allergic to.
+          {t("{warning}, which you told us you're allergic to.", {
+            warning: warning.text,
+          })}
         </p>
       ) : null}
       {warning?.contains && line === warning.text ? null : (
         <p>
-          {line === ASK_STAFF ? `${line}. Nobody has checked this one.` : line}
+          {unknown ? `${line}. ${t("Nobody has checked this one.")}` : line}
         </p>
       )}
-      {item.modifierGroups.length > 0 && line !== ASK_STAFF ? (
-        <p>Choices and extras can add others, so ask staff.</p>
+      {item.modifierGroups.length > 0 && !unknown ? (
+        <p>{t("Choices and extras can add others, so ask staff.")}</p>
       ) : null}
       {allergyNotes ? (
         <p>
-          We can&apos;t check your own note, so tell staff: “{allergyNotes}”
+          {t("We can't check your own note, so tell staff: “{note}”", {
+            note: allergyNotes,
+          })}
+        </p>
+      ) : null}
+      {translated ? (
+        <p>
+          {t(
+            "Menu translations can be wrong. If you have an allergy, check the original or ask staff."
+          )}
         </p>
       ) : null}
     </div>
@@ -79,6 +96,7 @@ export function ItemSheet({
   onClose: () => void
   onAdd: (line: NewCartLine) => void
 }) {
+  const { t, menuText } = useGuestLanguage()
   const [selected, setSelected] = useState<Partial<Record<string, string[]>>>(
     {}
   )
@@ -125,14 +143,19 @@ export function ItemSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title={item.name}
-      description={formatMoney(item.price, currency)}
+      title={menuText(item.name)}
+      description={
+        <>
+          <OriginalText of={item.name} />
+          {formatMoney(item.price, currency)}
+        </>
+      }
       footer={
         <div className="flex items-center gap-3">
           <div className="flex h-12 items-center rounded-full border border-neutral-200">
             <button
               type="button"
-              aria-label="One fewer"
+              aria-label={t("One fewer")}
               className="grid size-12 place-items-center disabled:opacity-30"
               disabled={quantity <= 1}
               onClick={() => setQuantity((value) => value - 1)}
@@ -144,7 +167,7 @@ export function ItemSheet({
             </span>
             <button
               type="button"
-              aria-label="One more"
+              aria-label={t("One more")}
               className="grid size-12 place-items-center disabled:opacity-30"
               disabled={quantity >= MAX_LINE_QUANTITY}
               onClick={() => setQuantity((value) => value + 1)}
@@ -169,10 +192,12 @@ export function ItemSheet({
             }}
           >
             {!item.available
-              ? unavailableLabel(item)
+              ? t(unavailableLabel(item))
               : missing.length > 0
-                ? `Choose ${missing[0].name.toLowerCase()}`
-                : `Add · ${formatMoney(unit * quantity, currency)}`}
+                ? t("Choose {name}", {
+                    name: menuText(missing[0].name).toLowerCase(),
+                  })
+                : `${t("Add")} · ${formatMoney(unit * quantity, currency)}`}
           </GuestButton>
         </div>
       }
@@ -186,12 +211,24 @@ export function ItemSheet({
       ) : null}
       {item.description ? (
         <p className="mb-4 text-[15px] leading-relaxed text-neutral-600">
-          {item.description}
+          {menuText(item.description)}
         </p>
+      ) : null}
+      {item.description && menuText(item.description) !== item.description ? (
+        <details className="-mt-2 mb-4 text-sm text-neutral-500">
+          <summary className="cursor-pointer underline underline-offset-4">
+            {t("Original description")}
+          </summary>
+          <p lang="en" className="mt-1">
+            {item.description}
+          </p>
+        </details>
       ) : null}
       {item.preparationTimeMinutes ? (
         <p className="mb-4 text-sm text-neutral-500">
-          Takes about {item.preparationTimeMinutes} min to make
+          {t("Takes about {minutes} min to make", {
+            minutes: item.preparationTimeMinutes,
+          })}
         </p>
       ) : null}
 
@@ -203,15 +240,18 @@ export function ItemSheet({
           const rule =
             group.minSelections > 0
               ? group.maxSelections === 1
-                ? "Required"
-                : `Choose ${group.minSelections}–${group.maxSelections}`
+                ? t("Required")
+                : t("Choose {min}–{max}", {
+                    min: group.minSelections,
+                    max: group.maxSelections,
+                  })
               : group.maxSelections === 1
-                ? "Optional"
-                : `Up to ${group.maxSelections}`
+                ? t("Optional")
+                : t("Up to {max}", { max: group.maxSelections })
           return (
             <fieldset key={group.id}>
               <legend className="mb-2 flex w-full items-center justify-between">
-                <span className="font-semibold">{group.name}</span>
+                <span className="font-semibold">{menuText(group.name)}</span>
                 <span
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -253,7 +293,10 @@ export function ItemSheet({
                           <CheckIcon weight="bold" className="size-3" />
                         ) : null}
                       </span>
-                      <span className="flex-1">{option.name}</span>
+                      <span className="flex-1">
+                        {menuText(option.name)}
+                        <OriginalText of={option.name} />
+                      </span>
                       {option.priceDelta ? (
                         <span className="text-sm text-neutral-500">
                           +{formatMoney(option.priceDelta, currency)}
@@ -268,13 +311,15 @@ export function ItemSheet({
         })}
 
         <label className="block">
-          <span className="mb-2 block font-semibold">Note for the kitchen</span>
+          <span className="mb-2 block font-semibold">
+            {t("Note for the kitchen")}
+          </span>
           <textarea
             value={notes}
             maxLength={MAX_NOTE_LENGTH}
             onChange={(event) => setNotes(event.target.value)}
             rows={2}
-            placeholder="No onions, extra spicy…"
+            placeholder={t("No onions, extra spicy…")}
             className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>

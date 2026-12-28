@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 
 import { cn } from "@/lib/utils"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import {
   GuestButton,
   GuestError,
@@ -36,6 +37,7 @@ export function AccountSheet({
   onOpenChange: (open: boolean) => void
   session: GuestSession
 }) {
+  const { t } = useGuestLanguage()
   const client = useApolloClient()
   const account = session.account
   const [name, setName] = useState(account.displayName ?? "")
@@ -55,9 +57,10 @@ export function AccountSheet({
     setDietary(account.dietaryPreferences)
     setNotes(account.allergyNotes ?? "")
     setError(null)
-    setSaved(false)
     setConfirmDelete(false)
   }, [open, account])
+  // Not with the rest: saving changes the account, which would clear it at once.
+  useEffect(() => setSaved(false), [open])
 
   const options = useQuery(GUEST_PROFILE_OPTIONS, { skip: !open })
   const [update, updateState] = useMutation(UPDATE_MY_PROFILE)
@@ -135,7 +138,7 @@ export function AccountSheet({
                 : "border-neutral-200 text-neutral-700"
             )}
           >
-            {codeLabel(code)}
+            {t(codeLabel(code))}
           </button>
         )
       })}
@@ -146,11 +149,11 @@ export function AccountSheet({
     <GuestSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Your profile"
+      title={t("Your profile")}
       description={
         account.phoneVerified && account.phone
           ? account.phone
-          : "Saved on this phone"
+          : t("Saved on this phone")
       }
       footer={
         <div className="space-y-2">
@@ -160,7 +163,11 @@ export function AccountSheet({
             disabled={updateState.loading}
             onClick={() => void save()}
           >
-            {updateState.loading ? "Saving…" : saved ? "Saved" : "Save"}
+            {updateState.loading
+              ? t("Saving…")
+              : saved
+                ? t("Saved")
+                : t("Save")}
           </GuestButton>
         </div>
       }
@@ -168,7 +175,7 @@ export function AccountSheet({
       <div className="space-y-6 pt-1">
         <label className="block">
           <span className="mb-2 block text-sm font-semibold">
-            Name for your orders
+            {t("Name for your orders")}
           </span>
           <input
             value={name}
@@ -177,7 +184,7 @@ export function AccountSheet({
               setSaved(false)
               setName(event.target.value)
             }}
-            placeholder="So staff know whose order it is"
+            placeholder={t("So staff know whose order it is")}
             className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>
@@ -185,8 +192,10 @@ export function AccountSheet({
         {account.phoneVerified ? null : (
           <label className="block">
             <span className="mb-2 block text-sm font-semibold">
-              Phone number{" "}
-              <span className="font-normal text-neutral-400">(optional)</span>
+              {t("Phone number")}{" "}
+              <span className="font-normal text-neutral-400">
+                {t("(optional)")}
+              </span>
             </span>
             <input
               inputMode="tel"
@@ -200,13 +209,13 @@ export function AccountSheet({
               className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none placeholder:text-neutral-300 focus:border-neutral-900"
             />
             <span className="mt-2 block text-xs text-neutral-500">
-              {ORDER_TEXT_HINT}
+              {t(ORDER_TEXT_HINT)}
             </span>
           </label>
         )}
 
         <section>
-          <h3 className="mb-2 text-sm font-semibold">Allergies</h3>
+          <h3 className="mb-2 text-sm font-semibold">{t("Allergies")}</h3>
           {chips(
             options.data?.guestProfileOptions.allergies,
             allergies,
@@ -215,7 +224,9 @@ export function AccountSheet({
         </section>
 
         <section>
-          <h3 className="mb-2 text-sm font-semibold">Dietary preferences</h3>
+          <h3 className="mb-2 text-sm font-semibold">
+            {t("Dietary preferences")}
+          </h3>
           {chips(
             options.data?.guestProfileOptions.dietaryPreferences,
             dietary,
@@ -225,7 +236,7 @@ export function AccountSheet({
 
         <label className="block">
           <span className="mb-2 block text-sm font-semibold">
-            Anything else the kitchen should know?
+            {t("Anything else the kitchen should know?")}
           </span>
           <textarea
             value={notes}
@@ -235,7 +246,7 @@ export function AccountSheet({
               setSaved(false)
               setNotes(event.target.value)
             }}
-            placeholder="e.g. severe peanut allergy, carry an EpiPen"
+            placeholder={t("e.g. severe peanut allergy, carry an EpiPen")}
             className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>
@@ -244,24 +255,24 @@ export function AccountSheet({
         {open ? <MyRecords /> : null}
 
         <p className="rounded-2xl bg-neutral-100 px-4 py-3 text-xs leading-relaxed text-neutral-700">
-          Saving shows your name, allergies and dietary needs to the restaurants
-          you order from, on each order you place. Always tell staff about a
-          severe allergy too.
+          {t(
+            "Saving shows your name, allergies and dietary needs to the restaurants you order from, on each order you place. Always tell staff about a severe allergy too."
+          )}
         </p>
 
         <div className="flex flex-col gap-2 border-t border-neutral-100 pt-4">
           {/* Without a phone sign-in there is no way back in, so only offer deleting. */}
           {account.phoneVerified ? (
             <GuestButton variant="secondary" onClick={() => void signOut()}>
-              Sign out
+              {t("Sign out")}
             </GuestButton>
           ) : null}
           {confirmDelete ? (
             <div className="space-y-2 rounded-2xl bg-red-50 p-4 text-sm text-red-800">
               <p>
-                This deletes your profile and signs you out everywhere. To
-                remove your details from a restaurant's past orders too, do that
-                first under What restaurants hold. This can't be undone.
+                {t(
+                  "This deletes your profile and signs you out everywhere. To remove your details from a restaurant's past orders too, do that first under What restaurants hold. This can't be undone."
+                )}
               </p>
               <div className="flex gap-2">
                 <GuestButton
@@ -269,7 +280,7 @@ export function AccountSheet({
                   className="flex-1"
                   onClick={() => setConfirmDelete(false)}
                 >
-                  Keep it
+                  {t("Keep it")}
                 </GuestButton>
                 <GuestButton
                   variant="danger"
@@ -277,13 +288,13 @@ export function AccountSheet({
                   disabled={removeState.loading}
                   onClick={() => void deleteAccount()}
                 >
-                  Delete account
+                  {t("Delete account")}
                 </GuestButton>
               </div>
             </div>
           ) : (
             <GuestButton variant="ghost" onClick={() => setConfirmDelete(true)}>
-              Delete my account
+              {t("Delete my account")}
             </GuestButton>
           )}
         </div>

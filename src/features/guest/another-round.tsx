@@ -5,6 +5,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import type { NewCartLine } from "@/features/guest/cart"
 import { GuestButton } from "@/features/guest/guest-sheet"
 import { roundSummary } from "@/features/guest/round"
@@ -23,13 +24,14 @@ export function AnotherRound({
   missing: string[]
   onReview: () => Promise<void>
 }) {
+  const { t, menuText } = useGuestLanguage()
   const [checking, setChecking] = useState(false)
   // Set at once, so a quick double tap can't add the round twice.
   const busy = useRef(false)
   if (lines.length === 0) return null
   return (
     <section
-      aria-label="Another round"
+      aria-label={t("Another round")}
       className="mt-4 rounded-2xl border border-neutral-200"
     >
       <button
@@ -50,9 +52,9 @@ export function AnotherRound({
           <ArrowCounterClockwiseIcon weight="bold" className="size-[18px]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Another round?</span>
+          <span className="block font-semibold">{t("Another round?")}</span>
           <span className="line-clamp-2 block text-sm text-neutral-500">
-            {roundSummary(lines)}
+            {roundSummary(lines, menuText)}
           </span>
         </span>
         <CaretRightIcon
@@ -62,7 +64,9 @@ export function AnotherRound({
       </button>
       {missing.length > 0 ? (
         <p className="border-t border-neutral-100 px-4 py-2.5 text-sm text-neutral-700">
-          Not available now: {missing.join(", ")}
+          {t("Not available now: {items}", {
+            items: missing.map(menuText).join(", "),
+          })}
         </p>
       ) : null}
     </section>
@@ -91,6 +95,7 @@ export function RoundReminder({
   onCheck: () => Promise<string | null>
   onReview: () => Promise<void>
 }) {
+  const { t, menuText } = useGuestLanguage()
   const [checked, setChecked] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
@@ -116,23 +121,27 @@ export function RoundReminder({
   if (!wanted || checked !== orderId) return null
   return (
     <section
-      aria-label="Another round reminder"
+      aria-label={t("Another round reminder")}
       className="motion-enter pointer-events-auto mb-3 flex flex-wrap items-start gap-3 rounded-3xl bg-white p-4 shadow-xl ring-1 ring-black/5"
     >
       <span role="status" className="min-w-0 flex-1">
-        <span className="block font-semibold">Ready for another round?</span>
+        <span className="block font-semibold">
+          {t("Ready for another round?")}
+        </span>
         <span className="line-clamp-2 text-sm text-neutral-600">
-          {roundSummary(lines)}
+          {roundSummary(lines, menuText)}
         </span>
         {missing.length > 0 ? (
           <span className="block text-sm text-neutral-600">
-            Not available now: {missing.join(", ")}
+            {t("Not available now: {items}", {
+              items: missing.map(menuText).join(", "),
+            })}
           </span>
         ) : null}
       </span>
       <button
         type="button"
-        aria-label="Not now"
+        aria-label={t("Not now")}
         onClick={() => {
           dismissRound(orderId)
           setDismissed(orderId)
@@ -149,7 +158,7 @@ export function RoundReminder({
           void onReview().finally(() => setOpening(false))
         }}
       >
-        Review and order
+        {t("Review and order")}
       </GuestButton>
     </section>
   )

@@ -860,3 +860,16 @@ export const RATE_VISIT: TypedDocumentNode<
     )
   }
 `
+
+/** Apart from GUEST_MENU, so an older API still serves the menu. */
+export const GUEST_MENU_TRANSLATIONS: TypedDocumentNode<
+  { guestMenuTranslations: { source: string; text: string }[] },
+  { slug: string; language: string }
+> = gql`
+  query GuestMenuTranslations($slug: String!, $language: String!) {
+    guestMenuTranslations(slug: $slug, language: $language) {
+      source
+      text
+    }
+  }
+`

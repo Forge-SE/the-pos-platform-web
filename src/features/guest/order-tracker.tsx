@@ -3,6 +3,7 @@ import { CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import { MotionValue } from "@/components/motion/motion-value"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { GuestError, GuestSheet } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
 import type { TrackedOrder } from "@/features/guest/operations"
@@ -64,24 +65,28 @@ export function OrderStatusCard({
   now: number
   onOpen: () => void
 }) {
+  const { t } = useGuestLanguage()
   if (orders.length === 0) return null
   const order = orders[0]
   const copy = progressCopy(order)
-  const left = timeLeft(order, now)
+  const left = timeLeft(order, now, t)
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Order ${order.ticketNumber}: ${copy.title}. See its progress`}
+      aria-label={t("Order {number}: {status}. See its progress", {
+        number: order.ticketNumber,
+        status: t(copy.title),
+      })}
       className="mt-4 block w-full rounded-2xl border border-neutral-200 p-4 text-left shadow-sm transition active:scale-[0.99]"
     >
       <span className="flex items-start gap-3">
         <span className="min-w-0 flex-1" aria-live="polite">
           <span className="block text-xs font-medium text-neutral-500">
-            Order #{order.ticketNumber}
+            {t("Order #{number}", { number: order.ticketNumber })}
           </span>
           <span className="block font-heading text-xl leading-tight font-bold">
-            <MotionValue value={copy.title} />
+            <MotionValue value={t(copy.title)} />
           </span>
         </span>
         {left ? (
@@ -99,14 +104,15 @@ export function OrderStatusCard({
       )}
       <span className="mt-2.5 block text-sm text-neutral-500">
         {orders.length > 1
-          ? `${copy.detail} ${orders.length - 1} more in progress.`
-          : copy.detail}
+          ? `${t(copy.detail)} ${t("{count} more in progress.", { count: orders.length - 1 })}`
+          : t(copy.detail)}
       </span>
     </button>
   )
 }
 
 export function OrderTimeline({ order }: { order: TrackedOrder }) {
+  const { t } = useGuestLanguage()
   const steps = progressSteps(order)
   return (
     <ol className="mt-4">
@@ -156,7 +162,7 @@ export function OrderTimeline({ order }: { order: TrackedOrder }) {
                   : "font-semibold text-neutral-900"
               )}
             >
-              <span className="pt-0.5">{step.label}</span>
+              <span className="pt-0.5">{t(step.label)}</span>
               {step.at ? (
                 <time
                   dateTime={step.at}
@@ -192,16 +198,21 @@ export function OrdersSheet({
   loading: boolean
   error: string | null
 }) {
+  const { t } = useGuestLanguage()
   const live = orders.filter((order) => isInProgress(order, now))
   const earlier = orders.filter((order) => !isInProgress(order, now))
   return (
-    <GuestSheet open={open} onOpenChange={onOpenChange} title="Your orders">
+    <GuestSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("Your orders")}
+    >
       <div className="space-y-4 pt-1">
         <GuestError message={error} />
         {loading ? (
           <div
             role="status"
-            aria-label="Getting your order's progress"
+            aria-label={t("Getting your order's progress")}
             className="animate-pulse space-y-3 rounded-2xl border border-neutral-200 p-4 motion-reduce:animate-none"
           >
             <div className="h-3 w-24 rounded-full bg-neutral-200" />
@@ -211,29 +222,31 @@ export function OrdersSheet({
         ) : null}
         {orders.length === 0 && !loading && !error ? (
           <p className="py-8 text-center text-neutral-500">
-            Orders you place here will show up with their progress.
+            {t("Orders you place here will show up with their progress.")}
           </p>
         ) : null}
         {live.map((order) => {
           const copy = progressCopy(order)
-          const left = timeLeft(order, now)
+          const left = timeLeft(order, now, t)
           return (
             <article
               key={order.id}
               className="rounded-2xl border border-neutral-200 p-4"
             >
               <p className="text-xs font-medium text-neutral-500">
-                Order #{order.ticketNumber}
+                {t("Order #{number}", { number: order.ticketNumber })}
               </p>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-heading text-2xl font-bold">
-                  <MotionValue value={copy.title} />
+                  <MotionValue value={t(copy.title)} />
                 </h3>
                 {left ? (
                   <span className="text-sm font-semibold">{left}</span>
                 ) : null}
               </div>
-              <p className="mt-0.5 text-sm text-neutral-500">{copy.detail}</p>
+              <p className="mt-0.5 text-sm text-neutral-500">
+                {t(copy.detail)}
+              </p>
               <OrderParts order={order} className="mt-3 text-neutral-600" />
               <OrderTimeline order={order} />
               <OrderItems order={order} currency={currency} />
@@ -243,7 +256,7 @@ export function OrdersSheet({
         {earlier.length > 0 ? (
           <section>
             <h3 className="mb-1 text-sm font-semibold">
-              {live.length > 0 ? "Earlier" : "Today"}
+              {live.length > 0 ? t("Earlier") : t("Today")}
             </h3>
             <div className="divide-y divide-neutral-100">
               {earlier.map((order) => (
@@ -254,7 +267,8 @@ export function OrdersSheet({
                         #{order.ticketNumber}
                       </span>
                       <span className="block truncate text-neutral-500">
-                        {progressCopy(order).title} · {clock(order.createdAt)}
+                        {t(progressCopy(order).title)} ·{" "}
+                        {clock(order.createdAt)}
                       </span>
                     </span>
                     <span>{formatMoney(order.total, currency)}</span>
@@ -282,14 +296,15 @@ function OrderItems({
   order: TrackedOrder
   currency: string
 }) {
+  const { t, menuText } = useGuestLanguage()
   return (
     <ul className="mt-4 space-y-1 border-t border-neutral-100 pt-3 text-sm text-neutral-600">
       {order.items.map((item, index) => (
         <li key={index} className="flex justify-between gap-3">
           <span>
-            {item.quantity}× {item.name}
+            {item.quantity}× {menuText(item.name)}
             {item.modifiers.length > 0
-              ? ` · ${item.modifiers.map((mod) => mod.name).join(", ")}`
+              ? ` · ${item.modifiers.map((mod) => menuText(mod.name)).join(", ")}`
               : ""}
           </span>
           <span className="shrink-0">
@@ -298,7 +313,9 @@ function OrderItems({
         </li>
       ))}
       {order.declaredPaymentMethod === "ROOM" ? (
-        <li className="font-medium text-neutral-900">Charged to your room</li>
+        <li className="font-medium text-neutral-900">
+          {t("Charged to your room")}
+        </li>
       ) : null}
     </ul>
   )

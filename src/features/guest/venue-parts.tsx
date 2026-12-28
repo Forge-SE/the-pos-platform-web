@@ -1,4 +1,5 @@
 import { MotionValue } from "@/components/motion/motion-value"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { formatMoney } from "@/features/guest/money"
 import { cn } from "@/lib/utils"
 
@@ -64,6 +65,7 @@ export function OrderButton({
   pill: boolean
   onClick?: () => void
 }) {
+  const { t } = useGuestLanguage()
   return (
     <button
       type="button"
@@ -84,7 +86,7 @@ export function OrderButton({
         <MotionValue value={count} />
       </span>
       <span className={cn("font-semibold", !pill && "flex-1 text-left")}>
-        View order
+        {t("View order")}
       </span>
       {pill ? <span aria-hidden>·</span> : null}
       <span className="font-semibold">{formatMoney(total, currency)}</span>

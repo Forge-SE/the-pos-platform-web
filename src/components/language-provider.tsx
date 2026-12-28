@@ -6,6 +6,24 @@ export type Language = "en" | "fr"
 const STORAGE_KEY = "pos.language"
 
 const french: Record<string, string> = {
+  "Menu translations": "Traductions du menu",
+  "What guests read when they choose another language.":
+    "Ce que lisent les clients qui choisissent une autre langue.",
+  "Could not load the translations.": "Impossible de charger les traductions.",
+  "Could not save this translation.":
+    "Impossible d’enregistrer cette traduction.",
+  "New and changed text is translated automatically within a few minutes. Check anything about allergies. What you write here is never replaced.":
+    "Les textes nouveaux ou modifiés sont traduits automatiquement en quelques minutes. Vérifiez tout ce qui concerne les allergies. Ce que vous écrivez ici n’est jamais remplacé.",
+  "Automatic translation isn’t set up. Guests see the original text until you write a translation.":
+    "La traduction automatique n’est pas configurée. Les clients voient le texte original tant que vous n’avez pas écrit de traduction.",
+  "Use the automatic one": "Utiliser la version automatique",
+  "Not translated yet": "Pas encore traduit",
+  Yours: "La vôtre",
+  "Search the menu": "Rechercher dans le menu",
+  "Nothing on the menu matches.": "Rien dans le menu ne correspond.",
+  Categories: "Catégories",
+  Descriptions: "Descriptions",
+  Options: "Options",
   "Loading more…": "Chargement de la suite…",
   "Could not load more items.": "Impossible de charger la suite.",
   "Load more": "Charger la suite",

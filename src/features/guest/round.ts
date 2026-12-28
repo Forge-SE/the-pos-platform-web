@@ -84,5 +84,7 @@ export function isRoundDue(
   return now >= new Date(round.remindAt).getTime() + (waiting ? HOLD_MS : 0)
 }
 
-export const roundSummary = (lines: NewCartLine[]) =>
-  lines.map((line) => `${line.quantity}× ${line.name}`).join(", ")
+export const roundSummary = (
+  lines: NewCartLine[],
+  menuText: (original: string) => string
+) => lines.map((line) => `${line.quantity}× ${menuText(line.name)}`).join(", ")

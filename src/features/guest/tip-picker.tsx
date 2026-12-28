@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { cn } from "@/lib/utils"
+import { guestText, useGuestLanguage } from "@/features/guest/guest-language"
 import { formatMoney, parseCashAmount } from "@/features/guest/money"
 
 type TipChoice = number | "custom" | "none" | null
@@ -31,9 +32,9 @@ export function useTip(percents: number[], bill: number): Tip {
           : 0
   const problem =
     amount > bill
-      ? "The tip can't be more than the bill."
+      ? guestText("The tip can't be more than the bill.")
       : choice === "custom" && text.trim() && typed === null && !isZero(text)
-        ? "Enter an amount, like 5 or 2.50."
+        ? guestText("Enter an amount, like 5 or 2.50.")
         : null
   return { choice, setChoice, text, setText, amount, problem }
 }
@@ -49,16 +50,17 @@ export function TipPicker({
   tip: Tip
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   if (percents.length === 0) return null
   const options: { value: TipChoice; label: string }[] = [
     ...percents.map((percent) => ({ value: percent, label: `${percent}%` })),
-    { value: "custom", label: "Other" },
-    { value: "none", label: "No tip" },
+    { value: "custom", label: t("Other") },
+    { value: "none", label: t("No tip") },
   ]
   return (
     <fieldset className="pb-1">
       <legend className="mb-2 flex w-full items-center justify-between text-sm">
-        <span className="font-semibold">Add a tip?</span>
+        <span className="font-semibold">{t("Add a tip?")}</span>
         {tip.amount > 0 && !tip.problem ? (
           <span className="text-neutral-600">
             {formatMoney(tip.amount, currency)}
@@ -85,9 +87,9 @@ export function TipPicker({
       </div>
       {tip.choice === "custom" ? (
         <input
-          aria-label={`Tip in ${currency}`}
+          aria-label={t("Tip in {currency}", { currency })}
           inputMode="decimal"
-          placeholder={`Tip in ${currency}`}
+          placeholder={t("Tip in {currency}", { currency })}
           value={tip.text}
           onChange={(event) => tip.setText(event.target.value)}
           className="mt-2 h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none focus:border-neutral-900"
@@ -95,7 +97,7 @@ export function TipPicker({
       ) : null}
       {tip.problem ? (
         <p role="alert" className="mt-2 text-sm font-medium text-neutral-700">
-          {tip.problem}
+          {t(tip.problem)}
         </p>
       ) : null}
     </fieldset>

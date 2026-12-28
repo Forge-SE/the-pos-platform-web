@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 
 import { MotionList } from "@/components/motion/motion-list"
 import { MotionValue } from "@/components/motion/motion-value"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { formatMoney } from "@/features/guest/money"
 import type { GuestBill } from "@/features/guest/operations"
 
@@ -14,14 +15,15 @@ export function BillProgress({
   bill: GuestBill
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   if (bill.paid === 0 && bill.beingPaid === 0) return null
   const part = (amount: number) =>
     bill.total > 0 ? Math.min(1, amount / bill.total) : 0
   return (
-    <section aria-label="Who has paid" className="motion-enter space-y-3">
+    <section aria-label={t("Who has paid")} className="motion-enter space-y-3">
       <div
         role="progressbar"
-        aria-label="Bill paid"
+        aria-label={t("Bill paid")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(part(bill.paid) * 100)}
@@ -38,7 +40,7 @@ export function BillProgress({
       </div>
       <MotionList className="space-y-2">
         {bill.payers.map((payer) => {
-          const name = payer.mine ? "You" : (payer.name ?? "A guest")
+          const name = payer.mine ? t("You") : (payer.name ?? t("A guest"))
           return (
             <Row
               key={payer.id}
@@ -51,12 +53,12 @@ export function BillProgress({
                 {payer.status === "PAID" ? (
                   <span className="inline-flex items-center gap-1 text-emerald-700">
                     <CheckIcon weight="bold" className="size-3.5" />
-                    Paid
+                    {t("Paid")}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-amber-800">
                     <span className="motion-attention size-2 rounded-full bg-amber-500" />
-                    Paying now
+                    {t("Paying now")}
                   </span>
                 )}
               </MotionValue>
@@ -67,7 +69,7 @@ export function BillProgress({
           <Row
             id="staff"
             icon={<StorefrontIcon className="size-4" />}
-            name="Paid with staff"
+            name={t("Paid with staff")}
             amount={formatMoney(bill.paidWithStaff, currency)}
           />
         ) : null}

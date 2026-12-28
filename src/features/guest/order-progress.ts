@@ -1,3 +1,5 @@
+import { guestText, inEnglish } from "@/features/guest/guest-language"
+import type { Translate } from "@/features/guest/guest-language"
 import type { TrackedOrder } from "@/features/guest/operations"
 
 const MINUTE = 60_000
@@ -18,7 +20,11 @@ const toRoom = (order: Pick<TrackedOrder, "channel">) =>
   order.channel === "qr_room"
 
 const finishedLabel = (order: Pick<TrackedOrder, "channel">) =>
-  toRoom(order) ? "Delivered" : atTable(order) ? "Served" : "Collected"
+  toRoom(order)
+    ? guestText("Delivered")
+    : atTable(order)
+      ? guestText("Served")
+      : guestText("Collected")
 
 export function progressCopy(order: Pick<TrackedOrder, "status" | "channel">): {
   title: string
@@ -27,38 +33,40 @@ export function progressCopy(order: Pick<TrackedOrder, "status" | "channel">): {
   switch (order.status) {
     case "NEW":
       return {
-        title: "Order sent",
-        detail: "The kitchen will start on it soon.",
+        title: guestText("Order sent"),
+        detail: guestText("The kitchen will start on it soon."),
       }
     case "PREPARING":
       return {
-        title: "Being prepared",
-        detail: "The kitchen is working on your order.",
+        title: guestText("Being prepared"),
+        detail: guestText("The kitchen is working on your order."),
       }
     case "READY":
       if (toRoom(order))
         return {
-          title: "On its way",
-          detail: "Someone will bring it to your room.",
+          title: guestText("On its way"),
+          detail: guestText("Someone will bring it to your room."),
         }
       return atTable(order)
         ? {
-            title: "Ready",
-            detail: "Someone will bring it to your table.",
+            title: guestText("Ready"),
+            detail: guestText("Someone will bring it to your table."),
           }
         : {
-            title: "Ready to collect",
-            detail: "Show your order number at the counter.",
+            title: guestText("Ready to collect"),
+            detail: guestText("Show your order number at the counter."),
           }
     case "COMPLETED":
       return {
         title: finishedLabel(order),
-        detail: "Enjoy!",
+        detail: guestText("Enjoy!"),
       }
     case "CANCELLED":
       return {
-        title: "Order cancelled",
-        detail: "Please ask a member of staff if you weren't expecting this.",
+        title: guestText("Order cancelled"),
+        detail: guestText(
+          "Please ask a member of staff if you weren't expecting this."
+        ),
       }
   }
 }
@@ -73,19 +81,23 @@ export const stepsReached = (order: Pick<TrackedOrder, "status">) =>
 export function progressSteps(order: TrackedOrder): ProgressStep[] {
   if (order.status === "CANCELLED")
     return [
-      { label: "Order sent", at: order.createdAt, state: "done" },
-      { label: "Cancelled", at: order.cancelledAt, state: "current" },
+      { label: guestText("Order sent"), at: order.createdAt, state: "done" },
+      {
+        label: guestText("Cancelled"),
+        at: order.cancelledAt,
+        state: "current",
+      },
     ]
   const reached = STEP_OF[order.status]
   return [
-    { label: "Order sent", at: order.createdAt },
-    { label: "Being prepared", at: order.preparingAt },
+    { label: guestText("Order sent"), at: order.createdAt },
+    { label: guestText("Being prepared"), at: order.preparingAt },
     {
       label: toRoom(order)
-        ? "On its way"
+        ? guestText("On its way")
         : atTable(order)
-          ? "Ready"
-          : "Ready to collect",
+          ? guestText("Ready")
+          : guestText("Ready to collect"),
       at: order.readyAt,
     },
     { label: finishedLabel(order), at: order.completedAt },
@@ -103,14 +115,17 @@ export function progressSteps(order: TrackedOrder): ProgressStep[] {
 /** "About 12 min", from the restaurant's own preparation times; null without them. */
 export function timeLeft(
   order: Pick<TrackedOrder, "status" | "estimatedReadyAt">,
-  now: number
+  now: number,
+  t: Translate = inEnglish
 ): string | null {
   if (order.status !== "NEW" && order.status !== "PREPARING") return null
   if (!order.estimatedReadyAt) return null
   const minutes = Math.round(
     (new Date(order.estimatedReadyAt).getTime() - now) / MINUTE
   )
-  return minutes > 0 ? `About ${minutes} min` : "Any minute now"
+  return minutes > 0
+    ? t("About {minutes} min", { minutes })
+    : t("Any minute now")
 }
 
 const isWithin = (at: string | null, ms: number, now: number) =>

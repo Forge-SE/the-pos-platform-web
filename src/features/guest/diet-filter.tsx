@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { NO_FILTER } from "@/features/guest/allergies"
 import type { MenuFilter } from "@/features/guest/allergies"
 import { codeLabel } from "@/features/guest/labels"
@@ -15,6 +16,7 @@ export function DietFilter({
   filter: MenuFilter
   onChange: (filter: MenuFilter) => void
 }) {
+  const { t } = useGuestLanguage()
   if (diets.length === 0 && !hasAllergies) return null
   const chip = (label: string, on: boolean, onClick: () => void) => (
     <button
@@ -36,16 +38,16 @@ export function DietFilter({
     <div className="mt-5">
       <div
         role="group"
-        aria-label="Filter the menu"
+        aria-label={t("Filter the menu")}
         className="guest-scroll-row -mx-5 flex gap-2 overflow-x-auto px-5 pb-1"
       >
         {hasAllergies
-          ? chip("Hide my allergens", filter.hideAllergens, () =>
+          ? chip(t("Hide my allergens"), filter.hideAllergens, () =>
               onChange({ ...filter, hideAllergens: !filter.hideAllergens })
             )
           : null}
         {diets.map((code) =>
-          chip(codeLabel(code), filter.diets.includes(code), () =>
+          chip(t(codeLabel(code)), filter.diets.includes(code), () =>
             onChange({
               ...filter,
               diets: filter.diets.includes(code)
@@ -58,17 +60,21 @@ export function DietFilter({
       {filter.diets.length > 0 || filter.hideAllergens ? (
         <p role="status" className="mt-2 text-sm text-neutral-600">
           {filter.diets.length > 0
-            ? `Showing what the restaurant marks as ${filter.diets.map((code) => codeLabel(code).toLowerCase()).join(" and ")}. `
+            ? `${t("Showing what the restaurant marks as {diets}.", {
+                diets: filter.diets
+                  .map((code) => t(codeLabel(code)).toLowerCase())
+                  .join(` ${t("and")} `),
+              })} `
             : null}
           {filter.hideAllergens
-            ? "Items nobody has checked still show, so ask staff about those. "
+            ? `${t("Items nobody has checked still show, so ask staff about those.")} `
             : null}
           <button
             type="button"
             onClick={() => onChange(NO_FILTER)}
             className="font-semibold underline underline-offset-4"
           >
-            Show everything
+            {t("Show everything")}
           </button>
         </p>
       ) : null}

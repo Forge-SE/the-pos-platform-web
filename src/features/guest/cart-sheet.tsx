@@ -12,6 +12,11 @@ import {
 
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
+import {
+  OriginalText,
+  guestText,
+  useGuestLanguage,
+} from "@/features/guest/guest-language"
 import { AtNotice } from "@/features/guest/at-notice"
 import { CartSuggestions } from "@/features/guest/cart-suggestions"
 import { MAX_NOTE_LENGTH, toCartInput } from "@/features/guest/cart"
@@ -88,6 +93,7 @@ export function CartSheet({
   /** Opens an offered item that needs a choice first. */
   onChoose?: (item: GuestMenuItem) => void
 }) {
+  const { t, menuText } = useGuestLanguage()
   const currency = venue.restaurant.currency
   const walkIn = venue.point?.kind === "WALK_IN"
   const inRoom = venue.point?.kind === "ROOM"
@@ -192,7 +198,7 @@ export function CartSheet({
     <GuestSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Your order"
+      title={t("Your order")}
       description={
         venue.point
           ? `${venue.restaurant.name} · ${venue.point.label}`
@@ -216,7 +222,9 @@ export function CartSheet({
                   currency={currency}
                 />
                 <SlideToPay
-                  label={`Slide to pay ${formatMoney(total + tip.amount, currency)}`}
+                  label={t("Slide to pay {amount}", {
+                    amount: formatMoney(total + tip.amount, currency),
+                  })}
                   busy={busy || redirecting}
                   disabled={Boolean(tip.problem)}
                   onConfirm={() => void submit()}
@@ -235,28 +243,38 @@ export function CartSheet({
                 onClick={() => void submit()}
               >
                 {!venue.acceptingOrders
-                  ? "Not taking orders right now"
+                  ? t("Not taking orders right now")
                   : !session
-                    ? "Continue to order"
+                    ? t("Continue to order")
                     : busy
                       ? payFirst && !toRoom
-                        ? "Opening payment…"
-                        : "Sending…"
+                        ? t("Opening payment…")
+                        : t("Sending…")
                       : toRoom
-                        ? `Charge ${formatMoney(total, currency)} to my room`
+                        ? t("Charge {amount} to my room", {
+                            amount: formatMoney(total, currency),
+                          })
                         : payFirst
-                          ? `Pay ${formatMoney(total, currency)}`
-                          : `Send to kitchen · ${formatMoney(total, currency)}`}
+                          ? t("Pay {amount}", {
+                              amount: formatMoney(total, currency),
+                            })
+                          : `${t("Send to kitchen")} · ${formatMoney(total, currency)}`}
               </GuestButton>
             )}
             <p className="text-center text-xs text-neutral-400">
               {toRoom
-                ? "Staff check your name and room first. The kitchen starts once they accept."
+                ? t(
+                    "Staff check your name and room first. The kitchen starts once they accept."
+                  )
                 : inRoom
-                  ? "Pay by card or mobile money. The kitchen starts once payment clears."
+                  ? t(
+                      "Pay by card or mobile money. The kitchen starts once payment clears."
+                    )
                   : walkIn
-                    ? "Pay with mobile money. The kitchen starts once payment clears."
-                    : "Goes on your table tab. Pay when you're ready."}
+                    ? t(
+                        "Pay with mobile money. The kitchen starts once payment clears."
+                      )
+                    : t("Goes on your table tab. Pay when you're ready.")}
             </p>
           </div>
         ) : null
@@ -265,7 +283,7 @@ export function CartSheet({
       {cart.lines.length === 0 ? (
         <div className="py-10 text-center text-neutral-500">
           <BagIcon className="mx-auto mb-3 size-10 text-neutral-300" />
-          Your order is empty. Add something from the menu.
+          {t("Your order is empty. Add something from the menu.")}
         </div>
       ) : (
         <div className="space-y-5">
@@ -273,8 +291,8 @@ export function CartSheet({
             <div className="grid grid-cols-2 gap-2 rounded-full bg-neutral-100 p-1">
               {(
                 [
-                  ["DINE_IN", "Eat here", ForkKnifeIcon],
-                  ["TAKEAWAY", "Takeaway", BagIcon],
+                  ["DINE_IN", t("Eat here"), ForkKnifeIcon],
+                  ["TAKEAWAY", t("Takeaway"), BagIcon],
                 ] as const
               ).map(([value, label, Icon]) => (
                 <button
@@ -311,7 +329,8 @@ export function CartSheet({
                   />
                 ) : null}
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{line.name}</p>
+                  <p className="font-semibold">{menuText(line.name)}</p>
+                  <OriginalText of={line.name} />
                   {warningFor?.(line.menuItemId) ? (
                     <p className="text-sm font-semibold text-amber-800">
                       {warningFor(line.menuItemId)}
@@ -319,7 +338,9 @@ export function CartSheet({
                   ) : null}
                   {line.modifiers.length > 0 ? (
                     <p className="text-sm text-neutral-500">
-                      {line.modifiers.map((mod) => mod.name).join(", ")}
+                      {line.modifiers
+                        .map((mod) => menuText(mod.name))
+                        .join(", ")}
                     </p>
                   ) : null}
                   {line.notes ? (
@@ -339,7 +360,9 @@ export function CartSheet({
                 <div className="flex h-9 items-center self-center rounded-full bg-neutral-100">
                   <button
                     type="button"
-                    aria-label={`One fewer ${line.name}`}
+                    aria-label={t("One fewer {name}", {
+                      name: menuText(line.name),
+                    })}
                     className="grid size-9 place-items-center"
                     onClick={() => cart.update(line.key, line.quantity - 1)}
                   >
@@ -351,7 +374,9 @@ export function CartSheet({
                   />
                   <button
                     type="button"
-                    aria-label={`One more ${line.name}`}
+                    aria-label={t("One more {name}", {
+                      name: menuText(line.name),
+                    })}
                     className="grid size-9 place-items-center"
                     onClick={() => cart.update(line.key, line.quantity + 1)}
                   >
@@ -377,14 +402,14 @@ export function CartSheet({
             {priced.data ? (
               <>
                 <div className="flex justify-between text-neutral-500">
-                  <dt>Subtotal</dt>
+                  <dt>{t("Subtotal")}</dt>
                   <dd>
                     {formatMoney(priced.data.guestPriceCart.subtotal, currency)}
                   </dd>
                 </div>
                 {priced.data.guestPriceCart.taxAmount > 0 ? (
                   <div className="flex justify-between text-neutral-500">
-                    <dt>Tax</dt>
+                    <dt>{t("Tax")}</dt>
                     <dd>
                       {formatMoney(
                         priced.data.guestPriceCart.taxAmount,
@@ -397,18 +422,18 @@ export function CartSheet({
             ) : null}
             {tip.amount > 0 ? (
               <div className="flex justify-between text-neutral-500">
-                <dt>Tip</dt>
+                <dt>{t("Tip")}</dt>
                 <dd>{formatMoney(tip.amount, currency)}</dd>
               </div>
             ) : null}
             <div className="flex justify-between text-base font-semibold">
-              <dt>Total</dt>
+              <dt>{t("Total")}</dt>
               <dd>{formatMoney(total + tip.amount, currency)}</dd>
             </div>
             {priced.error ? (
               <p className="flex items-center gap-1.5 pt-1 text-amber-700">
                 <WarningCircleIcon className="size-4" />
-                {errorMessage(priced.error)}
+                {t(errorMessage(priced.error))}
               </p>
             ) : null}
           </dl>
@@ -420,12 +445,14 @@ export function CartSheet({
               className="w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-left text-sm"
             >
               <span className="font-semibold text-neutral-900">
-                {dietary.length > 0 ? "The kitchen will see" : "Any allergies?"}
+                {dietary.length > 0
+                  ? t("The kitchen will see")
+                  : t("Any allergies?")}
               </span>
               <span className="block text-neutral-600">
                 {dietary.length > 0
-                  ? dietary.map(codeLabel).join(", ")
-                  : "Add them to your profile so the kitchen knows."}
+                  ? dietary.map((code) => t(codeLabel(code))).join(", ")
+                  : t("Add them to your profile so the kitchen knows.")}
               </span>
             </button>
           ) : null}
@@ -433,12 +460,12 @@ export function CartSheet({
           {inRoom && roomChargeAllowed ? (
             <fieldset className="space-y-3">
               <legend className="mb-2 text-sm font-semibold">
-                How will you pay?
+                {t("How will you pay?")}
               </legend>
               <div className="grid grid-cols-2 gap-2 rounded-full bg-neutral-100 p-1">
                 {[
-                  { charge: false, label: "Card or MoMo" },
-                  { charge: true, label: "Charge to room" },
+                  { charge: false, label: guestText("Card or MoMo") },
+                  { charge: true, label: guestText("Charge to room") },
                 ].map(({ charge, label }) => (
                   <button
                     key={label}
@@ -452,21 +479,21 @@ export function CartSheet({
                         : "text-neutral-500"
                     )}
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </div>
               {toRoom ? (
                 <>
                   <RoomField
-                    label="Name on the booking"
+                    label={t("Name on the booking")}
                     value={guestName}
                     maxLength={80}
                     autoComplete="name"
                     onChange={setGuestName}
                   />
                   <RoomField
-                    label="Room number"
+                    label={t("Room number")}
                     value={roomNumber}
                     maxLength={20}
                     autoComplete="off"
@@ -479,14 +506,14 @@ export function CartSheet({
 
           <label className="block">
             <span className="mb-2 block text-sm font-semibold">
-              Note for the restaurant
+              {t("Note for the restaurant")}
             </span>
             <textarea
               value={notes}
               maxLength={MAX_NOTE_LENGTH}
               onChange={(event) => setNotes(event.target.value)}
               rows={2}
-              placeholder="Anything we should know?"
+              placeholder={t("Anything we should know?")}
               className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
             />
           </label>
@@ -501,8 +528,10 @@ export function CartSheet({
                   className="mt-0.5 size-4 accent-neutral-900"
                 />
                 <span>
-                  Text {phone} when my order is ready. {venue.restaurant.name}{" "}
-                  will keep my number.
+                  {t(
+                    "Text {phone} when my order is ready. {restaurant} will keep my number.",
+                    { phone, restaurant: venue.restaurant.name }
+                  )}
                 </span>
               </label>
               <label className="flex items-start gap-3 text-sm text-neutral-600">
@@ -513,8 +542,10 @@ export function CartSheet({
                   className="mt-0.5 size-4 accent-neutral-900"
                 />
                 <span>
-                  Send me offers from {venue.restaurant.name} by text. I can
-                  stop them any time in my profile.
+                  {t(
+                    "Send me offers from {restaurant} by text. I can stop them any time in my profile.",
+                    { restaurant: venue.restaurant.name }
+                  )}
                 </span>
               </label>
             </div>

@@ -8,6 +8,7 @@ import {
 
 import { MotionValue } from "@/components/motion/motion-value"
 import { cn } from "@/lib/utils"
+import { guestText, useGuestLanguage } from "@/features/guest/guest-language"
 import { formatMoney, parseCashAmount } from "@/features/guest/money"
 import type {
   GuestBill,
@@ -132,9 +133,9 @@ export function useShare(
     amount: typed,
     problem:
       typed > left
-        ? "That's more than what's left to pay."
+        ? guestText("That's more than what's left to pay.")
         : typed > 0 && typed < MIN_AMOUNT && typed !== left
-          ? "Pay at least 1.00."
+          ? guestText("Pay at least 1.00.")
           : null,
     input: { amount: typed },
   }
@@ -146,6 +147,7 @@ export function SplitChoices({
 }: {
   onChoose: (mode: Exclude<ShareMode, "all">) => void
 }) {
+  const { t } = useGuestLanguage()
   return (
     <ul className="space-y-3">
       {CHOICES.map(({ mode, title, detail, Art }, index) => (
@@ -162,9 +164,11 @@ export function SplitChoices({
             <Art className="h-16 w-[5.4rem]" />
             <span className="min-w-0 flex-1">
               <span className="block font-heading text-lg font-bold">
-                {title}
+                {t(title)}
               </span>
-              <span className="block text-sm text-neutral-600">{detail}</span>
+              <span className="block text-sm text-neutral-600">
+                {t(detail)}
+              </span>
             </span>
             <CaretRightIcon
               weight="bold"
@@ -180,20 +184,20 @@ export function SplitChoices({
 const CHOICES = [
   {
     mode: "equal",
-    title: "Split equally",
-    detail: "Everyone pays the same.",
+    title: guestText("Split equally"),
+    detail: guestText("Everyone pays the same."),
     Art: EqualArt,
   },
   {
     mode: "items",
-    title: "Pay for my items",
-    detail: "Tick what you had.",
+    title: guestText("Pay for my items"),
+    detail: guestText("Tick what you had."),
     Art: ItemsArt,
   },
   {
     mode: "amount",
-    title: "Pay an amount",
-    detail: "Put in what you like.",
+    title: guestText("Pay an amount"),
+    detail: guestText("Put in what you like."),
     Art: AmountArt,
   },
 ] as const
@@ -240,16 +244,19 @@ export function PayShare({
   busy: boolean
   onPay: () => void
 }) {
+  const { t } = useGuestLanguage()
   return (
     <>
       <TipPicker percents={tipPercents} tip={tip} currency={currency} />
       <SlideToPay
         label={
           share.amount > 0
-            ? `Slide to pay ${formatMoney(share.amount + tip.amount, currency)}`
+            ? t("Slide to pay {amount}", {
+                amount: formatMoney(share.amount + tip.amount, currency),
+              })
             : share.mode === "items"
-              ? "Choose your items"
-              : "Enter an amount"
+              ? t("Choose your items")
+              : t("Enter an amount")
         }
         busy={busy}
         disabled={
@@ -270,6 +277,7 @@ export function EqualPicker({
   share: Share
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   const taken = share.people === bill.splitPeople ? bill.splitPaid : 0
   return (
     <div className="space-y-4 pb-2 text-center">
@@ -277,12 +285,12 @@ export function EqualPicker({
         <span className="font-heading text-lg font-bold tabular-nums">
           <MotionValue value={formatMoney(share.amount, currency)} />
         </span>
-        <span className="text-sm text-neutral-600">each</span>
+        <span className="text-sm text-neutral-600">{t("each")}</span>
       </SplitRing>
       <div className="flex items-center justify-center gap-4">
-        <span className="text-sm font-semibold">People paying</span>
+        <span className="text-sm font-semibold">{t("People paying")}</span>
         <Stepper
-          label="people"
+          label={t("people")}
           value={share.people}
           min={2}
           max={MAX_PEOPLE}
@@ -290,7 +298,12 @@ export function EqualPicker({
         />
       </div>
       <p aria-live="polite" className="min-h-5 text-sm text-neutral-600">
-        {taken > 0 ? `${taken} of ${share.people} shares already taken` : null}
+        {taken > 0
+          ? t("{taken} of {people} shares already taken", {
+              taken,
+              people: share.people,
+            })
+          : null}
       </p>
     </div>
   )
@@ -305,6 +318,7 @@ export function AmountPicker({
   share: Share
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   const left = payable(bill)
   const quick = [Math.ceil(left / 200) * 100, 5000, 10_000].filter(
     (amount, index, all) =>
@@ -315,14 +329,14 @@ export function AmountPicker({
       <AmountArt className="mx-auto h-20 w-[6.7rem]" />
       <label className="block">
         <span className="text-sm text-neutral-600">
-          Up to {formatMoney(left, currency)}
+          {t("Up to {max}", { max: formatMoney(left, currency) })}
         </span>
         <span className="mt-1 flex items-center rounded-3xl border border-neutral-200 px-5 focus-within:border-neutral-900">
           <span aria-hidden className="text-lg font-semibold text-neutral-500">
             {currency}
           </span>
           <input
-            aria-label={`Amount in ${currency}`}
+            aria-label={t("Amount in {currency}", { currency })}
             inputMode="decimal"
             placeholder="0.00"
             value={share.text}
@@ -340,14 +354,14 @@ export function AmountPicker({
               onClick={() => share.setText(String(amount / 100))}
               className="h-10 rounded-full border border-neutral-200 px-4 text-sm font-semibold transition active:scale-95"
             >
-              {index === 0 ? "Half" : formatMoney(amount, currency)}
+              {index === 0 ? t("Half") : formatMoney(amount, currency)}
             </button>
           ))}
         </div>
       ) : null}
       {share.problem ? (
         <p role="alert" className="text-sm font-medium text-neutral-700">
-          {share.problem}
+          {t(share.problem)}
         </p>
       ) : null}
     </div>
@@ -391,7 +405,9 @@ function ItemRow({
   currency: string
   onChange: (quantity: number) => void
 }) {
-  const who = item.takenBy.join(", ") || "someone else"
+  const { t, menuText } = useGuestLanguage()
+  const name = menuText(item.name)
+  const who = item.takenBy.join(", ") || t("someone else")
   if (item.left === 0 || item.leftAmount === 0)
     return (
       <li className="flex min-h-14 items-center gap-3 text-sm text-neutral-500">
@@ -401,9 +417,9 @@ function ItemRow({
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">
             {item.quantity > 1 ? `${item.quantity}× ` : ""}
-            {item.name}
+            {name}
           </span>
-          <span className="block">Covered by {who}</span>
+          <span className="block">{t("Covered by {who}", { who })}</span>
         </span>
         <span className="shrink-0 line-through">
           {formatMoney(item.amount, currency)}
@@ -415,14 +431,22 @@ function ItemRow({
     return (
       <li className="flex min-h-14 items-center gap-3 py-1 text-sm">
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{item.name}</span>
+          <span className="block font-semibold">{name}</span>
           <span className="block text-neutral-600">
-            {quantity} of {item.left}
-            {item.left < item.quantity ? " left" : ""} · {price}
+            {item.left < item.quantity
+              ? t("{chosen} of {count} left", {
+                  chosen: quantity,
+                  count: item.left,
+                })
+              : t("{chosen} of {count}", {
+                  chosen: quantity,
+                  count: item.left,
+                })}{" "}
+            · {price}
           </span>
         </span>
         <Stepper
-          label={item.name}
+          label={name}
           value={quantity}
           min={0}
           max={item.left}
@@ -451,7 +475,7 @@ function ItemRow({
             <CheckIcon weight="bold" className="motion-success size-3.5" />
           ) : null}
         </span>
-        <span className="min-w-0 flex-1 font-semibold">{item.name}</span>
+        <span className="min-w-0 flex-1 font-semibold">{name}</span>
         <span className="shrink-0 text-neutral-600">{price}</span>
       </button>
     </li>
@@ -471,13 +495,14 @@ function Stepper({
   max: number
   onChange: (value: number) => void
 }) {
+  const { t } = useGuestLanguage()
   const button =
     "grid size-11 place-items-center rounded-full bg-neutral-100 text-neutral-900 transition active:scale-95 disabled:opacity-40"
   return (
     <div className="flex shrink-0 items-center gap-1">
       <button
         type="button"
-        aria-label={`Fewer: ${label}`}
+        aria-label={t("Fewer: {label}", { label })}
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
         className={button}
@@ -489,7 +514,7 @@ function Stepper({
       </span>
       <button
         type="button"
-        aria-label={`More: ${label}`}
+        aria-label={t("More: {label}", { label })}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
         className={button}
