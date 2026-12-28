@@ -518,6 +518,9 @@ const french: Record<string, string> = {
   "Build categories, items, modifier choices, and availability.":
     "Créez des catégories, des articles, des options et gérez leur disponibilité.",
   Counter: "Caisse",
+  Favourite: "Favori",
+  "Offer with this order": "À proposer avec cette commande",
+  "Hide suggestions": "Masquer les suggestions",
   "Build the bag, then take cash or send a MoMo prompt.":
     "Préparez le panier, puis encaissez en espèces ou envoyez une demande MoMo.",
   Bag: "Panier",

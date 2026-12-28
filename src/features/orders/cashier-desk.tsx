@@ -43,7 +43,7 @@ import { useLanguage } from "@/components/language-provider"
 import { MealPreparationTime } from "@/components/meal-preparation-time"
 import { EmptyState, ErrorState } from "@/components/content-state"
 import { Input } from "@/components/ui/input"
-import { toast } from "@/components/ui/toaster"
+import { dismissToast, toast } from "@/components/ui/toaster"
 import { CATEGORY_PAUSES, backAt, isOff } from "@/features/menu/category-pause"
 import { POLL_INTERVAL } from "@/lib/polling"
 import { CategoryCard } from "@/features/menu/category-card"
@@ -81,6 +81,13 @@ import {
 } from "./quick-options"
 import type { Selection } from "./quick-options"
 import { ReceiptDialog } from "./receipt-dialog"
+import {
+  FavouriteButton,
+  OfferStrip,
+  favouritesFirst,
+  offersFor,
+  useTillUpsells,
+} from "./till-upsells"
 
 interface ModifierOption {
   id: string
@@ -130,6 +137,8 @@ interface BagLine {
   summary: string
   notes: string
   unitPrice: number
+  /** Added from a prompt, for the upsell report. */
+  suggested?: boolean
 }
 
 const MENU_QUERY = gql`
@@ -323,6 +332,7 @@ export function CashierDesk({
   const [customizing, setCustomizing] = useState<{
     item: CounterItem
     selection?: Selection
+    suggested?: boolean
   } | null>(null)
   // Changing it clears the options tapped on the tiles.
   const [tilesKey, setTilesKey] = useState(0)
@@ -430,28 +440,55 @@ export function CashierDesk({
     }
   }
 
+  const upsells = useTillUpsells()
+  const { ready: upsellsReady, favouriteItemIds } = upsells
+  // Starring a dish doesn't move it while the cashier is still looking at it.
+  const [leading, setLeading] = useState<string[]>([])
+  const favourites = useRef(favouriteItemIds)
+  favourites.current = favouriteItemIds
+  useEffect(() => {
+    setLeading(favourites.current)
+  }, [upsellsReady, categoryId, tilesKey])
+  const [offersHidden, setOffersHidden] = useState(false)
+  // On a phone the last "added" message would cover the dialog's add button.
+  const addedToast = useRef<string | null>(null)
+  useEffect(() => {
+    if (customizing && addedToast.current) dismissToast(addedToast.current)
+  }, [customizing])
+
   const categories = menuSource?.menuCategories ?? []
   const chosen = categories.find((category) => category.id === categoryId)
   const offIds = categories
     .filter((category) => isOff(category))
     .map((category) => category.id)
     .join()
+  const sellable = useMemo(
+    () =>
+      (menuSource?.menuItems ?? []).filter(
+        (item) => item.available !== false && !offIds.includes(item.categoryId)
+      ),
+    [menuSource?.menuItems, offIds]
+  )
   const items = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return (menuSource?.menuItems ?? []).filter((item) => {
+    const shown = sellable.filter((item) => {
       const inCategory = categoryId === "all" || item.categoryId === categoryId
       const matches =
         !query ||
         item.name.toLowerCase().includes(query) ||
         (item.description ?? "").toLowerCase().includes(query)
-      return (
-        inCategory &&
-        matches &&
-        item.available !== false &&
-        !offIds.includes(item.categoryId)
-      )
+      return inCategory && matches
     })
-  }, [categoryId, menuSource?.menuItems, search, offIds])
+    return favouritesFirst(shown, leading)
+  }, [categoryId, sellable, search, leading])
+  const offers = offersHidden
+    ? []
+    : offersFor(
+        lines.map((line) => line.item),
+        upsells.pairings,
+        sellable,
+        favouriteItemIds
+      )
 
   const subtotal = lines.reduce(
     (sum, line) => sum + line.unitPrice * line.quantity,
@@ -487,7 +524,14 @@ export function CashierDesk({
   const shiftId = shiftData?.currentShift?.id ?? null
   const busy = creating || recording || charging || manual.loading
 
-  function addLine(item: CounterItem, optionIds: string[], notes: string) {
+  function addLine(
+    item: CounterItem,
+    optionIds: string[],
+    notes: string,
+    suggested = false
+  ) {
+    // Hiding the prompts lasts until the cashier adds the next dish.
+    if (!suggested) setOffersHidden(false)
     const kitchenNotes = notes.trim()
     const key = lineKey(item.id, optionIds, kitchenNotes)
     setLines((current) => {
@@ -507,13 +551,17 @@ export function CashierDesk({
           summary: optionSummary(item, optionIds),
           notes: kitchenNotes,
           unitPrice: item.price + optionPrice(item, optionIds),
+          ...(suggested ? { suggested } : {}),
         },
       ]
     })
     setCustomizing(null)
     // Keep the menu in view so the next item is one tap away; the Bag
     // button's count updates, and the cashier opens the bag to pay.
-    toast({ title: `${item.name} added`, status: "success" })
+    addedToast.current = toast({
+      title: `${item.name} added`,
+      status: "success",
+    })
   }
 
   function setQuantity(key: string, quantity: number) {
@@ -710,6 +758,7 @@ export function CashierDesk({
             quantity: line.quantity,
             modifierOptionIds: line.optionIds,
             notes: line.notes || null,
+            ...(line.suggested ? { suggested: true } : {}),
           })),
         },
       })
@@ -747,6 +796,7 @@ export function CashierDesk({
           quantity: line.quantity,
           modifierOptionIds: line.optionIds,
           notes: line.notes || null,
+          ...(line.suggested ? { suggested: true } : {}),
         })),
       }
       // A retry of the same bag reuses its key, so a lost response replays the
@@ -1102,6 +1152,15 @@ export function CashierDesk({
                           {category.name}
                         </span>
                       )}
+                      {upsellsReady && (
+                        <FavouriteButton
+                          name={item.name}
+                          favourite={favouriteItemIds.includes(item.id)}
+                          onChange={(favourite) =>
+                            void upsells.setFavourite(item.id, favourite)
+                          }
+                        />
+                      )}
                     </div>
                     <div className="flex flex-1 flex-col gap-2 p-4">
                       <div className="flex items-start justify-between gap-3">
@@ -1174,13 +1233,23 @@ export function CashierDesk({
           )}
         </div>
 
+        <OfferStrip
+          offers={offers}
+          onAdd={(item) =>
+            item.modifierGroups.some((group) => group.minSelections > 0)
+              ? setCustomizing({ item, suggested: true })
+              : addLine(item, [], "", true)
+          }
+          onDismiss={() => setOffersHidden(true)}
+        />
+
         {customizing && active && (
           <CustomizeDialog
             item={customizing.item}
             selection={customizing.selection}
             onClose={() => setCustomizing(null)}
             onAdd={(optionIds, notes) => {
-              addLine(customizing.item, optionIds, notes)
+              addLine(customizing.item, optionIds, notes, customizing.suggested)
               setTilesKey((key) => key + 1)
             }}
           />

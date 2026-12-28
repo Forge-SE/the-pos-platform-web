@@ -35,6 +35,10 @@ export function toast({
   })
 }
 
+export function dismissToast(id: string) {
+  toastManager.close(id)
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Toast.Provider toastManager={toastManager} limit={3}>

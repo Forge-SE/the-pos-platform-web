@@ -30,7 +30,7 @@ interface Choice {
   kind: "Category" | "Item"
 }
 
-/** Which dishes and drinks to offer together in the guest's cart. */
+/** Which dishes and drinks to offer together, on the till and in the guest's cart. */
 export function SuggestionPairings() {
   const pairingsQuery = useQuery(MENU_PAIRINGS)
   const menuQuery = useQuery<MenuManagementData>(MENU_MANAGEMENT_QUERY)
@@ -93,8 +93,9 @@ export function SuggestionPairings() {
         What goes together
       </h3>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        Offer fries with a burger, or any drink with any main. Where you set
-        nothing, guests see what is often bought together here.
+        Offer fries with a burger, or any drink with any main. Staff see it on
+        the till when they add the first one, and guests see it in their cart
+        when they order by QR.
       </p>
       {(pairingsQuery.error && !pairings) ||
       (menuQuery.error && !menuQuery.data) ? (
@@ -195,7 +196,7 @@ function AddPairing({ choices }: { choices: Choice[] }) {
       className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
     >
       <Pick
-        label="When a guest orders"
+        label="When someone orders"
         choices={choices}
         value={source}
         onChange={(choice) => {

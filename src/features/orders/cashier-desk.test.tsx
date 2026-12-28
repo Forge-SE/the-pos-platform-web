@@ -19,6 +19,7 @@ const calls = vi.hoisted(() => ({
   permissions: ["PAYMENTS_RECORD"],
   /** What the server charges for a gizzard; the till may show an older price. */
   serverPrice: 2500,
+  favourites: [] as string[],
 }))
 
 function operationName(document: DocumentNode) {
@@ -84,6 +85,27 @@ vi.mock("@apollo/client/react", () => {
   }
   const queries: Record<string, unknown> = {
     CounterMenu: menu,
+    TillUpsells: {
+      tillUpsells: {
+        get favouriteItemIds() {
+          return calls.favourites
+        },
+        pairings: [
+          {
+            itemId: "latte",
+            categoryId: null,
+            suggestedItemId: "gizzard",
+            suggestedCategoryId: null,
+          },
+          {
+            itemId: null,
+            categoryId: "mains",
+            suggestedItemId: null,
+            suggestedCategoryId: "drinks",
+          },
+        ],
+      },
+    },
     FloorTables: {
       floorTables: [
         { id: "t10", label: "Table 10", area: null, visit: null },
@@ -176,6 +198,7 @@ beforeEach(() => {
   calls.mutations = []
   calls.permissions = ["PAYMENTS_RECORD"]
   calls.serverPrice = 2500
+  calls.favourites = []
   localStorage.clear()
 })
 afterEach(() => {
@@ -431,4 +454,56 @@ it("totals quick options the same while offline", async () => {
       items: [{ menuItemId: "latte", modifierOptionIds: ["large", "oat"] }],
     },
   })
+})
+
+it("offers what goes with the order, and says which lines came from it", async () => {
+  // The latte the prompt adds comes to GHS 30 on top of the gizzard.
+  calls.serverPrice = 5500
+  render(<CashierDesk />)
+  expect(
+    screen.queryByRole("region", { name: "Offer with this order" })
+  ).toBeNull()
+  fireEvent.click(button("Add to order"))
+  fireEvent.click(button("Add Latte"))
+  // It needs a size, so the cashier chooses that first.
+  const dialog = await screen.findByRole("dialog", { name: "Latte" })
+  fireEvent.click(within(dialog).getByRole("button", { name: /^Add to order/ }))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("region", { name: "Offer with this order" })
+    ).toBeNull()
+  )
+  fireEvent.click(button(/^Bag/))
+  fireEvent.click(await screen.findByRole("button", { name: /^Place order/ }))
+  await waitFor(() =>
+    expect(calls.mutations.map(({ name }) => name)).toContain(
+      "CreateCounterOrder"
+    )
+  )
+  const items = calls.mutations.find(
+    ({ name }) => name === "CreateCounterOrder"
+  )?.input.items as Array<Record<string, unknown>>
+  expect(items[0]).not.toHaveProperty("suggested")
+  expect(items[1]).toMatchObject({ menuItemId: "latte", suggested: true })
+})
+
+it("hides the offers until the next dish is added", () => {
+  render(<CashierDesk />)
+  fireEvent.click(button("Add to order"))
+  fireEvent.click(button("Hide suggestions"))
+  expect(screen.queryByRole("button", { name: "Add Latte" })).toBeNull()
+  fireEvent.click(button("Add to order"))
+  expect(button("Add Latte")).toBeTruthy()
+})
+
+it("puts a person's favourites first", () => {
+  calls.favourites = ["latte"]
+  render(<CashierDesk />)
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((dish) => dish.textContent)
+  ).toEqual(["Latte", "Gizzard"])
+  expect(button("Favourite: Latte").getAttribute("aria-pressed")).toBe("true")
+  expect(button("Favourite: Gizzard").getAttribute("aria-pressed")).toBe(
+    "false"
+  )
 })
