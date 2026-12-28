@@ -42,6 +42,10 @@ export const FEATURE_COPY: Record<
     label: "Order-ready texts",
     description: "Text customers when their order is ready.",
   },
+  OFFER_TEXTS: {
+    label: "Offers by text",
+    description: "Text offers to guests who agreed to get them.",
+  },
   PERFORMANCE: {
     label: "Performance reports",
     description: "Sales, best sellers, busy times and staff results.",

@@ -188,7 +188,7 @@ export function Customers() {
   return (
     <SectionPage
       title="Customers"
-      description="Contact details, order history, and order-ready message status."
+      description="Contact details, order history, and the texts each customer got."
       fillHeight
     >
       <div className="content-region mt-6 overflow-hidden rounded-md lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
@@ -408,7 +408,10 @@ export function Customers() {
                           <li key={message.id} className="py-3 text-sm">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium">
-                                Order ready · {message.status}
+                                {message.kind === "order_ready"
+                                  ? "Order ready"
+                                  : "Offer"}{" "}
+                                · {message.status}
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {dateTime(message.createdAt)}

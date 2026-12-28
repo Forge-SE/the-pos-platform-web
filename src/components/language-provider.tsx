@@ -375,8 +375,8 @@ const french: Record<string, string> = {
   "By dining": "Par type de service",
   "Sales and operations for the selected dates, updated every minute.":
     "Ventes et opérations pour les dates sélectionnées, actualisées chaque minute.",
-  "Contact details, order history, and order-ready message status.":
-    "Coordonnées, historique des commandes et statut des messages de commande prête.",
+  "Contact details, order history, and the texts each customer got.":
+    "Coordonnées, historique des commandes et SMS reçus par chaque client.",
   "Open the register, watch the current shift, and reconcile the cash drawer when you close.":
     "Ouvrez la caisse, suivez le service et rapprochez les espèces à la fermeture.",
   "Track what came in, what was used, and what remains. Orders reserve stock; preparation consumes it.":
@@ -1720,6 +1720,96 @@ const french: Record<string, string> = {
   "See how you’re doing": "Suivre vos résultats",
   "Performance shows your sales, best sellers and shifts for the dates you pick.":
     "Performance affiche vos ventes, vos meilleures ventes et vos services pour les dates choisies.",
+  Offers: "Offres",
+  "Offers by text": "Offres par SMS",
+  "Text offers": "Envoyer des offres par SMS",
+  "Text offers to guests who agreed to get them, and see who came back.":
+    "Envoyez des offres par SMS aux clients qui les ont acceptées et voyez qui est revenu.",
+  "The price of a text isn't set yet. You can prepare offers now and send them once it is.":
+    "Le prix d’un SMS n’est pas encore fixé. Vous pouvez préparer des offres dès maintenant et les envoyer ensuite.",
+  "Texts can't be sent yet, because texting or the guest website isn't set up. You can prepare offers now.":
+    "Les SMS ne peuvent pas encore être envoyés, car l’envoi ou le site des clients n’est pas configuré. Vous pouvez déjà préparer des offres.",
+  "Each text costs": "Prix d’un SMS :",
+  "This month:": "Ce mois-ci :",
+  texts: "SMS",
+  Sent: "Envoyé",
+  Sending: "Envoi en cours",
+  "Came back": "Clients revenus",
+  Cost: "Coût",
+  "Cost:": "Coût :",
+  Waiting: "En attente",
+  "Not sent": "Non envoyés",
+  Draft: "Brouillon",
+  "Open draft": "Ouvrir le brouillon",
+  "Stop the rest": "Arrêter les envois restants",
+  "Try again.": "Réessayez.",
+  "Could not load offers.": "Impossible de charger les offres.",
+  Groups: "Groupes",
+  "New group": "Nouveau groupe",
+  "Edit group": "Modifier le groupe",
+  "Guests who agreed to offers:": "Clients ayant accepté les offres :",
+  "Delete {name}": "Supprimer {name}",
+  "Text {name}": "Écrire à {name}",
+  "Write a text": "Écrire un SMS",
+  Campaigns: "Campagnes",
+  "Count visits within": "Compter les visites sous",
+  days: "jours",
+  "Nothing sent yet. Choose a group above to write to.":
+    "Rien n’a encore été envoyé. Choisissez un groupe ci-dessus.",
+  "New guests": "Nouveaux clients",
+  Regulars: "Habitués",
+  VIPs: "VIP",
+  "Not seen lately": "Pas revenus depuis un moment",
+  "Birthday this month": "Anniversaire ce mois-ci",
+  "Draft saved": "Brouillon enregistré",
+  "Your texts are on the way": "Vos SMS sont en route",
+  "Text an offer": "Envoyer une offre par SMS",
+  "Only guests who agreed to offers get it.":
+    "Seuls les clients ayant accepté les offres la reçoivent.",
+  "Save draft": "Enregistrer le brouillon",
+  "Send for {cost}": "Envoyer pour {cost}",
+  Send: "Envoyer",
+  "Who gets it": "Destinataires",
+  "Days without a visit": "Jours sans visite",
+  "Spent at least (GHS)": "Dépense minimale (GHS)",
+  Message: "Message",
+  "Write {name} for the guest's first name. Your restaurant's name and a link to stop offers are always added.":
+    "Écrivez {name} pour le prénom du client. Le nom de votre restaurant et un lien pour arrêter les offres sont toujours ajoutés.",
+  "Write a message to see what it costs.":
+    "Écrivez un message pour voir son coût.",
+  "Working out the cost…": "Calcul du coût…",
+  "Guests:": "Clients :",
+  "Texts:": "SMS :",
+  "Nobody in this group has agreed to offers yet.":
+    "Personne dans ce groupe n’a encore accepté les offres.",
+  "A long message, an emoji or some special letters make one message cost as much as several texts.":
+    "Un long message, un emoji ou certaines lettres spéciales font payer un message comme plusieurs SMS.",
+  "Texts go out between {from}:00 and {to}:00. Later ones wait for the morning.":
+    "Les SMS partent entre {from} h et {to} h. Les suivants attendent le matin.",
+  "No discount code": "Aucun code de remise",
+  "Discount code": "Code de remise",
+  "Guests give the code at the till. Codes don't work on QR orders yet.":
+    "Les clients donnent le code à la caisse. Les codes ne marchent pas encore pour les commandes QR.",
+  "At least this many visits": "Nombre minimum de visites",
+  "At most this many visits": "Nombre maximum de visites",
+  "Visited in the last (days)": "Venus dans les derniers (jours)",
+  "Check the numbers.": "Vérifiez les nombres.",
+  "Fill in only what matters. Guests must match everything you choose.":
+    "Remplissez seulement ce qui compte. Les clients doivent répondre à tous vos choix.",
+  "Has ordered any of these": "A commandé l’un de ces articles",
+  "Follows any of these diets": "Suit l’un de ces régimes",
+  "A guest's diet is known only once they confirm their phone number on a QR order.":
+    "Le régime d’un client n’est connu qu’après confirmation de son numéro lors d’une commande QR.",
+  "Write a message first.": "Écrivez d’abord un message.",
+  "Choose who is in the group.": "Choisissez qui fait partie du groupe.",
+  "Choose a discount code, or take {code} out of the message.":
+    "Choisissez un code de remise, ou retirez {code} du message.",
+  "That discount code isn't active. Turn it on in Discounts first.":
+    "Ce code de remise n’est pas actif. Activez-le d’abord dans Remises.",
+  "Only {name} and {code} can go in curly brackets.":
+    "Seuls {name} et {code} peuvent être entre accolades.",
+  "Offers can't be sent until Ovaal sets the price of a text.":
+    "Les offres ne peuvent pas être envoyées tant qu’Ovaal n’a pas fixé le prix d’un SMS.",
 }
 
 function readLanguage(): Language {
