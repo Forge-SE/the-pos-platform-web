@@ -101,6 +101,9 @@ export function MoveCodeDialog({
         </ul>
       )}
       <p className="mt-4 text-xs leading-5 text-muted-foreground">
+        {t("An NFC tag on a stand moves with its code, so leave it as it is.")}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
         {t(
           "Both tables must be free of open tabs. If the printed codes show a table name, swap those labels too."
         )}

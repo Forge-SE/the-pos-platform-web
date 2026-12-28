@@ -209,7 +209,9 @@ describe("QR ordering settings", () => {
       screen.getByRole("button", { name: "New code for Table 4" })
     )
     expect(runtime.mutate).not.toHaveBeenCalled()
-    expect(screen.getByText(/printed code will stop working/)).toBeTruthy()
+    expect(
+      screen.getByText(/printed code and any NFC tag will stop working/)
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Make new code" }))
     expect(runtime.mutate).toHaveBeenCalledWith({ variables: { id: "p1" } })
   })

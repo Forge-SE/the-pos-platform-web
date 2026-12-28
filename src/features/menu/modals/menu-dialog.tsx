@@ -27,13 +27,14 @@ export function MenuDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black/50" />
+        {/* Above the settings window, which some of these open from. */}
+        <Dialog.Backdrop className="motion-backdrop fixed inset-0 z-[85] bg-black/50" />
         <AdaptiveDialogPopup
           side={drawer ? "right" : undefined}
           className={
             drawer
-              ? "fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-hidden border-l border-border/70 bg-card shadow-lg"
-              : `fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-lg ${wide ? "max-w-2xl" : "max-w-lg"}`
+              ? "fixed inset-y-0 right-0 z-[85] flex w-full max-w-md flex-col overflow-hidden border-l border-border/70 bg-card shadow-lg"
+              : `fixed top-1/2 left-1/2 z-[85] flex max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-lg ${wide ? "max-w-2xl" : "max-w-lg"}`
           }
         >
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-foreground/10 px-4 pt-4 pb-3 sm:px-5">

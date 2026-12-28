@@ -106,6 +106,8 @@ export interface PrintableCode {
   url: string
   /** What scanning it does, such as "Scan to order & pay". */
   caption: string
+  /** The stand also has an NFC tag. */
+  tap?: boolean
 }
 
 export const CARD = { width: 880, height: 1240 }
@@ -149,7 +151,7 @@ ${line(restaurant, 82, 40, 500, 760)}
 ${line(code.caption, 162, 74, 600, 780)}
 <rect x="110" y="238" width="660" height="660" rx="48" fill="#fff"/>
 ${qrSvg(code.url, { x: 134, y: 262, size: 612 })}
-${line("Point your phone’s camera at the code", 951, 32, 400, 760)}
+${line(code.tap ? "Hold your phone here, or point its camera at the code" : "Point your phone’s camera at the code", 951, 32, 400, 760)}
 <rect x="110" y="1000" width="660" height="124" rx="62" fill="${GREEN}"/>
 <g fill="#fff">${line(code.label, 1062, 66, 600, 580)}</g>
 <g transform="translate(322 1158)">${mark(0, 0, 44)}<text x="58" y="31" font-size="27" font-weight="500">Powered by Ovaal</text></g>

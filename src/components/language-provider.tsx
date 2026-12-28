@@ -979,6 +979,43 @@ const french: Record<string, string> = {
   "Use this when a printed code now sits on a different table. Nothing to reprint.":
     "À utiliser quand un code imprimé se trouve maintenant sur une autre table. Rien à réimprimer.",
   "Swap codes": "Échanger les codes",
+  "NFC tag for": "Tag NFC pour",
+  "Guests hold their phone to the tag and the same menu opens as with the QR code.":
+    "Les clients approchent leur téléphone du tag et le même menu s’ouvre qu’avec le code QR.",
+  "Write tag": "Écrire le tag",
+  "Lock tag": "Verrouiller le tag",
+  "Don't lock": "Ne pas verrouiller",
+  "Lock it for good": "Verrouiller définitivement",
+  "Tag link copied": "Lien du tag copié",
+  "Copy tag link": "Copier le lien du tag",
+  "Hold the tag against the back of this phone…":
+    "Tenez le tag contre le dos de ce téléphone…",
+  "Written. Test it with a guest's phone, then lock it.":
+    "Écrit. Testez-le avec un autre téléphone, puis verrouillez-le.",
+  "Lock this tag? This can't be undone.":
+    "Verrouiller ce tag ? C’est irréversible.",
+  "Hold the same tag against the phone again…":
+    "Tenez de nouveau le même tag contre le téléphone…",
+  "Locked. Nobody can change this tag now.":
+    "Verrouillé. Personne ne peut plus modifier ce tag.",
+  "Have a blank tag ready, then press Write tag.":
+    "Préparez un tag vierge, puis appuyez sur Écrire le tag.",
+  "This device can't write tags. Use Chrome on an Android phone, or copy this link into a tag-writing app.":
+    "Cet appareil ne peut pas écrire de tags. Utilisez Chrome sur Android, ou copiez ce lien dans une application d’écriture de tags.",
+  "A locked tag keeps this link for ever. If you make a new code for this table later, the tag stops working and has to be replaced. Any tag you hold to the phone next is locked, so use the right one.":
+    "Un tag verrouillé garde ce lien pour toujours. Si vous créez plus tard un nouveau code pour cette table, le tag ne marchera plus et devra être remplacé. Le prochain tag approché du téléphone sera verrouillé : prenez le bon.",
+  "Until it is locked, anyone with a phone could change where it leads.":
+    "Tant qu’il n’est pas verrouillé, n’importe qui avec un téléphone peut changer son lien.",
+  "This phone can't lock tags. Lock it with a tag-writing app, or anyone with a phone could change where it leads.":
+    "Ce téléphone ne peut pas verrouiller les tags. Verrouillez-le avec une application, sinon n’importe qui peut changer son lien.",
+  "Use NTAG213 or NTAG215 tags. On a metal table, use tags made for metal.":
+    "Utilisez des tags NTAG213 ou NTAG215. Sur une table en métal, prenez des tags prévus pour le métal.",
+  "Moving a stand to another table: swap the codes here. The tag moves with its stand, so don't rewrite it.":
+    "Support déplacé vers une autre table : échangez les codes ici. Le tag suit son support, ne le réécrivez pas.",
+  "Making a new code: the old tag stops working. Write it again, or replace it if it is locked.":
+    "Nouveau code : l’ancien tag ne marche plus. Réécrivez-le, ou remplacez-le s’il est verrouillé.",
+  "An NFC tag on a stand moves with its code, so leave it as it is.":
+    "Le tag NFC d’un support suit son code : n’y touchez pas.",
   "The code is now on": "Le code est maintenant sur",
   "Choose a table": "Choisir une table",
   "Code printed for": "Code imprimé pour",
