@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client"
 import type { TypedDocumentNode } from "@apollo/client"
 
-export type OrderPointKind = "TABLE" | "WALK_IN"
+export type OrderPointKind = "TABLE" | "WALK_IN" | "ROOM"
 export type ServiceRequestKind = "CALL_WAITER" | "REQUEST_BILL" | "CASH_PAYMENT"
 export type ServiceRequestStatus =
   "OPEN" | "ACKNOWLEDGED" | "RESOLVED" | "CANCELLED"
@@ -10,6 +10,9 @@ export interface GuestOrderingSettings {
   slug: string
   tableOrderingEnabled: boolean
   walkInOrderingEnabled: boolean
+  roomOrderingEnabled: boolean
+  /** Whether room guests may ask to put an order on their room. */
+  roomChargeEnabled: boolean
   tableCashEnabled: boolean
   /** Whether guests paying by phone are asked for a tip. */
   tipsEnabled: boolean
@@ -143,7 +146,7 @@ export const ORDER_GUEST_FIELDS = `
   declaredPayment { method cashTendered changeDue }
 `
 
-const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled tableCashEnabled tipsEnabled tipPercents suggestionsEnabled roundReminderMinutes paystackConnected paystackWebhookUrl`
+const SETTINGS_FIELDS = `slug tableOrderingEnabled walkInOrderingEnabled roomOrderingEnabled roomChargeEnabled tableCashEnabled tipsEnabled tipPercents suggestionsEnabled roundReminderMinutes paystackConnected paystackWebhookUrl`
 const POINT_FIELDS = `id kind label area active orderingPaused url tokenRotatedAt createdAt`
 const REQUEST_FIELDS = `id kind status orderPointId pointLabel tableSessionId note amountDue cashTendered changeDue acknowledgedAt resolvedAt createdAt`
 const SESSION_FIELDS = `id orderPointId pointLabel status openedAt orderCount total paid remaining paymentCount`
@@ -164,6 +167,8 @@ export const UPDATE_GUEST_ORDERING_SETTINGS: TypedDocumentNode<
         GuestOrderingSettings,
         | "tableOrderingEnabled"
         | "walkInOrderingEnabled"
+        | "roomOrderingEnabled"
+        | "roomChargeEnabled"
         | "tableCashEnabled"
         | "tipsEnabled"
         | "tipPercents"
@@ -549,6 +554,109 @@ export const TABLE_VISIT_ORDERS: TypedDocumentNode<
           name
           quantity
         }
+      }
+    }
+  }
+`
+
+/** An order a hotel guest asked to put on their room. Not an order until staff accept it. */
+export interface RoomCharge {
+  id: string
+  /** What the guest typed, to check against the hotel's records. */
+  guestName: string
+  roomNumber: string
+  pointLabel: string
+  total: number
+  notes: string | null
+  createdAt: string
+  expiresAt: string
+  items: {
+    name: string
+    quantity: number
+    options: string[]
+    notes: string | null
+  }[]
+}
+
+export const ROOM_CHARGES: TypedDocumentNode<{ roomCharges: RoomCharge[] }> =
+  gql`
+    query RoomCharges {
+      roomCharges {
+        id
+        guestName
+        roomNumber
+        pointLabel
+        total
+        notes
+        createdAt
+        expiresAt
+        items {
+          name
+          quantity
+          options
+          notes
+        }
+      }
+    }
+  `
+
+export const ACCEPT_ROOM_CHARGE: TypedDocumentNode<
+  { acceptRoomCharge: { id: string; ticketNumber: string } },
+  { id: string }
+> = gql`
+  mutation AcceptRoomCharge($id: ID!) {
+    acceptRoomCharge(id: $id) {
+      id
+      ticketNumber
+    }
+  }
+`
+
+export const REFUSE_ROOM_CHARGE: TypedDocumentNode<
+  { refuseRoomCharge: boolean },
+  { id: string; reason: string }
+> = gql`
+  mutation RefuseRoomCharge($id: ID!, $reason: String) {
+    refuseRoomCharge(id: $id, reason: $reason)
+  }
+`
+
+export interface RoomChargeStatement {
+  date: string
+  charged: number
+  refunded: number
+  total: number
+  csv: string
+  lines: {
+    id: string
+    kind: "CHARGE" | "REFUND"
+    at: string
+    roomNumber: string
+    guestName: string
+    ticketNumber: string
+    amount: number
+  }[]
+}
+
+export const ROOM_CHARGE_STATEMENT: TypedDocumentNode<
+  { roomChargeStatement: RoomChargeStatement },
+  { date: string | null }
+> = gql`
+  query RoomChargeStatement($date: String) {
+    roomChargeStatement(date: $date) {
+      date
+      charged
+      refunded
+      total
+      csv
+      lines {
+        id
+        kind
+        at
+        roomNumber
+        guestName
+        ticketNumber
+        amount
       }
     }
   }

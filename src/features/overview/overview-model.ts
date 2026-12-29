@@ -9,7 +9,14 @@ export interface ActiveOrder {
   createdAt: string
   updatedAt: string
   payment: {
-    method: "CASH" | "MOMO" | "MOMO_MANUAL" | "TRANSFER" | "PLATFORM" | "CARD"
+    method:
+      | "CASH"
+      | "MOMO"
+      | "MOMO_MANUAL"
+      | "TRANSFER"
+      | "PLATFORM"
+      | "CARD"
+      | "ROOM"
   } | null
   items: Array<{
     id: string
@@ -52,6 +59,7 @@ export const paymentLabels: Record<
   TRANSFER: "Transfer",
   PLATFORM: "Delivery app",
   CARD: "Card",
+  ROOM: "Charged to room",
 }
 
 export function elapsedLabel(createdAt: string, language: "en" | "fr") {

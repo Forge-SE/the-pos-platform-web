@@ -60,12 +60,18 @@ describe("order progress (OVA-171)", () => {
     ])
   })
 
-  it("speaks of collecting for a counter order, and of cancelling", () => {
+  it("speaks of collecting at a counter, delivering to a room, and cancelling", () => {
     expect(states({ channel: "qr_walk_in", status: "READY" })).toEqual([
       "Order sent: done",
       "Being prepared: done",
       "Ready to collect: current",
       "Collected: next",
+    ])
+    expect(states({ channel: "qr_room", status: "READY" })).toEqual([
+      "Order sent: done",
+      "Being prepared: done",
+      "On its way: current",
+      "Delivered: next",
     ])
     expect(states({ status: "CANCELLED" })).toEqual([
       "Order sent: done",

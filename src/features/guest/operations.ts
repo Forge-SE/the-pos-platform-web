@@ -9,7 +9,7 @@ import {
 } from "@/features/guest/guest-session"
 import type { GuestAccount, GuestSession } from "@/features/guest/guest-session"
 
-export type OrderPointKind = "TABLE" | "WALK_IN"
+export type OrderPointKind = "TABLE" | "WALK_IN" | "ROOM"
 export type GuestOrderStatus =
   "NEW" | "PREPARING" | "READY" | "COMPLETED" | "CANCELLED"
 export type GuestRequestKind = "CALL_WAITER" | "REQUEST_BILL" | "CASH_PAYMENT"
@@ -103,7 +103,7 @@ export interface GuestOrder {
   /** Part of the total. */
   tip: number
   total: number
-  declaredPaymentMethod: "CASH" | "PAYSTACK" | null
+  declaredPaymentMethod: "CASH" | "PAYSTACK" | "ROOM" | null
   declaredCashTendered: number | null
   changeDue: number | null
   paid: boolean
@@ -737,6 +737,76 @@ export const START_WALK_IN_CHECKOUT: TypedDocumentNode<
 > = gql`
   mutation StartWalkInCheckout($input: StartWalkInCheckoutInput!) {
     startWalkInCheckout(input: $input) { ${PAYMENT_FIELDS} }
+  }
+`
+
+/** An order the guest asked to put on their hotel room. Staff accept or refuse it. */
+export interface GuestRoomCharge {
+  id: string
+  status: "PENDING_STAFF" | "REFUSED" | "EXPIRED"
+  roomNumber: string
+  total: number
+  notes: string | null
+  refusalReason: string | null
+  createdAt: string
+  items: {
+    menuItemId: string
+    name: string
+    quantity: number
+    modifierOptionIds: string[]
+    notes: string | null
+  }[]
+}
+const ROOM_CHARGE_FIELDS = `
+  id status roomNumber total notes refusalReason createdAt
+  items { menuItemId name quantity modifierOptionIds notes }
+`
+
+/** Apart from GUEST_VENUE so an older API still serves the menu. */
+export const ROOM_CHARGE_ALLOWED: TypedDocumentNode<
+  { roomChargeAllowed: boolean },
+  { slug: string; token: string }
+> = gql`
+  query RoomChargeAllowed($slug: String!, $token: String!) {
+    roomChargeAllowed(slug: $slug, token: $token)
+  }
+`
+
+export const MY_ROOM_CHARGES: TypedDocumentNode<
+  { myRoomCharges: GuestRoomCharge[] },
+  { slug: string }
+> = gql`
+  query MyRoomCharges($slug: String!) {
+    myRoomCharges(slug: $slug) { ${ROOM_CHARGE_FIELDS} }
+  }
+`
+
+export const REQUEST_ROOM_CHARGE: TypedDocumentNode<
+  { requestRoomCharge: GuestRoomCharge },
+  {
+    input: {
+      idempotencyKey: string
+      slug: string
+      token: string
+      items: CartItemInput[]
+      notes?: string | null
+      shareContactWithRestaurant?: boolean
+      guestName: string
+      roomNumber: string
+    }
+  }
+> = gql`
+  mutation RequestRoomCharge($input: RequestRoomChargeInput!) {
+    requestRoomCharge(input: $input) { ${ROOM_CHARGE_FIELDS} }
+  }
+`
+
+export const CANCEL_ROOM_CHARGE: TypedDocumentNode<
+  { cancelRoomCharge: boolean },
+  { id: string }
+> = gql`
+  mutation CancelRoomCharge($id: ID!) {
+    cancelRoomCharge(id: $id)
   }
 `
 

@@ -43,6 +43,8 @@ const settings: GuestOrderingSettings = {
   slug: "r-kitchen",
   tableOrderingEnabled: true,
   walkInOrderingEnabled: false,
+  roomOrderingEnabled: false,
+  roomChargeEnabled: false,
   tableCashEnabled: true,
   tipsEnabled: false,
   tipPercents: [5, 10, 15],
@@ -126,6 +128,20 @@ describe("QR ordering settings", () => {
     expect(runtime.mutate).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: { input: { walkInOrderingEnabled: true } },
+      })
+    )
+  })
+
+  it("offers charging to the room only once room ordering is on", () => {
+    view()
+    expect(screen.queryByRole("switch", { name: "Charge to room" })).toBeNull()
+    cleanup()
+    runtime.settings = { ...settings, roomOrderingEnabled: true }
+    view()
+    fireEvent.click(screen.getByRole("switch", { name: "Charge to room" }))
+    expect(runtime.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variables: { input: { roomChargeEnabled: true } },
       })
     )
   })

@@ -205,6 +205,7 @@ const CHANNELS: Record<string, string> = {
   delivery_manual: "Own delivery",
   qr_table: "QR at tables",
   qr_walk_in: "QR walk-in",
+  qr_room: "Room service",
 }
 
 /** A channel in the words staff use: "delivery:some_app" is "Some app". */

@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { ErrorState } from "@/components/content-state"
+import { useLanguage } from "@/components/language-provider"
 import { usePlanAccess } from "@/lib/plan-access"
 import type { PlanFeature } from "@/lib/plan-access"
 import { LoadingState } from "@/components/loading-state"
@@ -51,6 +52,8 @@ import { downloadQrCard, printQrCodes, qrDataUrl } from "./qr-image"
 type SettingKey =
   | "tableOrderingEnabled"
   | "walkInOrderingEnabled"
+  | "roomOrderingEnabled"
+  | "roomChargeEnabled"
   | "tableCashEnabled"
   | "tipsEnabled"
   | "suggestionsEnabled"
@@ -59,6 +62,8 @@ type SettingKey =
 const TOGGLE_FEATURES: Record<SettingKey, PlanFeature[]> = {
   tableOrderingEnabled: ["QR_TABLE_ORDERING"],
   walkInOrderingEnabled: ["QR_WALK_IN_ORDERING"],
+  roomOrderingEnabled: ["QR_WALK_IN_ORDERING"],
+  roomChargeEnabled: ["QR_WALK_IN_ORDERING"],
   tableCashEnabled: ["QR_TABLE_ORDERING"],
   tipsEnabled: ["QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
   suggestionsEnabled: ["QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
@@ -79,6 +84,18 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
         "Guests scan a code at the counter or door and order for pickup, without a table.",
     },
     {
+      key: "roomOrderingEnabled",
+      title: "Hotel room ordering",
+      description:
+        "Guests scan a code in their room, order, and pay by card or mobile money. Needs Paystack.",
+    },
+    {
+      key: "roomChargeEnabled",
+      title: "Charge to room",
+      description:
+        "Lets room guests ask to put an order on their room. Staff check the name and room and accept each one in Tables before the kitchen starts. The hotel bills the guest.",
+    },
+    {
       key: "tableCashEnabled",
       title: "Cash at the table",
       description:
@@ -97,6 +114,12 @@ const TOGGLES: Array<{ key: SettingKey; title: string; description: string }> =
         "Offers guests up to three things that go with what they have picked. Choose what goes together under Restaurant, or leave it and they see what is often bought together here.",
     },
   ]
+
+const KINDS: Record<OrderPointKind, { label: string; example: string }> = {
+  TABLE: { label: "Table", example: "Table 4" },
+  ROOM: { label: "Room", example: "Room 204" },
+  WALK_IN: { label: "Walk-in", example: "Counter" },
+}
 
 /** What a point's printed card says. */
 function cardFor(point: OrderPoint, tap: boolean) {
@@ -149,6 +172,9 @@ export function QrOrderingSettings({
   const points = pointsQuery.data?.orderPoints ?? []
   const tables = points.filter((point) => point.kind === "TABLE")
   const allowed = (key: SettingKey) => has(...TOGGLE_FEATURES[key])
+  const toggles = TOGGLES.filter(
+    ({ key }) => key !== "roomChargeEnabled" || settings?.roomOrderingEnabled
+  )
 
   async function toggle(key: SettingKey, value: boolean) {
     if (!settings) return
@@ -223,7 +249,7 @@ export function QrOrderingSettings({
                 Settings → Payouts. Cash at the table still works.
               </p>
             )}
-            {TOGGLES.map((item) => (
+            {toggles.map((item) => (
               <SettingRow
                 key={item.key}
                 title={item.title}
@@ -295,8 +321,8 @@ export function QrOrderingSettings({
                 QR codes
               </h3>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                One code per table, plus one for walk-in guests. Print them and
-                stick them where guests can scan.
+                One code per table or hotel room, plus one for walk-in guests.
+                Print them and stick them where guests can scan.
               </p>
             </div>
             <Button
@@ -358,6 +384,7 @@ export function QrOrderingSettings({
 }
 
 function AddOrderPoint() {
+  const { t } = useLanguage()
   const [kind, setKind] = useState<OrderPointKind>("TABLE")
   const [label, setLabel] = useState("")
   const [area, setArea] = useState("")
@@ -396,7 +423,7 @@ function AddOrderPoint() {
         aria-label="Kind of code"
         className="flex rounded-md border border-border/70 p-0.5 text-xs font-semibold"
       >
-        {(["TABLE", "WALK_IN"] as const).map((value) => (
+        {(["TABLE", "ROOM", "WALK_IN"] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -405,13 +432,13 @@ function AddOrderPoint() {
             onClick={() => setKind(value)}
             className={`flex-1 rounded px-3 py-1.5 whitespace-nowrap transition-colors ${kind === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
           >
-            {value === "TABLE" ? "Table" : "Walk-in"}
+            {t(KINDS[value].label)}
           </button>
         ))}
       </div>
       <Input
         aria-label="Name"
-        placeholder={kind === "TABLE" ? "Table 4" : "Counter"}
+        placeholder={t(KINDS[kind].example)}
         value={label}
         maxLength={60}
         onChange={(event) => setLabel(event.target.value)}
@@ -464,6 +491,7 @@ function OrderPointRow({
   tapCards: boolean
   restaurantName: string
 }) {
+  const { t } = useLanguage()
   const [editing, setEditing] = useState(false)
   const [label, setLabel] = useState(point.label)
   const [area, setArea] = useState(point.area ?? "")
@@ -562,7 +590,7 @@ function OrderPointRow({
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               {point.label}
               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {point.kind === "TABLE" ? "Table" : "Walk-in"}
+                {t(KINDS[point.kind].label)}
               </span>
               {point.area && (
                 <span className="text-xs font-normal text-muted-foreground">

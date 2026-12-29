@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { gql } from "@apollo/client"
 import { useMutation } from "@apollo/client/react"
+import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,6 +44,7 @@ export function OrderAdjustments({
   }
   onUpdated: () => void
 }) {
+  const { t } = useLanguage()
   const [comp, compState] = useMutation(COMP_ORDER)
   const [refund, refundState] = useMutation(RECORD_REFUND)
   const [amount, setAmount] = useState("")
@@ -58,6 +60,8 @@ export function OrderAdjustments({
     !order.isComp &&
     order.status !== "COMPLETED" &&
     order.status !== "CANCELLED"
+  // Nothing was received for a room charge: a refund takes it off the room.
+  const onRoom = order.payment?.method === "ROOM"
   const canRefund = order.status === "COMPLETED" && remaining > 0
   if (!canComp && !canRefund) return null
   const busy = compState.loading || refundState.loading
@@ -121,12 +125,18 @@ export function OrderAdjustments({
         <p className="text-xs text-muted-foreground">
           {canComp
             ? "Comp the full subtotal and remove the voluntary tip. The order stays in the kitchen workflow with no payment due."
-            : `Remaining refundable: ${formatMoney(remaining)}. Return the money first, then record it here. This does not send a transfer.`}
+            : onRoom
+              ? `${t("Still charged to the room")}: ${formatMoney(remaining)}. ${t("Tell the hotel to bill the guest less. No money is returned.")}`
+              : `Remaining refundable: ${formatMoney(remaining)}. Return the money first, then record it here. This does not send a transfer.`}
         </p>
         {canRefund && (
           <>
             <div>
-              <Label htmlFor="refund-amount">Amount returned (GHS)</Label>
+              <Label htmlFor="refund-amount">
+                {onRoom
+                  ? t("Amount to take off the room (GHS)")
+                  : "Amount returned (GHS)"}
+              </Label>
               <Input
                 id="refund-amount"
                 type="number"
@@ -142,7 +152,7 @@ export function OrderAdjustments({
                 disabled={busy}
               />
             </div>
-            {order.payment?.method !== "CASH" && (
+            {order.payment?.method !== "CASH" && !onRoom && (
               <div>
                 <Label htmlFor="refund-reference">
                   Completed refund reference
@@ -181,7 +191,11 @@ export function OrderAdjustments({
               disabled={busy}
               className="mt-1"
             />
-            <span>I have returned this amount to the customer.</span>
+            <span>
+              {onRoom
+                ? t("I have told the hotel to take this off the room.")
+                : "I have returned this amount to the customer."}
+            </span>
           </label>
         )}
         <Button

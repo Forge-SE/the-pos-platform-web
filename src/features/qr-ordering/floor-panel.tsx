@@ -30,6 +30,7 @@ import {
   TABLE_CHANGED,
 } from "./operations"
 import type { ServiceRequest, TableSession } from "./operations"
+import { RoomCharges } from "./room-charges"
 import { SettleTable } from "./settle-table"
 import { WaitTimes } from "./wait-times"
 import {
@@ -163,6 +164,7 @@ export function FloorPanel() {
           )}
         </div>
       )}
+      {!editing && <RoomCharges changes={tableChanges} now={now} />}
       {!editing && has("QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING") && (
         <WaitTimes changes={changes} canLimit={canEdit} />
       )}

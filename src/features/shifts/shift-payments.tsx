@@ -192,9 +192,46 @@ const electronicLabels: Record<string, string> = {
 
 /** What the shift took outside the drawer. Cash is left out: it is counted blind. */
 export function ElectronicPayments({ check }: { check: ClosureCheck }) {
+  const payments = check.electronicPayments ?? []
+  // Billed by the hotel later, so there is no message or drawer to check it against.
+  const rows = payments.filter((row) => row.label !== "ROOM")
+  const room = payments.find((row) => row.label === "ROOM")
+  return (
+    <>
+      {rows.length > 0 && <PhoneAndBank check={check} rows={rows} />}
+      {room && <ChargedToRooms total={room} />}
+    </>
+  )
+}
+
+function ChargedToRooms({ total }: { total: ElectronicPayment }) {
   const { t } = useLanguage()
-  const rows = check.electronicPayments ?? []
-  if (rows.length === 0) return null
+  return (
+    <section
+      aria-label={t("Charged to rooms")}
+      className="mb-4 rounded-lg border bg-secondary/40 p-3.5 text-sm"
+    >
+      <p className="flex justify-between gap-4 font-medium tabular-nums">
+        <span>
+          {t("Charged to rooms")} ({total.count})
+        </span>
+        <span>{formatMoney(total.amount - total.refundedAmount)}</span>
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        {t("Not received yet. The hotel bills these to the guests.")}
+      </p>
+    </section>
+  )
+}
+
+function PhoneAndBank({
+  check,
+  rows,
+}: {
+  check: ClosureCheck
+  rows: ElectronicPayment[]
+}) {
+  const { t } = useLanguage()
   return (
     <section
       aria-label={t("Not in the drawer")}
@@ -227,7 +264,9 @@ export function ElectronicPayments({ check }: { check: ClosureCheck }) {
         ))}
       </dl>
       <StaffTotals
-        rows={check.electronicByStaff ?? []}
+        rows={(check.electronicByStaff ?? []).filter(
+          (row) => row.label !== "ROOM"
+        )}
         labels={electronicLabels}
         compact
       />

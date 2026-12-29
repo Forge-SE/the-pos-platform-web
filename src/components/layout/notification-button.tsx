@@ -36,6 +36,7 @@ const URGENT = new Set([
   "LOW_RATING",
   "PAYMENT_FAILURE",
   "STATION_OFFLINE",
+  "ROOM_CHARGE",
 ])
 
 const NOTIFICATIONS_QUERY = gql`

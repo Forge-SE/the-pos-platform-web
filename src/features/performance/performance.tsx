@@ -26,6 +26,7 @@ import type {
 } from "@/features/performance/model"
 import { AnalyticsCards } from "@/features/performance/analytics"
 import { QrReportSection } from "@/features/performance/qr-report"
+import { RoomStatement } from "@/features/performance/room-statement"
 import { StaffUpsellsCard } from "@/features/performance/staff-upsells"
 import { GuestRatingsCard } from "@/features/performance/guest-ratings"
 import { AccountantExport } from "@/features/performance/accountant-export"
@@ -179,6 +180,7 @@ export function Performance() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker value={range} onChange={handleRangeChange} />
+          {canSeeSales && manages(profile) && <RoomStatement />}
           {canSeeSales && has("ACCOUNTANT_EXPORT") && range.from && (
             <AccountantExport
               from={format(range.from, "yyyy-MM-dd")}

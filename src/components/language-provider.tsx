@@ -1610,6 +1610,52 @@ const french: Record<string, string> = {
   "Cancel or refund this order in the delivery app.":
     "Annulez ou remboursez cette commande dans l’appli de livraison.",
   "Delivery app": "Appli de livraison",
+  "Charged to room": "Mis sur la chambre",
+  "Charged to rooms": "Mis sur les chambres",
+  "Charged to the guest’s room": "Mis sur la chambre du client",
+  "Not received yet. The hotel bills these to the guests.":
+    "Pas encore reçu. L’hôtel les facture aux clients.",
+  "Room service": "Service en chambre",
+  "Room charges": "Notes de chambre",
+  "Room charges to check": "Notes de chambre à vérifier",
+  "Check the name and room with the hotel. The kitchen starts once you accept.":
+    "Vérifiez le nom et la chambre auprès de l’hôtel. La cuisine commence une fois que vous acceptez.",
+  "Could not answer this room charge.":
+    "Impossible de répondre à cette note de chambre.",
+  Guest: "Client",
+  Room: "Chambre",
+  "Scanned at": "Scanné à",
+  Refuse: "Refuser",
+  "Why refuse it? The guest sees this and can pay another way.":
+    "Pourquoi la refuser ? Le client voit la raison et peut payer autrement.",
+  "Name and room don’t match": "Le nom et la chambre ne correspondent pas",
+  "This room can’t take charges": "Cette chambre n’accepte pas de notes",
+  "Please call reception": "Appelez la réception",
+  "What the hotel bills to rooms for one business day. This money is not in your takings.":
+    "Ce que l’hôtel facture aux chambres pour une journée d’activité. Cet argent n’est pas dans vos encaissements.",
+  "Business day": "Journée d’activité",
+  "Download statement": "Télécharger le relevé",
+  "Could not load the room charges.":
+    "Impossible de charger les notes de chambre.",
+  "Nothing was charged to rooms on this day.":
+    "Rien n’a été mis sur les chambres ce jour-là.",
+  "Total to bill to rooms": "Total à facturer aux chambres",
+  "Still charged to the room": "Encore sur la chambre",
+  "Tell the hotel to bill the guest less. No money is returned.":
+    "Demandez à l’hôtel de facturer moins au client. Aucun argent n’est rendu.",
+  "Amount to take off the room (GHS)": "Montant à retirer de la chambre (GHS)",
+  "I have told the hotel to take this off the room.":
+    "J’ai demandé à l’hôtel de retirer ce montant de la chambre.",
+  "Hotel room ordering": "Commande en chambre d’hôtel",
+  "Guests scan a code in their room, order, and pay by card or mobile money. Needs Paystack.":
+    "Les clients scannent un code dans leur chambre, commandent et paient par carte ou mobile money. Paystack est requis.",
+  "Charge to room": "Mettre sur la chambre",
+  "Lets room guests ask to put an order on their room. Staff check the name and room and accept each one in Tables before the kitchen starts. The hotel bills the guest.":
+    "Permet aux clients de demander à mettre une commande sur leur chambre. Le personnel vérifie le nom et la chambre et accepte chaque demande dans Tables avant que la cuisine commence. L’hôtel facture le client.",
+  "Room 204": "Chambre 204",
+  Table: "Table",
+  "Table 4": "Table 4",
+  "Walk-in": "Sans table",
   "Show me around": "Me faire visiter",
   Skip: "Passer",
   "You’ll find it under More.": "Vous le trouverez sous Plus.",
