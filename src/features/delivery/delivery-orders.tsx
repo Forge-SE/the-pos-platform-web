@@ -81,6 +81,8 @@ export function DeliveryOrders() {
   return (
     <section
       aria-label={t("Delivery orders")}
+      // The walkthrough steps aside while one is waiting.
+      data-urgent={waiting.length ? "" : undefined}
       className="fixed inset-x-3 bottom-[calc(var(--mobile-nav-clearance,0px)+0.75rem)] z-[60] mx-auto flex max-h-[70dvh] max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg lg:right-4 lg:bottom-4 lg:left-auto lg:w-96"
     >
       <div className="flex shrink-0 items-center gap-2 p-2 pl-4">

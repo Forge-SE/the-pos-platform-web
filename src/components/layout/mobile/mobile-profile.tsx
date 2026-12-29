@@ -3,6 +3,7 @@ import {
   GearSixIcon,
   GlobeIcon,
   MoonIcon,
+  QuestionIcon,
   SignOutIcon,
   StorefrontIcon,
   SunIcon,
@@ -26,6 +27,7 @@ export function MobileProfile({
   onOpenSettings,
   onOpenPreferences,
   onSwitchBranch,
+  onReplayWalkthrough,
 }: {
   profile: AccessTokenProfile
   avatarUrl?: string | null
@@ -35,6 +37,7 @@ export function MobileProfile({
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
   onSwitchBranch?: () => void
+  onReplayWalkthrough?: () => void
 }) {
   const { t } = useLanguage()
   const { theme, setTheme } = useTheme()
@@ -171,6 +174,23 @@ export function MobileProfile({
               <span className="flex-1 text-left">
                 {t("Restaurant settings")}
               </span>
+              <CaretRightIcon
+                aria-hidden
+                className="size-4 text-muted-foreground"
+              />
+            </Button>
+          )}
+          {onReplayWalkthrough && (
+            <Button
+              variant="ghost"
+              className="h-14 justify-start rounded-xl px-3"
+              onClick={() => openSection(onReplayWalkthrough)}
+            >
+              <QuestionIcon
+                aria-hidden
+                className="mr-2 size-5 text-muted-foreground"
+              />
+              <span className="flex-1 text-left">{t("Show me around")}</span>
               <CaretRightIcon
                 aria-hidden
                 className="size-4 text-muted-foreground"

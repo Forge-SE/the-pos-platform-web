@@ -31,6 +31,7 @@ export function MobileHeader({
   onSignOut,
   onOpenSettings,
   onOpenPreferences,
+  onReplayWalkthrough,
   showNotifications = true,
   alarm,
 }: {
@@ -38,6 +39,7 @@ export function MobileHeader({
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
+  onReplayWalkthrough?: () => void
   showNotifications?: boolean
   alarm?: ReactNode
 }) {
@@ -79,6 +81,7 @@ export function MobileHeader({
             onSignOut={onSignOut}
             onOpenSettings={onOpenSettings}
             onOpenPreferences={onOpenPreferences}
+            onReplayWalkthrough={onReplayWalkthrough}
             onSwitchBranch={canSwitch ? () => setSwitching(true) : undefined}
           />
           <BranchSwitcher open={switching} onOpenChange={setSwitching} />

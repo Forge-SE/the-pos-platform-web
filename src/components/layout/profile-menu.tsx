@@ -4,6 +4,7 @@ import {
   GearIcon,
   GlobeIcon,
   MoonIcon,
+  QuestionIcon,
   SignOutIcon,
   StorefrontIcon,
   SunIcon,
@@ -18,11 +19,13 @@ export function ProfileMenu({
   onOpenSettings,
   onOpenPreferences,
   onSwitchBranch,
+  onReplayWalkthrough,
 }: {
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
   onSwitchBranch?: () => void
+  onReplayWalkthrough?: () => void
 }) {
   const { theme, setTheme } = useTheme()
   const { t } = useLanguage()
@@ -67,6 +70,15 @@ export function ProfileMenu({
               <Menu.Item className={menuItemClass} onClick={onOpenPreferences}>
                 <GlobeIcon aria-hidden="true" className="size-4" />
                 {t("Preferences")}
+              </Menu.Item>
+            )}
+            {onReplayWalkthrough && (
+              <Menu.Item
+                className={menuItemClass}
+                onClick={onReplayWalkthrough}
+              >
+                <QuestionIcon aria-hidden="true" className="size-4" />
+                {t("Show me around")}
               </Menu.Item>
             )}
             <Menu.Item

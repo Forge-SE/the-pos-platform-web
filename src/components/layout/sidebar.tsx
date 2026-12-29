@@ -86,6 +86,7 @@ function NavigationSection({
               {item.to === "/settings" ? (
                 <button
                   type="button"
+                  data-nav={item.to}
                   onClick={onOpenSettings}
                   aria-label={collapsed ? t(item.label) : undefined}
                   title={collapsed ? t(item.label) : undefined}
@@ -97,6 +98,7 @@ function NavigationSection({
               ) : (
                 <Link
                   to={item.to}
+                  data-nav={item.to}
                   aria-current={active ? "page" : undefined}
                   aria-label={collapsed ? t(item.label) : undefined}
                   title={collapsed ? t(item.label) : undefined}
@@ -125,6 +127,7 @@ export function Sidebar({
   onSignOut,
   onOpenSettings,
   onOpenPreferences,
+  onReplayWalkthrough,
 }: {
   profile: AccessTokenProfile
   collapsed: boolean
@@ -132,6 +135,7 @@ export function Sidebar({
   onSignOut: () => void
   onOpenSettings?: () => void
   onOpenPreferences?: () => void
+  onReplayWalkthrough?: () => void
 }) {
   const { t } = useLanguage()
   const { has } = usePlanAccess()
@@ -225,6 +229,7 @@ export function Sidebar({
             onSignOut={onSignOut}
             onOpenSettings={onOpenSettings}
             onOpenPreferences={onOpenPreferences}
+            onReplayWalkthrough={onReplayWalkthrough}
             onSwitchBranch={canSwitch ? () => setSwitching(true) : undefined}
           />
         </div>

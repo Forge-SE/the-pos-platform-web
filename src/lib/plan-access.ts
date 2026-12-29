@@ -75,5 +75,10 @@ export function usePlanAccess(options: { pollInterval?: number } = {}) {
       !access || anyOf.some((feature) => access.features.includes(feature)),
     [access]
   )
-  return { has, restricted: access?.restricted ?? false }
+  return {
+    has,
+    restricted: access?.restricted ?? false,
+    /** False until the plan has loaded. */
+    known: Boolean(access),
+  }
 }
