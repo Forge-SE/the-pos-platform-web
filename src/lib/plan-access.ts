@@ -40,7 +40,7 @@ export const PLAN_ACCESS: TypedDocumentNode<{
 
 /** Screens that need a feature; any one listed is enough. */
 const PAGE_FEATURES: Partial<Record<string, readonly PlanFeature[]>> = {
-  "/tables": ["FLOOR_PLAN", "QR_TABLE_ORDERING"],
+  "/tables": ["FLOOR_PLAN", "QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
   "/inventory": ["INVENTORY"],
   "/customers": ["CUSTOMERS"],
   "/discounts": ["DISCOUNTS"],
