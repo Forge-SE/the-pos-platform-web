@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 
+import { translator } from "./guest-language"
 import { unavailableLabel } from "./menu-cards"
 import type { GuestMenu, GuestMenuItem } from "./operations"
 import { pauseNotice, withPauses } from "./pauses"
@@ -38,4 +39,11 @@ it("says what is paused, and that the rest can still be ordered", () => {
     /Paused for now: Food\. You can still order/
   )
   expect(pauseNotice([{ name: null, itemIds: [] }])).toMatch(/order with staff/)
+  expect(
+    pauseNotice(
+      [{ name: "Food", itemIds: [] }],
+      translator("fr"),
+      () => "Plats"
+    )
+  ).toMatch(/^En pause\s: Plats\./)
 })

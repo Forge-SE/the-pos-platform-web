@@ -15,6 +15,7 @@ import {
   PlusIcon,
   SlidersHorizontalIcon,
   SpinnerGapIcon,
+  TranslateIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { ImportMenuDialog } from "@/features/menu/import/import-menu-dialog"
+import { MenuTranslationsDialog } from "@/features/menu/menu-translations"
 import { AddItemModal } from "@/features/menu/modals/add-item-modal"
 import { CategoryModal } from "@/features/menu/modals/category-modal"
 import { isOff } from "@/features/menu/category-pause"
@@ -101,6 +103,7 @@ export function MenuManagement() {
   const [orderParam, setOrderParam] = useUrlState("order")
   const [tagsParam, setTagsParam] = useUrlState("tags")
   const [importParam, setImportParam] = useUrlState("import")
+  const [translationsParam, setTranslationsParam] = useUrlState("translations")
   const [configMenuOpen, setConfigMenuOpen] = useState(false)
 
   const categories = data?.menuCategories ?? []
@@ -315,6 +318,13 @@ export function MenuManagement() {
                   >
                     <UploadSimpleIcon aria-hidden="true" className="size-4" />
                     {t("Import a menu")}
+                  </Menu.Item>
+                  <Menu.Item
+                    className="flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 text-xs font-medium outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
+                    onClick={() => setTranslationsParam("1")}
+                  >
+                    <TranslateIcon aria-hidden="true" className="size-4" />
+                    {t("Menu translations")}
                   </Menu.Item>
                 </Menu.Popup>
               </Menu.Positioner>
@@ -692,6 +702,9 @@ export function MenuManagement() {
           item={taggedItem}
           onClose={() => setTagsParam(null)}
         />
+      )}
+      {translationsParam === "1" && (
+        <MenuTranslationsDialog onClose={() => setTranslationsParam(null)} />
       )}
       {editingItem?.shared && (
         <SharedPriceDialog

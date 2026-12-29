@@ -9,6 +9,7 @@ import {
 import { ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 
 const KNOB = 48
 const PAD = 4
@@ -25,7 +26,7 @@ export function reachedEnd(offset: number, travel: number): boolean {
  */
 export function SlideToPay({
   label,
-  busyLabel = "Opening payment…",
+  busyLabel,
   busy = false,
   disabled = false,
   onConfirm,
@@ -38,6 +39,8 @@ export function SlideToPay({
   onConfirm: () => void
   className?: string
 }) {
+  const { t } = useGuestLanguage()
+  const busyText = busyLabel ?? t("Opening payment…")
   const track = useRef<HTMLDivElement>(null)
   const [travel, setTravel] = useState(0)
   const x = useMotionValue(0)
@@ -90,11 +93,11 @@ export function SlideToPay({
         style={{ opacity: busy ? 1 : hint }}
         className="guest-slide-label pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-[15px] font-semibold"
       >
-        {busy ? busyLabel : label}
+        {busy ? busyText : label}
       </motion.span>
       <motion.button
         type="button"
-        aria-label={busy ? busyLabel : label}
+        aria-label={busy ? busyText : label}
         disabled={locked}
         drag={locked ? false : "x"}
         dragConstraints={{ left: 0, right: travel }}

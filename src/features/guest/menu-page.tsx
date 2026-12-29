@@ -6,6 +6,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { CategoryOffNote } from "@/features/guest/menu-cards"
 import type {
   GuestMenuCategory,
@@ -36,6 +37,7 @@ export function MenuBar({
   onPick?: (categoryId: string) => void
   className?: string
 }) {
+  const { t, menuText } = useGuestLanguage()
   const chips = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const row = chips.current
@@ -55,7 +57,7 @@ export function MenuBar({
       <div className="flex h-14 items-center gap-2 px-3">
         <button
           type="button"
-          aria-label="Back to the front page"
+          aria-label={t("Back to the front page")}
           onClick={onBack}
           className="grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95"
         >
@@ -75,7 +77,7 @@ export function MenuBar({
             </p>
             <button
               type="button"
-              aria-label="Search the menu"
+              aria-label={t("Search the menu")}
               onClick={() => onSearch?.("")}
               className="grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95"
             >
@@ -87,15 +89,15 @@ export function MenuBar({
             <input
               autoFocus
               type="search"
-              aria-label="Search the menu"
-              placeholder="Search the menu"
+              aria-label={t("Search the menu")}
+              placeholder={t("Search the menu")}
               value={search}
               onChange={(event) => onSearch?.(event.target.value)}
               className="h-10 min-w-0 flex-1 rounded-full bg-neutral-100 px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-guest-accent [&::-webkit-search-cancel-button]:hidden"
             />
             <button
               type="button"
-              aria-label="Close search"
+              aria-label={t("Close search")}
               onClick={() => onSearch?.(null)}
               className="grid size-10 shrink-0 place-items-center rounded-full transition active:scale-95"
             >
@@ -105,7 +107,7 @@ export function MenuBar({
         )}
       </div>
       {search === null ? (
-        <nav aria-label="Menu categories">
+        <nav aria-label={t("Menu categories")}>
           <div
             ref={chips}
             className="guest-scroll-row relative flex gap-2 overflow-x-auto px-5 pb-3"
@@ -123,7 +125,7 @@ export function MenuBar({
                     : "border-neutral-200"
                 )}
               >
-                {category.name}
+                {menuText(category.name)}
               </button>
             ))}
           </div>
@@ -133,8 +135,16 @@ export function MenuBar({
   )
 }
 
-const matches = (item: GuestMenuItem, words: string[]) => {
-  const text = `${item.name} ${item.description ?? ""}`.toLowerCase()
+/** Looks in the original words too: guests may know a dish by either name. */
+const matches = (
+  item: GuestMenuItem,
+  words: string[],
+  menuText: (original: string) => string
+) => {
+  const text = [item.name, item.description ?? ""]
+    .flatMap((original) => [original, menuText(original)])
+    .join(" ")
+    .toLowerCase()
   return words.every((word) => text.includes(word))
 }
 
@@ -154,6 +164,7 @@ export function MenuPage({
   onBack: () => void
   renderItems: (items: GuestMenuItem[]) => ReactNode
 }) {
+  const { t, menuText } = useGuestLanguage()
   const [activeId, setActiveId] = useState(openAt)
   const [search, setSearch] = useState<string | null>(null)
   const sections = useRef(new Map<string, HTMLElement>())
@@ -203,7 +214,7 @@ export function MenuPage({
       return {
         category,
         items: words.length
-          ? items.filter((item) => matches(item, words))
+          ? items.filter((item) => matches(item, words, menuText))
           : items,
       }
     })
@@ -213,7 +224,7 @@ export function MenuPage({
     <>
       <div ref={bar} className="sticky top-0 z-30">
         <MenuBar
-          title={active?.name ?? "Menu"}
+          title={active ? menuText(active.name) : t("Menu")}
           image={
             itemsByCategory.get(activeId)?.find((item) => item.imageUrl)
               ?.imageUrl ?? null
@@ -234,21 +245,23 @@ export function MenuPage({
         {shown.map(({ category, items }) => (
           <section
             key={category.id}
-            aria-label={category.name}
+            aria-label={menuText(category.name)}
             ref={(element) => {
               if (element) sections.current.set(category.id, element)
               else sections.current.delete(category.id)
             }}
             className="pt-6"
           >
-            <h2 className="font-heading text-xl">{category.name}</h2>
+            <h2 className="font-heading text-xl">{menuText(category.name)}</h2>
             <CategoryOffNote category={category} />
             {renderItems(items)}
           </section>
         ))}
         {shown.length === 0 ? (
           <p role="status" className="py-16 text-center text-neutral-500">
-            Nothing on the menu matches “{search?.trim()}”.
+            {t("Nothing on the menu matches “{search}”.", {
+              search: search?.trim() ?? "",
+            })}
           </p>
         ) : null}
       </main>

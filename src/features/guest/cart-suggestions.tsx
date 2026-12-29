@@ -3,6 +3,7 @@ import { useQuery } from "@apollo/client/react"
 import { PlusIcon } from "@phosphor-icons/react"
 
 import type { Cart, NewCartLine } from "@/features/guest/cart"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { NoPhoto, tintStyle } from "@/features/guest/menu-cards"
 import { formatMoney } from "@/features/guest/money"
 import { GUEST_SUGGESTIONS } from "@/features/guest/operations"
@@ -29,6 +30,7 @@ export function CartSuggestions({
   /** For an item with a required choice, which needs its own sheet. */
   onChoose: (item: GuestMenuItem) => void
 }) {
+  const { t, menuText } = useGuestLanguage()
   // Sorted, so changing a quantity doesn't ask again.
   const inCart = useMemo(
     () => [...new Set(cart.lines.map((line) => line.menuItemId))].sort(),
@@ -55,7 +57,7 @@ export function CartSuggestions({
   return (
     <section aria-labelledby="cart-suggestions">
       <h3 id="cart-suggestions" className="mb-3 font-semibold">
-        Goes well with your order
+        {t("Goes well with your order")}
       </h3>
       <ul className="space-y-2">
         {items.map((item, index) => {
@@ -66,8 +68,10 @@ export function CartSuggestions({
                 type="button"
                 aria-label={
                   choose
-                    ? `Add ${item.name}, choose options`
-                    : `Add ${item.name}`
+                    ? t("Add {name}, choose options", {
+                        name: menuText(item.name),
+                      })
+                    : t("Add {name}", { name: menuText(item.name) })
                 }
                 onClick={() =>
                   choose ? onChoose(item) : cart.add(suggestedLine(item))
@@ -90,7 +94,7 @@ export function CartSuggestions({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">
-                    {item.name}
+                    {menuText(item.name)}
                   </span>
                   <span className="block text-sm text-neutral-500">
                     {formatMoney(item.price, currency)}

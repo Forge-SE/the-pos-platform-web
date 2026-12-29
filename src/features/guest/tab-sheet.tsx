@@ -13,6 +13,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { createRetryKey } from "@/lib/retry-key"
+import { guestText, useGuestLanguage } from "@/features/guest/guest-language"
 import { AtNotice } from "@/features/guest/at-notice"
 import {
   GuestButton,
@@ -58,9 +59,9 @@ import type {
 const POLL_MS = 10_000
 
 const REQUEST_LABEL: Record<GuestRequestKind, string> = {
-  CALL_WAITER: "Waiter called",
-  REQUEST_BILL: "Bill requested",
-  CASH_PAYMENT: "Paying cash",
+  CALL_WAITER: guestText("Waiter called"),
+  REQUEST_BILL: guestText("Bill requested"),
+  CASH_PAYMENT: guestText("Paying cash"),
 }
 
 const isLive = (request: GuestServiceRequest) =>
@@ -83,6 +84,7 @@ export function TabSheet({
   /** Starts at this guest's equal share. */
   joinSplit?: boolean
 }) {
+  const { t, menuText } = useGuestLanguage()
   const currency = venue.restaurant.currency
   const [error, setError] = useState<string | null>(null)
   const [cashOpen, setCashOpen] = useState(false)
@@ -191,15 +193,17 @@ export function TabSheet({
       onOpenChange={onOpenChange}
       title={
         splitting && share.mode !== "all"
-          ? SPLIT_TITLE[share.mode]
+          ? t(SPLIT_TITLE[share.mode])
           : choosing
-            ? "Split the bill"
-            : `${venue.point?.label ?? "Table"} tab`
+            ? t("Split the bill")
+            : t("{table} tab", { table: venue.point?.label ?? t("Table") })
       }
       description={
         tab && (splitting || choosing)
-          ? `${formatMoney(payable(tab), currency)} left to pay`
-          : "Everyone at this table shares one tab."
+          ? t("{amount} left to pay", {
+              amount: formatMoney(payable(tab), currency),
+            })
+          : t("Everyone at this table shares one tab.")
       }
       onBack={back}
       footer={
@@ -207,7 +211,9 @@ export function TabSheet({
           cashOpen ? (
             <div className="space-y-3">
               <p className="text-sm font-semibold">
-                What will you hand over? {formatMoney(remaining, currency)} due
+                {t("What will you hand over? {amount} due", {
+                  amount: formatMoney(remaining, currency),
+                })}
               </p>
               <div className="flex flex-wrap gap-2">
                 {suggestedNotes(remaining).map((note) => (
@@ -228,30 +234,34 @@ export function TabSheet({
               </div>
               <input
                 inputMode="decimal"
-                placeholder="Other amount"
+                placeholder={t("Other amount")}
                 value={cashText}
                 onChange={(event) => setCashText(event.target.value)}
                 className="h-12 w-full rounded-2xl border border-neutral-200 px-4 outline-none focus:border-neutral-900"
               />
               {cashAmount && cashAmount < remaining ? (
                 <p className="text-sm font-medium text-neutral-700">
-                  That's less than what's due.
+                  {t("That's less than what's due.")}
                 </p>
               ) : null}
               {cashAmount && cashAmount >= remaining ? (
                 <p className="text-sm text-neutral-600">
                   {cashAmount > remaining
-                    ? `Staff will bring ${formatMoney(cashAmount - remaining, currency)} change.`
-                    : "Exact amount, no change needed."}
+                    ? t("Staff will bring {amount} change.", {
+                        amount: formatMoney(cashAmount - remaining, currency),
+                      })
+                    : t("Exact amount, no change needed.")}
                 </p>
               ) : null}
               <SlideToPay
                 label={
                   cashAmount && cashAmount >= remaining
-                    ? `Slide to pay ${formatMoney(cashAmount, currency)} cash`
-                    : "Choose an amount"
+                    ? t("Slide to pay {amount} cash", {
+                        amount: formatMoney(cashAmount, currency),
+                      })
+                    : t("Choose an amount")
                 }
-                busyLabel="Telling staff…"
+                busyLabel={t("Telling staff…")}
                 busy={cashState.loading}
                 disabled={!cashAmount || cashAmount < remaining}
                 onConfirm={() => cashAmount && void payCash(cashAmount)}
@@ -261,7 +271,7 @@ export function TabSheet({
                 className="h-10 w-full"
                 onClick={() => setCashOpen(false)}
               >
-                Back
+                {t("Back")}
               </GuestButton>
             </div>
           ) : (
@@ -272,8 +282,9 @@ export function TabSheet({
               ) : null}
               {venue.onlinePaymentAllowed && payable(tab) === 0 ? (
                 <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-700">
-                  Someone at your table is paying the rest now. If they stop,
-                  you can pay in about 5 minutes.
+                  {t(
+                    "Someone at your table is paying the rest now. If they stop, you can pay in about 5 minutes."
+                  )}
                 </p>
               ) : venue.onlinePaymentAllowed ? (
                 <PayShare
@@ -294,7 +305,7 @@ export function TabSheet({
                       onClick={() => setChoosingSplit(true)}
                     >
                       <UsersThreeIcon className="size-5" />
-                      Split the bill
+                      {t("Split the bill")}
                     </GuestButton>
                   ) : null}
                   {venue.cashAllowed ? (
@@ -305,7 +316,7 @@ export function TabSheet({
                       onClick={() => setCashOpen(true)}
                     >
                       <MoneyIcon className="size-5" />
-                      Pay with cash
+                      {t("Pay with cash")}
                     </GuestButton>
                   ) : null}
                 </div>
@@ -324,14 +335,14 @@ export function TabSheet({
           <div className="grid grid-cols-2 gap-2">
             <RequestButton
               icon={<BellRingingIcon className="size-5" />}
-              label="Call waiter"
+              label={t("Call waiter")}
               active={liveKinds.has("CALL_WAITER")}
               disabled={raiseState.loading}
               onClick={() => void ask("CALL_WAITER")}
             />
             <RequestButton
               icon={<ReceiptIcon className="size-5" />}
-              label="Ask for the bill"
+              label={t("Ask for the bill")}
               active={liveKinds.has("REQUEST_BILL")}
               disabled={raiseState.loading || !tab?.orders.length}
               onClick={() => void ask("REQUEST_BILL")}
@@ -352,16 +363,33 @@ export function TabSheet({
                   </span>
                   <span className="flex-1">
                     <span className="font-semibold text-amber-900">
-                      {REQUEST_LABEL[request.kind]}
+                      {t(REQUEST_LABEL[request.kind])}
                     </span>
                     <span className="block text-amber-800">
                       {request.kind === "CASH_PAYMENT" && request.cashTendered
                         ? request.changeDue
-                          ? `Handing over ${formatMoney(request.cashTendered, currency)}. Staff are bringing ${formatMoney(request.changeDue, currency)} change.`
-                          : `Handing over ${formatMoney(request.cashTendered, currency)}, no change needed.`
+                          ? t(
+                              "Handing over {amount}. Staff are bringing {change} change.",
+                              {
+                                amount: formatMoney(
+                                  request.cashTendered,
+                                  currency
+                                ),
+                                change: formatMoney(
+                                  request.changeDue,
+                                  currency
+                                ),
+                              }
+                            )
+                          : t("Handing over {amount}, no change needed.", {
+                              amount: formatMoney(
+                                request.cashTendered,
+                                currency
+                              ),
+                            })
                         : request.status === "ACKNOWLEDGED"
-                          ? "Someone is on the way."
-                          : "Staff have been told."}
+                          ? t("Someone is on the way.")
+                          : t("Staff have been told.")}
                     </span>
                   </span>
                   <button
@@ -371,7 +399,7 @@ export function TabSheet({
                     }
                     className="text-xs font-semibold text-amber-900 underline"
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </li>
               ))}
@@ -399,8 +427,9 @@ export function TabSheet({
             </div>
           ) : !tab || tab.orders.length === 0 ? (
             <p className="py-6 text-center text-neutral-500">
-              Nothing on this tab yet. Orders from anyone at the table show
-              here.
+              {t(
+                "Nothing on this tab yet. Orders from anyone at the table show here."
+              )}
             </p>
           ) : (
             <>
@@ -429,8 +458,8 @@ export function TabSheet({
                         <MotionValue
                           value={
                             left === 0 && order.status !== "CANCELLED"
-                              ? "Paid"
-                              : ORDER_STATUS_LABEL[order.status]
+                              ? t("Paid")
+                              : t(ORDER_STATUS_LABEL[order.status])
                           }
                         />
                       </span>
@@ -443,13 +472,13 @@ export function TabSheet({
                       {order.items.map((item, index) => (
                         <li key={index} className="flex justify-between gap-3">
                           <span>
-                            {item.quantity}× {item.name}
+                            {item.quantity}× {menuText(item.name)}
                             {item.modifiers.length > 0 ? (
                               <span className="text-neutral-400">
                                 {" "}
                                 ·{" "}
                                 {item.modifiers
-                                  .map((mod) => mod.name)
+                                  .map((mod) => menuText(mod.name))
                                   .join(", ")}
                               </span>
                             ) : null}
@@ -461,7 +490,7 @@ export function TabSheet({
                       ))}
                       {order.tip > 0 ? (
                         <li className="flex justify-between gap-3">
-                          <span>Tip</span>
+                          <span>{t("Tip")}</span>
                           <span className="shrink-0">
                             {formatMoney(order.tip, currency)}
                           </span>
@@ -473,17 +502,17 @@ export function TabSheet({
               </ul>
               <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
                 <div className="flex justify-between text-neutral-500">
-                  <dt>Total</dt>
+                  <dt>{t("Total")}</dt>
                   <dd>{formatMoney(tab.total, currency)}</dd>
                 </div>
                 {tab.paid > 0 ? (
                   <div className="flex justify-between text-neutral-500">
-                    <dt>Paid</dt>
+                    <dt>{t("Paid")}</dt>
                     <dd>{formatMoney(tab.paid, currency)}</dd>
                   </div>
                 ) : null}
                 <div className="flex justify-between text-base font-semibold">
-                  <dt>Left to pay</dt>
+                  <dt>{t("Left to pay")}</dt>
                   <dd>
                     <MotionValue value={formatMoney(remaining, currency)} />
                   </dd>
@@ -492,7 +521,7 @@ export function TabSheet({
               {remaining === 0 ? (
                 <div className="motion-enter text-center font-semibold">
                   <PaidArt className="mx-auto h-24 w-32" />
-                  All paid. Thank you!
+                  {t("All paid. Thank you!")}
                 </div>
               ) : null}
             </>
@@ -520,6 +549,7 @@ function RequestButton({
   disabled?: boolean
   onClick: () => void
 }) {
+  const { t } = useGuestLanguage()
   return (
     <button
       type="button"
@@ -534,7 +564,7 @@ function RequestButton({
       )}
     >
       {icon}
-      {active ? `${label} · sent` : label}
+      {active ? `${label} · ${t("sent")}` : label}
     </button>
   )
 }

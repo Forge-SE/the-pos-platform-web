@@ -7,6 +7,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import {
   GuestButton,
   GuestError,
@@ -60,6 +61,7 @@ export function SignInSheet({
   reason?: string
   onSignedIn: (newAccount: boolean) => void
 }) {
+  const { t } = useGuestLanguage()
   const [name, setName] = useState("")
   const [contactPhone, setContactPhone] = useState("")
   const [phone, setPhone] = useState("")
@@ -163,18 +165,25 @@ export function SignInSheet({
       onOpenChange={onOpenChange}
       title={
         step === "name"
-          ? "What's your name?"
+          ? t("What's your name?")
           : step === "phone"
-            ? "Sign in with your phone"
-            : "Enter your code"
+            ? t("Sign in with your phone")
+            : t("Enter your code")
       }
       description={
         step === "name"
-          ? (reason ??
-            "Staff use it to bring your order to you. No sign-up needed.")
+          ? t(
+              reason ??
+                "Staff use it to bring your order to you. No sign-up needed."
+            )
           : step === "phone"
-            ? "We'll text you a code, so your profile follows you to any phone."
-            : `We sent a ${CODE_LENGTH}-digit code to ${phone}.`
+            ? t(
+                "We'll text you a code, so your profile follows you to any phone."
+              )
+            : t("We sent a {length}-digit code to {phone}.", {
+                length: CODE_LENGTH,
+                phone,
+              })
       }
       footer={
         step === "name" ? (
@@ -185,7 +194,7 @@ export function SignInSheet({
               disabled={!nameValid || saving}
               onClick={() => void submitName()}
             >
-              {saving ? "Saving…" : "Continue"}
+              {saving ? t("Saving…") : t("Continue")}
             </GuestButton>
             {phoneSignIn && !readGuestSession() ? (
               <GuestButton
@@ -196,7 +205,7 @@ export function SignInSheet({
                   setStep("phone")
                 }}
               >
-                Ordered with us before? Sign in with your phone
+                {t("Ordered with us before? Sign in with your phone")}
               </GuestButton>
             ) : null}
           </div>
@@ -207,7 +216,7 @@ export function SignInSheet({
               disabled={phone.replace(/\D/g, "").length < 9 || otpState.loading}
               onClick={() => void sendCode()}
             >
-              {otpState.loading ? "Sending…" : "Text me a code"}
+              {otpState.loading ? t("Sending…") : t("Text me a code")}
             </GuestButton>
             <GuestButton
               variant="ghost"
@@ -217,7 +226,7 @@ export function SignInSheet({
                 setStep("name")
               }}
             >
-              Just use my name
+              {t("Just use my name")}
             </GuestButton>
           </div>
         ) : (
@@ -227,7 +236,7 @@ export function SignInSheet({
               className="flex-1"
               onClick={() => setStep("phone")}
             >
-              Change number
+              {t("Change number")}
             </GuestButton>
             <GuestButton
               variant="secondary"
@@ -235,7 +244,7 @@ export function SignInSheet({
               disabled={otpState.loading}
               onClick={() => void sendCode()}
             >
-              Resend code
+              {t("Resend code")}
             </GuestButton>
           </div>
         )
@@ -246,12 +255,12 @@ export function SignInSheet({
           <>
             <label className="flex h-14 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
               <UserIcon className="size-5 text-neutral-400" />
-              <span className="sr-only">Your name</span>
+              <span className="sr-only">{t("Your name")}</span>
               <input
                 autoFocus
                 autoComplete="given-name"
                 autoCapitalize="words"
-                placeholder="e.g. Ama"
+                placeholder={t("e.g. Ama")}
                 maxLength={MAX_NAME_LENGTH}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -263,8 +272,8 @@ export function SignInSheet({
             </label>
             <label className="block">
               <span className="mb-2 block text-sm text-neutral-500">
-                Phone number{" "}
-                <span className="text-neutral-400">(optional)</span>
+                {t("Phone number")}{" "}
+                <span className="text-neutral-400">{t("(optional)")}</span>
               </span>
               <span className="flex h-12 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
                 <DeviceMobileIcon className="size-5 text-neutral-400" />
@@ -281,14 +290,14 @@ export function SignInSheet({
                 />
               </span>
               <span className="mt-2 block text-xs text-neutral-500">
-                {ORDER_TEXT_HINT}
+                {t(ORDER_TEXT_HINT)}
               </span>
             </label>
           </>
         ) : step === "phone" ? (
           <label className="flex h-14 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
             <DeviceMobileIcon className="size-5 text-neutral-400" />
-            <span className="sr-only">Phone number</span>
+            <span className="sr-only">{t("Phone number")}</span>
             <input
               autoFocus
               inputMode="tel"
@@ -328,9 +337,9 @@ export function SignInSheet({
         )}
         {step !== "name" ? <GuestError message={error} /> : null}
         <p className="text-xs leading-relaxed text-neutral-400">
-          Restaurants you order from see your name and any allergies or dietary
-          needs you add, so the kitchen can cook safely. This phone remembers
-          you; you can delete your profile at any time.
+          {t(
+            "Restaurants you order from see your name and any allergies or dietary needs you add, so the kitchen can cook safely. This phone remembers you; you can delete your profile at any time."
+          )}
         </p>
       </div>
     </GuestSheet>

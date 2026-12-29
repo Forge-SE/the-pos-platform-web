@@ -2,6 +2,7 @@ import { Dialog } from "@base-ui/react/dialog"
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react"
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { guestText, useGuestLanguage } from "@/features/guest/guest-language"
 
 /**
  * A bottom sheet for the guest app: slides up over the menu on a phone and
@@ -27,11 +28,13 @@ export function GuestSheet({
   footer?: ReactNode
   className?: string
 }) {
+  const { t, language } = useGuestLanguage()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="guest-backdrop fixed inset-0 z-[90] bg-black/40 backdrop-blur-[2px]" />
         <Dialog.Popup
+          lang={language}
           className={cn(
             "guest-sheet guest-app fixed inset-x-0 bottom-0 z-[91] mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] bg-white text-neutral-900 shadow-2xl outline-none sm:bottom-6 sm:rounded-[28px]",
             className
@@ -42,7 +45,7 @@ export function GuestSheet({
             {onBack ? (
               <button
                 type="button"
-                aria-label="Back"
+                aria-label={t("Back")}
                 onClick={onBack}
                 className="motion-enter grid size-9 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-700 transition active:scale-95"
               >
@@ -60,7 +63,7 @@ export function GuestSheet({
               ) : null}
             </div>
             <Dialog.Close
-              aria-label="Close"
+              aria-label={t("Close")}
               className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-700 transition active:scale-95"
             >
               <XIcon weight="bold" className="size-4" />
@@ -108,23 +111,26 @@ export function GuestButton({
 }
 
 export function GuestError({ message }: { message: string | null }) {
+  const { t } = useGuestLanguage()
   if (!message) return null
   return (
     <p
       role="alert"
       className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700"
     >
-      {message}
+      {t(message)}
     </p>
   )
 }
 
-/** The API's message when it is meant for people, a calm default otherwise. */
+/** For showing through `t`: the API's message when it is meant for people, a calm default otherwise. */
 export function errorMessage(error: unknown): string {
   const graphQlErrors = (error as { errors?: { message?: string }[] }).errors
   const message =
     graphQlErrors?.[0]?.message ?? (error as { message?: string }).message
   if (!message || /fetch|network|failed to/i.test(message))
-    return "We couldn't reach the restaurant. Check your connection and try again."
+    return guestText(
+      "We couldn't reach the restaurant. Check your connection and try again."
+    )
   return message
 }

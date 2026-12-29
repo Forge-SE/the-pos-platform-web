@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import {
   GuestButton,
   GuestError,
@@ -97,6 +98,7 @@ function RoomChargeCard({
   currency: string
   onChanged: () => Promise<unknown>
 }) {
+  const { t, menuText } = useGuestLanguage()
   const [cancel, cancelling] = useMutation(CANCEL_ROOM_CHARGE)
   const [checkout, starting] = useMutation(START_WALK_IN_CHECKOUT)
   const [error, setError] = useState<string | null>(null)
@@ -149,31 +151,36 @@ function RoomChargeCard({
 
   return (
     <section
-      aria-label="Room charge"
+      aria-label={t("Room charge")}
       className="mt-4 rounded-2xl border border-neutral-200 p-4 shadow-sm"
     >
       <div role="status">
         <h2 className="font-heading text-xl leading-tight font-bold">
           {waiting
-            ? "Checking your room charge"
+            ? t("Checking your room charge")
             : charge.status === "REFUSED"
-              ? "Room charge not accepted"
-              : "Nobody answered in time"}
+              ? t("Room charge not accepted")
+              : t("Nobody answered in time")}
         </h2>
         <p className="mt-1 text-sm text-neutral-600">
           {waiting
-            ? `Staff are checking your name and room ${charge.roomNumber}. The kitchen starts once they accept.`
-            : "Your order hasn't been sent to the kitchen, and nothing was charged. You can still pay by card or mobile money."}
+            ? t(
+                "Staff are checking your name and room {room}. The kitchen starts once they accept.",
+                { room: charge.roomNumber }
+              )
+            : t(
+                "Your order hasn't been sent to the kitchen, and nothing was charged. You can still pay by card or mobile money."
+              )}
         </p>
         {charge.refusalReason ? (
           <p className="mt-1 text-sm text-neutral-600">
-            Staff said: “{charge.refusalReason}”
+            {t("Staff said: “{reason}”", { reason: charge.refusalReason })}
           </p>
         ) : null}
       </div>
       <p className="mt-2 text-sm text-neutral-500">
         {charge.items
-          .map((item) => `${item.quantity}× ${item.name}`)
+          .map((item) => `${item.quantity}× ${menuText(item.name)}`)
           .join(", ")}{" "}
         · {formatMoney(charge.total, currency)}
       </p>
@@ -186,8 +193,10 @@ function RoomChargeCard({
             onClick={() => void payNow()}
           >
             {starting.loading || leaving
-              ? "Opening payment…"
-              : `Pay ${formatMoney(charge.total, currency)}`}
+              ? t("Opening payment…")
+              : t("Pay {amount}", {
+                  amount: formatMoney(charge.total, currency),
+                })}
           </GuestButton>
         )}
         <GuestButton
@@ -195,7 +204,7 @@ function RoomChargeCard({
           disabled={busy}
           onClick={() => void remove()}
         >
-          {waiting ? "Cancel this order" : "Remove"}
+          {waiting ? t("Cancel this order") : t("Remove")}
         </GuestButton>
       </div>
     </section>

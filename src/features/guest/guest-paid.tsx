@@ -10,6 +10,10 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react"
 
+import {
+  useGuestLanguage,
+  useMenuLanguage,
+} from "@/features/guest/guest-language"
 import { AtNotice } from "@/features/guest/at-notice"
 import { clearStoredCart } from "@/features/guest/cart"
 import { errorMessage } from "@/features/guest/guest-sheet"
@@ -52,6 +56,8 @@ export function GuestPaidScreen({
   slug: string
   reference: string | undefined
 }) {
+  const { t, menuText } = useGuestLanguage()
+  useMenuLanguage(slug)
   const [payment, setPayment] = useState<GuestPayment | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempts, setAttempts] = useState(0)
@@ -108,7 +114,7 @@ export function GuestPaidScreen({
       search={{ b: billCode }}
       className="inline-flex h-12 w-full items-center justify-center rounded-full bg-guest-accent px-5 text-[15px] font-semibold text-guest-on-accent transition active:scale-[0.98]"
     >
-      Back to the bill
+      {t("Back to the bill")}
     </Link>
   ) : (
     <Link
@@ -117,7 +123,7 @@ export function GuestPaidScreen({
       search={token ? { t: token } : {}}
       className="inline-flex h-12 w-full items-center justify-center rounded-full bg-guest-accent px-5 text-[15px] font-semibold text-guest-on-accent transition active:scale-[0.98]"
     >
-      Back to the menu
+      {t("Back to the menu")}
     </Link>
   )
 
@@ -162,39 +168,46 @@ export function GuestPaidScreen({
           className="motion-enter mt-5 font-heading text-2xl font-bold"
         >
           {status === "paid"
-            ? "Payment received"
+            ? t("Payment received")
             : status === "refund"
-              ? REFUND_TITLE
+              ? t(REFUND_TITLE)
               : status === "failed"
-                ? "Payment didn't go through"
+                ? t("Payment didn't go through")
                 : status === "missing"
-                  ? "No payment to check"
+                  ? t("No payment to check")
                   : status === "slow"
-                    ? "Still confirming your payment"
-                    : "Confirming your payment…"}
+                    ? t("Still confirming your payment")
+                    : t("Confirming your payment…")}
         </h1>
         <p className="mt-2 text-neutral-500">
           {status === "paid" && payment
-            ? `${formatMoney(payment.amount, payment.currency)} paid${
+            ? `${
                 payment.tip > 0
-                  ? `, including a ${formatMoney(payment.tip, payment.currency)} tip`
-                  : ""
-              }. ${
+                  ? t("{amount} paid, including a {tip} tip.", {
+                      amount: formatMoney(payment.amount, payment.currency),
+                      tip: formatMoney(payment.tip, payment.currency),
+                    })
+                  : t("{amount} paid.", {
+                      amount: formatMoney(payment.amount, payment.currency),
+                    })
+              } ${
                 payment.scope === "CHECKOUT"
-                  ? "Your order is with the kitchen."
+                  ? t("Your order is with the kitchen.")
                   : payment.scope === "ORDER"
-                    ? "Thanks, staff can see it on their till."
-                    : "Thanks, your table's tab is updated."
+                    ? t("Thanks, staff can see it on their till.")
+                    : t("Thanks, your table's tab is updated.")
               }`
             : status === "refund" && payment
-              ? refundText(payment)
+              ? refundText(payment, t)
               : status === "failed"
-                ? "You haven't been charged. Go back and try again."
+                ? t("You haven't been charged. Go back and try again.")
                 : status === "slow"
-                  ? "If you approved the prompt on your phone, don't pay again. Keep this page open, or ask staff."
+                  ? t(
+                      "If you approved the prompt on your phone, don't pay again. Keep this page open, or ask staff."
+                    )
                   : status === "missing"
-                    ? "Open the menu and try again."
-                    : "Approve the prompt on your phone if you haven't yet."}
+                    ? t("Open the menu and try again.")
+                    : t("Approve the prompt on your phone if you haven't yet.")}
         </p>
 
         {(status === "failed" || status === "slow") && venue?.atMomoPaused ? (
@@ -227,31 +240,31 @@ export function GuestPaidScreen({
         {order ? (
           <div className="motion-enter mt-8 w-full rounded-3xl bg-neutral-50 p-5 text-left">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-neutral-500">Order</span>
+              <span className="text-sm text-neutral-500">{t("Order")}</span>
               <span className="font-heading text-3xl font-bold">
                 #{order.ticketNumber}
               </span>
             </div>
             <p className="mt-3 mb-3 font-heading text-xl font-bold">
-              <MotionValue value={progressCopy(order).title} />
+              <MotionValue value={t(progressCopy(order).title)} />
             </p>
             <ProgressBar order={order} />
             <p className="mt-2.5 text-sm text-neutral-500">
-              {progressCopy(order).detail}
+              {t(progressCopy(order).detail)}
             </p>
             <OrderParts order={order} className="mt-3 text-neutral-600" />
             <ul className="mt-4 space-y-1 text-sm text-neutral-600">
               {order.items.map((item, index) => (
                 <li key={index} className="flex justify-between gap-3">
                   <span>
-                    {item.quantity}× {item.name}
+                    {item.quantity}× {menuText(item.name)}
                   </span>
                   <span>{formatMoney(item.lineTotal, payment?.currency)}</span>
                 </li>
               ))}
               {order.tip > 0 ? (
                 <li className="flex justify-between gap-3">
-                  <span>Tip</span>
+                  <span>{t("Tip")}</span>
                   <span>{formatMoney(order.tip, payment?.currency)}</span>
                 </li>
               ) : null}
@@ -274,6 +287,7 @@ function TableProgress({
   token: string
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   const { data, refetch } = useQuery(MY_TABLE_BILL, {
     variables: { slug, token },
     pollInterval: 15_000,
@@ -289,7 +303,7 @@ function TableProgress({
     <RestOfBill
       bill={data?.myTableBill}
       currency={currency}
-      paid="The whole table is paid"
+      paid={t("The whole table is paid")}
     />
   )
 }
@@ -302,6 +316,7 @@ function OrderBillProgress({
   code: string
   currency: string
 }) {
+  const { t } = useGuestLanguage()
   const { data } = useQuery(GUEST_ORDER_BILL, {
     variables: { code },
     pollInterval: 10_000,
@@ -311,7 +326,7 @@ function OrderBillProgress({
     <RestOfBill
       bill={data?.guestOrderBill.bill}
       currency={currency}
-      paid="The whole bill is paid"
+      paid={t("The whole bill is paid")}
     />
   )
 }
@@ -325,6 +340,7 @@ function RestOfBill({
   currency: string
   paid: string
 }) {
+  const { t } = useGuestLanguage()
   // Once everything is paid and served, a table's tab closes and there is no bill.
   if (!bill || bill.total === 0) return null
   return (
@@ -337,10 +353,11 @@ function RestOfBill({
       ) : (
         <div>
           <h2 className="font-heading text-xl font-bold tabular-nums">
-            <MotionValue value={formatMoney(bill.remaining, currency)} /> to go
+            <MotionValue value={formatMoney(bill.remaining, currency)} />{" "}
+            {t("to go")}
           </h2>
           <p className="text-sm text-neutral-600">
-            You're done. This updates as others pay.
+            {t("You're done. This updates as others pay.")}
           </p>
         </div>
       )}

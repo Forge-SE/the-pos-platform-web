@@ -3,6 +3,7 @@ import { useQuery } from "@apollo/client/react"
 import { XIcon } from "@phosphor-icons/react"
 
 import { MotionValue } from "@/components/motion/motion-value"
+import { useGuestLanguage } from "@/features/guest/guest-language"
 import { GuestButton } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
 import { MY_TABLE_BILL } from "@/features/guest/operations"
@@ -41,11 +42,12 @@ export function SplitInvite({
   onDismiss?: () => void
   className?: string
 }) {
+  const { t } = useGuestLanguage()
   // With one payer so far, the split is certainly theirs.
   const starter = bill.payers.length === 1 ? bill.payers[0].name : null
   return (
     <section
-      aria-label="Split the bill"
+      aria-label={t("Split the bill")}
       className={cn(
         "motion-enter flex flex-wrap items-start gap-3 rounded-3xl p-4",
         className
@@ -54,11 +56,14 @@ export function SplitInvite({
       <span role="status" className="min-w-0 flex-1">
         <span className="block font-semibold">
           {starter
-            ? `${starter} is splitting the bill ${people} ways`
-            : `Your table is splitting the bill ${people} ways`}
+            ? t("{name} is splitting the bill {people} ways", {
+                name: starter,
+                people,
+              })
+            : t("Your table is splitting the bill {people} ways", { people })}
         </span>
         <span className="block text-sm text-neutral-600">
-          Your share is{" "}
+          {t("Your share is")}{" "}
           <MotionValue
             value={formatMoney(equalShare(bill, people), currency)}
           />
@@ -67,7 +72,7 @@ export function SplitInvite({
       {onDismiss ? (
         <button
           type="button"
-          aria-label="Not now"
+          aria-label={t("Not now")}
           onClick={onDismiss}
           className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-neutral-600"
         >
@@ -75,7 +80,7 @@ export function SplitInvite({
         </button>
       ) : null}
       <GuestButton className="h-11 w-full" onClick={onJoin}>
-        Pay my share
+        {t("Pay my share")}
       </GuestButton>
     </section>
   )

@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 
+import { useGuestLanguage } from "@/features/guest/guest-language"
+import type { GuestLanguage, Translate } from "@/features/guest/guest-language"
 import {
   GuestButton,
   GuestError,
@@ -11,23 +13,34 @@ import { DELETE_MY_RECORD, MY_RECORDS } from "@/features/guest/records"
 import type { GuestRecord } from "@/features/guest/records"
 import { formatPesewas } from "@/features/qr-ordering/labels"
 
-function held(record: GuestRecord) {
+function held(record: GuestRecord, t: Translate, language: GuestLanguage) {
+  const amount = formatPesewas(record.totalSpent)
   return [
     [record.name, record.phone].filter(Boolean).join(", "),
-    `${record.visits} ${record.visits === 1 ? "visit" : "visits"}, ${formatPesewas(record.totalSpent)} spent`,
+    record.visits === 1
+      ? t("1 visit, {amount} spent", { amount })
+      : t("{count} visits, {amount} spent", { count: record.visits, amount }),
     record.lastVisitAt
-      ? `Last visit ${new Date(record.lastVisitAt).toLocaleDateString("en-GH", { dateStyle: "medium" })}`
+      ? t("Last visit {date}", {
+          date: new Date(record.lastVisitAt).toLocaleDateString(
+            language === "en" ? "en-GH" : language,
+            { dateStyle: "medium" }
+          ),
+        })
       : "",
     record.ratings
-      ? `${record.ratings} ${record.ratings === 1 ? "rating" : "ratings"}`
+      ? record.ratings === 1
+        ? t("1 rating")
+        : t("{count} ratings", { count: record.ratings })
       : "",
-    record.orderTexts ? "May text you when an order is ready" : "",
-    record.offers ? "May text you offers" : "",
+    record.orderTexts ? t("May text you when an order is ready") : "",
+    record.offers ? t("May text you offers") : "",
   ].filter(Boolean)
 }
 
 /** What each restaurant holds about this guest, each with a way to delete it. */
 export function MyRecords() {
+  const { language, t } = useGuestLanguage()
   const { data } = useQuery(MY_RECORDS, { fetchPolicy: "network-only" })
   const [remove, { loading }] = useMutation(DELETE_MY_RECORD)
   const [asking, setAsking] = useState<string | null>(null)
@@ -61,9 +74,13 @@ export function MyRecords() {
 
   return (
     <section>
-      <h3 className="mb-1 text-sm font-semibold">What restaurants hold</h3>
+      <h3 className="mb-1 text-sm font-semibold">
+        {t("What restaurants hold")}
+      </h3>
       <p className="mb-2 text-xs text-neutral-500">
-        Your orders there also carry the allergies and diet you had saved.
+        {t(
+          "Your orders there also carry the allergies and diet you had saved."
+        )}
       </p>
       <ul className="divide-y divide-neutral-100 rounded-2xl border border-neutral-200 px-4">
         {records.map((record) => (
@@ -71,7 +88,7 @@ export function MyRecords() {
             <div className="flex items-start justify-between gap-3">
               <div className="ph-mask min-w-0">
                 <p className="font-medium">{record.restaurantName}</p>
-                {held(record).map((line) => (
+                {held(record, t, language).map((line) => (
                   <p key={line} className="text-xs text-neutral-500">
                     {line}
                   </p>
@@ -80,24 +97,26 @@ export function MyRecords() {
               {asking === record.slug ? null : (
                 <button
                   type="button"
-                  aria-label={`Delete what ${record.restaurantName} holds`}
+                  aria-label={t("Delete what {restaurant} holds", {
+                    restaurant: record.restaurantName,
+                  })}
                   onClick={() => {
                     setError(null)
                     setAsking(record.slug)
                   }}
                   className="h-10 shrink-0 px-2 font-semibold underline underline-offset-2"
                 >
-                  Delete
+                  {t("Delete")}
                 </button>
               )}
             </div>
             {asking === record.slug ? (
               <div className="mt-3 space-y-3 rounded-2xl bg-red-50 p-4 text-red-800">
                 <p>
-                  This removes your name, number, address, notes and allergies
-                  from {record.restaurantName}, and these orders from your
-                  history. It keeps the sales themselves for its accounts. This
-                  can't be undone.
+                  {t(
+                    "This removes your name, number, address, notes and allergies from {restaurant}, and these orders from your history. It keeps the sales themselves for its accounts. This can't be undone.",
+                    { restaurant: record.restaurantName }
+                  )}
                 </p>
                 <GuestError message={error} />
                 <div className="flex gap-2">
@@ -106,7 +125,7 @@ export function MyRecords() {
                     className="flex-1"
                     onClick={() => setAsking(null)}
                   >
-                    Keep it
+                    {t("Keep it")}
                   </GuestButton>
                   <GuestButton
                     variant="danger"
@@ -114,7 +133,7 @@ export function MyRecords() {
                     disabled={loading}
                     onClick={() => void deleteFrom(record.slug)}
                   >
-                    {loading ? "Deleting…" : "Delete"}
+                    {loading ? t("Deleting…") : t("Delete")}
                   </GuestButton>
                 </div>
               </div>

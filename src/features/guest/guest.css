@@ -6,6 +6,9 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
+  /* This file draws accented letters without their accents ("é" as "e"), so
+     those come from the next font in the list. */
+  unicode-range: U+0000-00BF, U+2000-206F, U+20A0-20CF, U+2100-21FF;
 }
 
 :root {

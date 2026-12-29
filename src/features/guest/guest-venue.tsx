@@ -20,6 +20,12 @@ import {
 } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
+import {
+  LanguageSwitch,
+  guestText,
+  useGuestLanguage,
+  useMenuLanguage,
+} from "@/features/guest/guest-language"
 import { useCart } from "@/features/guest/cart"
 import {
   GUEST_MENU_DIET,
@@ -101,6 +107,8 @@ export function GuestVenueScreen({
   slug: string
   token: string | undefined
 }) {
+  const { t, menuText } = useGuestLanguage()
+  useMenuLanguage(slug)
   const session = useGuestSession()
   const cart = useCart(slug)
   const [openItem, setOpenItem] = useState<GuestMenuItem | null>(null)
@@ -222,8 +230,8 @@ export function GuestVenueScreen({
   const venue = venueQuery.data?.guestVenue
   const restaurantName = venue?.restaurant.name
   useEffect(() => {
-    if (restaurantName) document.title = `${restaurantName} · Order`
-  }, [restaurantName])
+    if (restaurantName) document.title = `${restaurantName} · ${t("Order")}`
+  }, [restaurantName, t])
   const pauses = pausesQuery.data?.guestPauses ?? NO_PAUSES
   const fullMenu = menuQuery.data?.guestMenu
   const menu = useMemo(
@@ -245,12 +253,18 @@ export function GuestVenueScreen({
   const dietChoices = useMemo(() => dietsOn(diets), [diets])
   const menuItems = useMemo(
     () =>
-      withDiet(menu?.items ?? [], diets, allergies, {
-        // Neither outlives what it depends on, or the menu would stay empty.
-        diets: filter.diets.filter((code) => dietChoices.includes(code)),
-        hideAllergens: filter.hideAllergens && allergies.length > 0,
-      }),
-    [menu, diets, allergies, filter, dietChoices]
+      withDiet(
+        menu?.items ?? [],
+        diets,
+        allergies,
+        {
+          // Neither outlives what it depends on, or the menu would stay empty.
+          diets: filter.diets.filter((code) => dietChoices.includes(code)),
+          hideAllergens: filter.hideAllergens && allergies.length > 0,
+        },
+        t
+      ),
+    [menu, diets, allergies, filter, dietChoices, t]
   )
   const currency = venue?.restaurant.currency ?? "GHS"
   const tableMode = venue?.point?.kind === "TABLE"
@@ -313,15 +327,17 @@ export function GuestVenueScreen({
     )
     let rail: { title: string; items: GuestMenuItem[] } | null = null
     const isReorder = reorder.length > 0
-    if (isReorder) rail = { title: "Order again", items: reorder }
+    if (isReorder) rail = { title: t("Order again"), items: reorder }
     else if (drinksCategory)
       rail = {
-        title: "Start with a drink 👋",
+        title: t("Start with a drink 👋"),
         items: byCategory.get(drinksCategory.id) ?? [],
       }
     else if (shown[0] && !off.has(shown[0].id))
       rail = {
-        title: `Start with ${shown[0].name.toLowerCase()}`,
+        title: t("Start with {category}", {
+          category: menuText(shown[0].name).toLowerCase(),
+        }),
         items: byCategory.get(shown[0].id) ?? [],
       }
     return {
@@ -335,7 +351,7 @@ export function GuestVenueScreen({
         items.find((item) => item.imageUrl)?.imageUrl ??
         null,
     }
-  }, [menu, menuItems, reorderNames])
+  }, [menu, menuItems, reorderNames, t, menuText])
 
   // Picks made before the guest changed their allergies or diet are never shown.
   const diet = JSON.stringify([
@@ -417,15 +433,18 @@ export function GuestVenueScreen({
   }
 
   const openTab = () =>
-    requireSignIn("Add your name to open a tab for your table.", async () => {
-      if (!token) return
-      try {
-        await startVisit({ variables: { slug, token } })
-      } catch {
-        // The tab sheet shows what went wrong when it loads.
+    requireSignIn(
+      guestText("Add your name to open a tab for your table."),
+      async () => {
+        if (!token) return
+        try {
+          await startVisit({ variables: { slug, token } })
+        } catch {
+          // The tab sheet shows what went wrong when it loads.
+        }
+        setTabOpen(true)
       }
-      setTabOpen(true)
-    })
+    )
 
   const quickAdd = (item: GuestMenuItem) =>
     cart.add({
@@ -441,8 +460,8 @@ export function GuestVenueScreen({
   if (venueQuery.error && !venue)
     return (
       <FullPageMessage
-        title="This QR code isn't working"
-        body={errorMessage(venueQuery.error)}
+        title={t("This QR code isn't working")}
+        body={t(errorMessage(venueQuery.error))}
       />
     )
 
@@ -473,8 +492,8 @@ export function GuestVenueScreen({
   const rails = [
     // Category photos already lead to the drinks, so only what they had before.
     theme.paged && !featured?.isReorder ? null : featured,
-    { title: "For you", items: forYou },
-    { title: "Trending now", items: trending },
+    { title: t("For you"), items: forYou },
+    { title: t("Trending now"), items: trending },
   ].map((rail) =>
     rail && rail.items.length > 0 ? (
       <section key={rail.title} className="mt-6">
@@ -564,12 +583,12 @@ export function GuestVenueScreen({
                       ) : (
                         <BagIcon className="size-4" />
                       )}
-                      {diningType === "DINE_IN" ? "Eat here" : "Takeaway"}
+                      {diningType === "DINE_IN" ? t("Eat here") : t("Takeaway")}
                       <CaretDownIcon weight="bold" className="size-3" />
                     </button>
                   ) : venue.point ? (
                     <span className="font-medium text-neutral-700">
-                      {inRoom ? "Room service" : "Dine-in"}
+                      {inRoom ? t("Room service") : t("Dine-in")}
                     </span>
                   ) : null}
                   {venue.point ? (
@@ -591,10 +610,11 @@ export function GuestVenueScreen({
                   ) : null}
                 </div>
               </div>
+              <LanguageSwitch />
               {orders.length > 0 ? (
                 <button
                   type="button"
-                  aria-label="Your orders"
+                  aria-label={t("Your orders")}
                   onClick={() => setOrdersOpen(true)}
                   className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-800 transition active:scale-95"
                 >
@@ -606,10 +626,12 @@ export function GuestVenueScreen({
               ) : null}
               <button
                 type="button"
-                aria-label={session ? "Your profile" : "Add your name"}
+                aria-label={session ? t("Your profile") : t("Add your name")}
                 onClick={() =>
                   requireSignIn(
-                    "Add your name to save your allergies and see past orders.",
+                    guestText(
+                      "Add your name to save your allergies and see past orders."
+                    ),
                     () => setAccountOpen(true)
                   )
                 }
@@ -638,14 +660,18 @@ export function GuestVenueScreen({
 
             <WaitLine waits={waits} className="mt-3" />
             {canOrder && pauseNotice(pauses) ? (
-              <Notice>{pauseNotice(pauses)}</Notice>
+              <Notice>{pauseNotice(pauses, t, menuText)}</Notice>
             ) : null}
 
             {venue.point && token && !venue.acceptingOrders ? (
               <Notice>
                 {venue.orderingPausedHere
-                  ? "Phone ordering is off here right now. Please order with staff. You can still browse and pay."
-                  : "Not taking phone orders right now. You can still browse."}
+                  ? t(
+                      "Phone ordering is off here right now. Please order with staff. You can still browse and pay."
+                    )
+                  : t(
+                      "Not taking phone orders right now. You can still browse."
+                    )}
               </Notice>
             ) : null}
 
@@ -676,7 +702,7 @@ export function GuestVenueScreen({
             ) : null}
 
             {menuQuery.error && !menu ? (
-              <Notice>{errorMessage(menuQuery.error)}</Notice>
+              <Notice>{t(errorMessage(menuQuery.error))}</Notice>
             ) : null}
 
             {dietFilter}
@@ -687,7 +713,7 @@ export function GuestVenueScreen({
               <section className={theme.paged ? "mt-6" : "mt-8"}>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="font-heading text-lg font-bold">
-                    Browse menu
+                    {t("Browse menu")}
                   </h2>
                   {tableMode && canOrder ? (
                     <button
@@ -697,7 +723,7 @@ export function GuestVenueScreen({
                       className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 text-sm font-semibold shadow-sm transition active:scale-95"
                     >
                       <UsersThreeIcon weight="bold" className="size-4" />
-                      {session ? "Table tab" : "Open a group tab"}
+                      {session ? t("Table tab") : t("Open a group tab")}
                     </button>
                   ) : null}
                 </div>
@@ -731,7 +757,7 @@ export function GuestVenueScreen({
               </div>
             ) : menu?.items.length ? (
               <p className="mt-8 text-center text-neutral-500">
-                Nothing on the menu matches all of these.
+                {t("Nothing on the menu matches all of these.")}
               </p>
             ) : null}
 
@@ -747,7 +773,7 @@ export function GuestVenueScreen({
                     className="mt-8 scroll-mt-4"
                   >
                     <h2 className="font-heading text-lg font-bold">
-                      {category.name}
+                      {menuText(category.name)}
                     </h2>
                     <CategoryOffNote category={category} />
                     {renderItems(itemsByCategory.get(category.id) ?? [])}
@@ -796,7 +822,7 @@ export function GuestVenueScreen({
             className="pointer-events-auto ml-auto flex h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold shadow-xl ring-1 ring-black/5 transition active:scale-[0.98]"
           >
             <ReceiptIcon weight="bold" className="size-5" />
-            Tab & pay
+            {t("Tab & pay")}
           </button>
         ) : null}
       </div>
@@ -818,7 +844,7 @@ export function GuestVenueScreen({
         // As it is now: signing in or a refresh may have changed its warning.
         item={
           openItem &&
-          (withDiet([openItem], diets, allergies, NO_FILTER)[0] ?? openItem)
+          (withDiet([openItem], diets, allergies, NO_FILTER, t)[0] ?? openItem)
         }
         allergyNotes={session?.account.allergyNotes}
         currency={currency}
@@ -840,7 +866,7 @@ export function GuestVenueScreen({
           venue={venue}
           waits={waits}
           warningFor={(id) =>
-            allergyWarning(diets.get(id), allergies)?.text ?? null
+            allergyWarning(diets.get(id), allergies, t)?.text ?? null
           }
           slug={slug}
           token={token}
@@ -850,8 +876,9 @@ export function GuestVenueScreen({
           onRequireSignIn={() => {
             setCartOpen(false)
             setSignIn({
-              reason:
-                "So the restaurant knows whose order it is. No sign-up needed.",
+              reason: guestText(
+                "So the restaurant knows whose order it is. No sign-up needed."
+              ),
               then: () => setCartOpen(true),
             })
           }}
