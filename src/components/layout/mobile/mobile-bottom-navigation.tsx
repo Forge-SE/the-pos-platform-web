@@ -72,6 +72,7 @@ export function MobileBottomNavigation({
                 <Link
                   key={item.id}
                   to={item.to}
+                  data-nav={item.desk ? undefined : item.to}
                   activeOptions={{ exact: true }}
                   search={(previous) =>
                     active ? previous : item.desk ? { desk: item.desk } : {}
