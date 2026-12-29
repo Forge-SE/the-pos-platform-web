@@ -15,6 +15,13 @@ import {
   useAtPaused,
 } from "@/features/orders/at-momo"
 import { MomoOtpDialog, needsMomoOtp } from "@/features/orders/momo-otp-dialog"
+import {
+  TillPointsPanel,
+  tillReward,
+  useTillPoints,
+} from "@/features/loyalty/till-points"
+import type { TillPoints } from "@/features/loyalty/till-points"
+import type { LoyaltyReward } from "@/features/loyalty/operations"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { AdaptiveDialogPopup } from "@/components/mobile/adaptive-dialog-popup"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -193,6 +200,32 @@ const PRICING_ESTIMATE = gql`
   }
 `
 
+/** Asked only when a reward is chosen. */
+const REWARD_ESTIMATE = gql`
+  query CounterRewardEstimate(
+    $subtotal: Int!
+    $discountCode: String
+    $rewardId: ID
+  ) {
+    pricingEstimate(
+      subtotal: $subtotal
+      discountCode: $discountCode
+      rewardId: $rewardId
+    ) {
+      subtotal
+      discount
+      rewardDiscount
+      taxAmount
+      taxLines {
+        name
+        amount
+        inclusive
+      }
+      total
+    }
+  }
+`
+
 const CREATE_ORDER = gql`
   mutation CreateCounterOrder($input: CreateOrderInput!) {
     createOrder(input: $input) {
@@ -349,6 +382,8 @@ export function CashierDesk({
   const [contactPhone, setContactPhone] = useState("")
   const [smsConsent, setSmsConsent] = useState(false)
   const [offersConsent, setOffersConsent] = useState(false)
+  const [joinPoints, setJoinPoints] = useState(false)
+  const [rewardId, setRewardId] = useState<string | null>(null)
   const [deliveryAddress, setDeliveryAddress] = useState("")
   const [deliveryFee, setDeliveryFee] = useState("")
   const [tender, setTender] = useState("")
@@ -501,18 +536,28 @@ export function CashierDesk({
       : tipChoice === "custom"
         ? (cedisToPesewas(customTip) ?? 0)
         : (tipPresets.find((preset) => preset.id === tipChoice)?.amount ?? 0)
+  const tillPoints = useTillPoints(contactPhone, online)
+  const reward = smsConsent
+    ? tillReward(
+        tillPoints,
+        rewardId,
+        lines.map((line) => line.item.id)
+      )
+    : null
   const pricing = useQuery<{
     pricingEstimate: {
       subtotal: number
       discount: number
+      rewardDiscount?: number
       taxAmount: number
       taxLines: Array<{ name: string; amount: number; inclusive: boolean }>
       total: number
     }
-  }>(PRICING_ESTIMATE, {
+  }>(reward ? REWARD_ESTIMATE : PRICING_ESTIMATE, {
     variables: {
       subtotal,
       discountCode: appliedDiscountCode || null,
+      ...(reward ? { rewardId: reward.id } : {}),
     },
     skip: lines.length === 0,
     fetchPolicy: "network-only",
@@ -584,6 +629,8 @@ export function CashierDesk({
     setContactPhone("")
     setSmsConsent(false)
     setOffersConsent(false)
+    setJoinPoints(false)
+    setRewardId(null)
     setDeliveryAddress("")
     setDeliveryFee("")
     setDiscountCode("")
@@ -794,6 +841,11 @@ export function CashierDesk({
         customerPhone: guestPhone,
         customerConsent: guestPhone ? true : null,
         ...offers,
+        // Left out unless used, so an order without points is sent as before.
+        ...(guestPhone && joinPoints && tillPoints.points === null
+          ? { joinLoyalty: true }
+          : {}),
+        ...(reward ? { rewardId: reward.id } : {}),
         discountCode: appliedDiscountCode || null,
         tip,
         notes,
@@ -1280,6 +1332,38 @@ export function CashierDesk({
           due={due}
           pricingPending={online && lines.length > 0 && !estimate}
           discount={estimate?.discount ?? 0}
+          rewardDiscount={reward ? (estimate?.rewardDiscount ?? 0) : 0}
+          tillPoints={tillPoints}
+          joinPoints={joinPoints}
+          onJoinPoints={setJoinPoints}
+          earns={
+            tillPoints.program
+              ? Math.max(
+                  0,
+                  Math.floor(
+                    (estimate?.total ?? subtotal) /
+                      tillPoints.program.spendPerPoint
+                  )
+                )
+              : 0
+          }
+          reward={reward}
+          onReward={(next) => {
+            setRewardId(next?.id ?? null)
+            if (
+              !next?.menuItemId ||
+              lines.some((line) => line.item.id === next.menuItemId)
+            )
+              return
+            const item = sellable.find(({ id }) => id === next.menuItemId)
+            if (!item)
+              setFormError(`${next.itemName ?? next.name} is sold out.`)
+            else if (
+              item.modifierGroups.some((group) => group.minSelections > 0)
+            )
+              setCustomizing({ item })
+            else addLine(item, [], "")
+          }}
           taxAmount={estimate?.taxAmount ?? 0}
           taxLines={estimate?.taxLines ?? []}
           customerName={customerName}
@@ -1289,6 +1373,8 @@ export function CashierDesk({
             setContactPhone(phone)
             // They agreed for the number that was there.
             setOffersConsent(false)
+            setJoinPoints(false)
+            setRewardId(null)
           }}
           smsConsent={smsConsent}
           onSmsConsent={setSmsConsent}
@@ -1605,6 +1691,14 @@ function BagDrawer(props: {
   /** Taxes and discounts are still being worked out; `due` is only the subtotal. */
   pricingPending: boolean
   discount: number
+  /** The part of the discount that points paid for. */
+  rewardDiscount: number
+  tillPoints: TillPoints
+  joinPoints: boolean
+  onJoinPoints: (value: boolean) => void
+  earns: number
+  reward: LoyaltyReward | null
+  onReward: (reward: LoyaltyReward | null) => void
   taxAmount: number
   taxLines: Array<{ name: string; amount: number; inclusive: boolean }>
   customerName: string
@@ -1903,6 +1997,15 @@ function BagDrawer(props: {
                   Customer also wants offers from us by text.
                 </label>
               )}
+              <TillPointsPanel
+                till={props.tillPoints}
+                consent={props.smsConsent}
+                joining={props.joinPoints}
+                onJoining={props.onJoinPoints}
+                earns={props.earns}
+                reward={props.reward}
+                onReward={props.onReward}
+              />
               {props.diningType === "DELIVERY" && (
                 <Input
                   value={props.deliveryFee}
@@ -1950,11 +2053,12 @@ function BagDrawer(props: {
                   </Button>
                 </div>
               )}
-              {props.appliedDiscountCode && props.discount > 0 && (
-                <p className="text-xs text-secondary">
-                  {props.appliedDiscountCode} applied successfully.
-                </p>
-              )}
+              {props.appliedDiscountCode &&
+                props.discount > props.rewardDiscount && (
+                  <p className="text-xs text-secondary">
+                    {props.appliedDiscountCode} applied successfully.
+                  </p>
+                )}
               <div
                 className={
                   canManual && has("TILL_MOMO")
@@ -2094,11 +2198,19 @@ function BagDrawer(props: {
                 <dt>Kitchen tip</dt>
                 <dd className="tabular-nums">+{formatMoney(props.tip)}</dd>
               </div>
-              {props.discount > 0 && (
+              {props.discount > props.rewardDiscount && (
                 <div className="flex justify-between text-muted-foreground">
                   <dt>Discount</dt>
                   <dd className="tabular-nums">
-                    −{formatMoney(props.discount)}
+                    −{formatMoney(props.discount - props.rewardDiscount)}
+                  </dd>
+                </div>
+              )}
+              {props.reward && props.rewardDiscount > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <dt>{props.reward.name}</dt>
+                  <dd className="tabular-nums">
+                    −{formatMoney(props.rewardDiscount)}
                   </dd>
                 </div>
               )}

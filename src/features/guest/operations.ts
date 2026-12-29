@@ -640,6 +640,7 @@ export const PLACE_TABLE_ORDER: TypedDocumentNode<
       items: CartItemInput[]
       notes?: string | null
       shareContactWithRestaurant?: boolean
+      rewardId?: string
       marketingConsent?: boolean
       payment?: { method: "CASH" | "PAYSTACK"; cashTendered?: number | null }
     }
@@ -731,6 +732,7 @@ export const START_WALK_IN_CHECKOUT: TypedDocumentNode<
       notes?: string | null
       diningType?: "TAKEAWAY" | "DINE_IN"
       shareContactWithRestaurant?: boolean
+      rewardId?: string
       marketingConsent?: boolean
     }
   }
@@ -791,6 +793,7 @@ export const REQUEST_ROOM_CHARGE: TypedDocumentNode<
       items: CartItemInput[]
       notes?: string | null
       shareContactWithRestaurant?: boolean
+      rewardId?: string
       guestName: string
       roomNumber: string
     }

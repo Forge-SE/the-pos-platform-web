@@ -539,6 +539,20 @@ const french: Record<string, string> = {
   Favourite: "Favori",
   "Offer with this order": "À proposer avec cette commande",
   "Hide suggestions": "Masquer les suggestions",
+  "Checking points…": "Vérification des points…",
+  "Points can't be checked right now. The order still works.":
+    "Impossible de vérifier les points pour le moment. La commande fonctionne quand même.",
+  "Customer wants to collect points.": "Le client veut cumuler des points.",
+  "Points from this order:": "Points pour cette commande :",
+  "They have to agree to messages on this number first.":
+    "Il doit d’abord accepter les messages sur ce numéro.",
+  Points: "Points",
+  points: "points",
+  Use: "Utiliser",
+  "once paid": "une fois payée",
+  "more for": "de plus pour",
+  "Loyalty points": "Points de fidélité",
+  "Collect points": "Cumul de points",
   "Build the bag, then take cash or send a MoMo prompt.":
     "Préparez le panier, puis encaissez en espèces ou envoyez une demande MoMo.",
   Bag: "Panier",
