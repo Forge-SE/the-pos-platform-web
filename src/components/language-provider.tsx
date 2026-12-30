@@ -5,7 +5,7 @@ export type Language = "en" | "fr"
 
 const STORAGE_KEY = "pos.language"
 
-const french: Record<string, string> = {
+export const french: Record<string, string> = {
   "Menu translations": "Traductions du menu",
   "What guests read when they choose another language.":
     "Ce que lisent les clients qui choisissent une autre langue.",
@@ -1678,14 +1678,8 @@ const french: Record<string, string> = {
   Skip: "Passer",
   "You’ll find it under More.": "Vous le trouverez sous Plus.",
   "Welcome to Ovaal": "Bienvenue sur Ovaal",
-  "Here is a quick look at what you’ll use. Skip it whenever you like, and find it again in your profile menu.":
-    "Voici un aperçu rapide de ce que vous utiliserez. Passez-le quand vous voulez et retrouvez-le dans le menu de votre profil.",
   "Open the shift": "Ouvrir le service",
-  "Orders need an open shift. Enter the cash in the drawer to open it, and count the cash again when you close.":
-    "Il faut un service ouvert pour prendre des commandes. Saisissez le montant en caisse pour l’ouvrir, puis recomptez la caisse à la fermeture.",
   "Take an order": "Prendre une commande",
-  "Tap what the customer wants to add it to the bag. Open the bag to check the order.":
-    "Touchez ce que le client souhaite pour l’ajouter au panier. Ouvrez le panier pour vérifier la commande.",
   "Take the payment": "Encaisser le paiement",
   "In the bag, choose how the customer is paying, then place the order.":
     "Dans le panier, choisissez le moyen de paiement du client, puis passez la commande.",
@@ -1695,17 +1689,163 @@ const french: Record<string, string> = {
   "New orders appear by themselves, and you can see how far along each one is.":
     "Les nouvelles commandes s’affichent toutes seules et vous voyez où en est chacune.",
   "Set up the menu": "Préparer la carte",
-  "Add dishes and prices, and switch off anything that has run out.":
-    "Ajoutez les plats et les prix, et désactivez ce qui est épuisé.",
   "Add your team": "Ajouter votre équipe",
-  "Give each person an account and their roles. They choose their own PIN the first time they sign in.":
-    "Donnez à chacun un compte et ses rôles. Chacun choisit son code PIN à sa première connexion.",
   "Let guests order by QR": "Commandes des clients par QR",
   "In Settings, open QR ordering to create your codes and print them.":
     "Dans les Paramètres, ouvrez Commande QR pour créer vos codes et les imprimer.",
   "See how you’re doing": "Suivre vos résultats",
-  "Performance shows your sales, best sellers and shifts for the dates you pick.":
-    "Performance affiche vos ventes, vos meilleures ventes et vos services pour les dates choisies.",
+  "Here is a walk through what you’ll use, one screen at a time. Skip it whenever you like, and find it again in your profile menu.":
+    "Voici une visite de ce que vous utiliserez, écran par écran. Passez-la quand vous voulez et retrouvez-la dans le menu de votre profil.",
+  "Overview shows how the restaurant is doing right now.":
+    "La Vue d’ensemble montre comment va le restaurant en ce moment.",
+  "Today’s net revenue and number of orders.":
+    "Le revenu net du jour et le nombre de commandes.",
+  "Orders still being prepared or ready to serve.":
+    "Les commandes en préparation ou prêtes à servir.",
+  "Whether a shift is open.": "Si un service est ouvert.",
+  "Orders need an open shift. Enter the cash in the drawer to open it.":
+    "Il faut un service ouvert pour prendre des commandes. Saisissez le montant en caisse pour l’ouvrir.",
+  "Before closing, finish or void open orders and record every payment.":
+    "Avant de fermer, terminez ou annulez les commandes ouvertes et enregistrez chaque paiement.",
+  "Then count the notes and coins. Ovaal shows any difference from what it expects.":
+    "Comptez ensuite les billets et les pièces. Ovaal signale tout écart avec le montant attendu.",
+  "If your restaurant counts stock, count every item before the shift can close.":
+    "Si votre restaurant compte le stock, comptez chaque article avant de pouvoir fermer le service.",
+  "Check shifts and cash": "Vérifier les services et la caisse",
+  "Shift & cash shows the shift that is open now and the ones before it.":
+    "Service et caisse montre le service en cours et les précédents.",
+  "Open a shift to see its orders and takings.":
+    "Ouvrez un service pour voir ses commandes et ses recettes.",
+  "Expected and counted cash show whether the drawer balanced.":
+    "Les montants attendu et compté montrent si la caisse est juste.",
+  "Tap what the customer wants to add it to the bag.":
+    "Touchez ce que le client souhaite pour l’ajouter au panier.",
+  "Search the menu, or pick a category.":
+    "Cherchez dans le menu ou choisissez une catégorie.",
+  "Dishes that are switched off don’t show here until they are switched back on.":
+    "Les plats désactivés n’apparaissent pas ici tant qu’ils ne sont pas réactivés.",
+  "Find any order": "Retrouver une commande",
+  "On the orders screen, open History to see past orders.":
+    "Sur l’écran des commandes, ouvrez l’Historique pour voir les commandes passées.",
+  "Orders keeps every order your team has taken.":
+    "Commandes garde toutes les commandes prises par votre équipe.",
+  "Search by ticket number, dish or note.":
+    "Cherchez par numéro de ticket, plat ou note.",
+  "Open the bag to change quantities and to choose how the order is served.":
+    "Ouvrez le panier pour changer les quantités et choisir le mode de service.",
+  "Finish the bag": "Terminer le panier",
+  "Check the bag with the customer before you place the order.":
+    "Vérifiez le panier avec le client avant de passer la commande.",
+  "Add their name and phone number so you know whose order it is.":
+    "Ajoutez son nom et son numéro pour savoir à qui est la commande.",
+  "For delivery, enter the address and the delivery fee.":
+    "Pour une livraison, saisissez l’adresse et les frais de livraison.",
+  "Enter a discount code if the customer has one.":
+    "Saisissez le code de remise si le client en a un.",
+  "For cash, enter the amount received and Ovaal works out the change.":
+    "En espèces, saisissez le montant reçu et Ovaal calcule la monnaie.",
+  "Without internet, take cash only. Those orders are sent when you’re back online.":
+    "Sans internet, encaissez en espèces uniquement. Ces commandes partent au retour de la connexion.",
+  "For an order placed earlier, use Take payment in the live orders.":
+    "Pour une commande déjà passée, utilisez « Encaisser » dans les commandes en direct.",
+  "Follow orders and find old ones":
+    "Suivre les commandes et retrouver les anciennes",
+  "Every order stays on this screen after you place it.":
+    "Chaque commande reste sur cet écran une fois passée.",
+  "Live orders shows what is new, being prepared and ready.":
+    "Les commandes en direct montrent les nouvelles, celles en préparation et les prêtes.",
+  "Order status shows what is new, being prepared and ready.":
+    "Le statut des commandes montre les nouvelles, celles en préparation et les prêtes.",
+  "History lists past orders. Search by ticket number, dish or note.":
+    "L’Historique liste les commandes passées. Cherchez par numéro de ticket, plat ou note.",
+  "Open an order to see it and its receipt.":
+    "Ouvrez une commande pour la voir avec son reçu.",
+  "Search for a ticket or a dish.": "Cherchez un ticket ou un plat.",
+  "Choose your station to see only its tickets, and turn on Large text to read from further away.":
+    "Choisissez votre poste pour ne voir que ses tickets, et activez « Grand texte » pour lire de plus loin.",
+  "Look after the tables": "S’occuper des tables",
+  "Tables shows which are free, what is left to pay and who needs help.":
+    "Tables montre lesquelles sont libres, ce qu’il reste à payer et qui a besoin d’aide.",
+  "Open a table to see its orders.":
+    "Ouvrez une table pour voir ses commandes.",
+  "Requests for a waiter or the bill arrive here with a chime.":
+    "Les demandes de serveur ou d’addition arrivent ici avec un signal sonore.",
+  "Use Edit floor plan to lay tables out the way your room looks.":
+    "Utilisez « Modifier le plan de salle » pour placer les tables comme dans votre salle.",
+  "Make categories, then add your dishes and their prices.":
+    "Créez des catégories, puis ajoutez vos plats et leurs prix.",
+  "Add choices, such as sizes or extras, to a dish.":
+    "Ajoutez des choix à un plat, comme des tailles ou des suppléments.",
+  "Switch off anything that has run out, and switch it back on later.":
+    "Désactivez ce qui est épuisé et réactivez-le plus tard.",
+  "Already have a menu in a spreadsheet, PDF or photo? Use Import a menu.":
+    "Vous avez déjà un menu en tableur, PDF ou photo ? Utilisez « Importer un menu ».",
+  "Keep track of stock": "Suivre le stock",
+  "Inventory shows what you have and what is running low.":
+    "Stock montre ce que vous avez et ce qui commence à manquer.",
+  "Record deliveries, waste and counts.":
+    "Enregistrez les livraisons, les pertes et les comptages.",
+  "Add a recipe to a meal so each sale takes its ingredients out of stock.":
+    "Ajoutez une recette à un plat : chaque vente retire ses ingrédients du stock.",
+  "The movement log shows where stock went.":
+    "Le journal des mouvements montre où le stock est passé.",
+  "Give each person their own account, so you know who did what.":
+    "Donnez à chacun son propre compte pour savoir qui a fait quoi.",
+  "Choose their roles. One person can hold more than one.":
+    "Choisissez ses rôles. Une personne peut en avoir plusieurs.",
+  "They choose their own PIN the first time they sign in.":
+    "Chacun choisit son code PIN à sa première connexion.",
+  "Switch off the account of anyone who leaves.":
+    "Désactivez le compte de toute personne qui part.",
+  "Know your customers": "Connaître vos clients",
+  "Customers keeps the contact details and order history of your guests.":
+    "Clients conserve les coordonnées et l’historique des commandes de vos clients.",
+  "Search by name or phone number.": "Cherchez par nom ou numéro de téléphone.",
+  "Open a customer to see what they have ordered.":
+    "Ouvrez un client pour voir ce qu’il a commandé.",
+  "Run discounts": "Proposer des remises",
+  "Create a discount with a code your cashiers can apply.":
+    "Créez une remise avec un code que vos caissiers peuvent appliquer.",
+  "Set its value and when it runs.": "Définissez sa valeur et sa période.",
+  "See how many times it has been used.":
+    "Voyez combien de fois elle a été utilisée.",
+  "Check your taxes": "Vérifier vos taxes",
+  "Choose your business profile once, and tax is worked out on each new order.":
+    "Choisissez une fois votre profil d’entreprise : la taxe est calculée sur chaque nouvelle commande.",
+  "A change applies to new orders only. Past sales keep their tax.":
+    "Un changement ne s’applique qu’aux nouvelles commandes. Les ventes passées gardent leur taxe.",
+  "Follow your money": "Suivre votre argent",
+  "Payments lists every payment taken.":
+    "Paiements liste tous les paiements reçus.",
+  "Payouts shows what Paystack has sent you.":
+    "Versements montre ce que Paystack vous a envoyé.",
+  "Daily check compares the two, so you can spot anything missing.":
+    "Le Contrôle quotidien compare les deux pour repérer ce qui manque.",
+  "Set up your restaurant": "Configurer votre restaurant",
+  "Do these once in Settings.": "À faire une fois dans les Paramètres.",
+  "Add your name and logo. They appear on receipts and the sign-in screen.":
+    "Ajoutez votre nom et votre logo. Ils figurent sur les reçus et l’écran de connexion.",
+  "In Payouts, say where mobile money should go.":
+    "Dans Versements, indiquez où le mobile money doit être versé.",
+  "In Alerts, choose what you want to be told about.":
+    "Dans Alertes, choisissez de quoi vous voulez être averti.",
+  "Guests scan, order and pay from their own phone.":
+    "Les clients scannent, commandent et paient depuis leur téléphone.",
+  "Their orders arrive with the rest of yours.":
+    "Leurs commandes arrivent avec toutes les autres.",
+  "Performance shows your sales for the dates you pick.":
+    "Performance affiche vos ventes pour les dates choisies.",
+  "See revenue, best sellers and how each staff member is doing.":
+    "Voyez les revenus, les meilleures ventes et les résultats de chaque employé.",
+  "The QR ordering tab shows how guest ordering is going.":
+    "L’onglet Commande QR montre comment vont les commandes des clients.",
+  "Make it yours": "Adaptez Ovaal à vous",
+  "Your profile menu has the rest.":
+    "Le reste se trouve dans le menu de votre profil.",
+  "Change your language, light or dark mode, and your PIN.":
+    "Changez la langue, le mode clair ou sombre et votre code PIN.",
+  "Choose Show me around to see this again.":
+    "Choisissez « Me faire visiter » pour revoir cette visite.",
 }
 
 function readLanguage(): Language {
