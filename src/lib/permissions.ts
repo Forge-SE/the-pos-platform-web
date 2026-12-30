@@ -1,5 +1,5 @@
 import type { AccessTokenProfile } from "@/lib/auth-token"
-import { rolesOf } from "@/lib/roles"
+import { manages, rolesOf } from "@/lib/roles"
 import type { RoleHolder } from "@/lib/roles"
 
 export const PERMISSIONS = [
@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   "STAFF_MANAGE",
   "REPORTS_VIEW",
   "SETTINGS_MANAGE",
+  "OFFERS_SEND",
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
@@ -77,6 +78,11 @@ export const PERMISSION_META: Record<
     label: "Manage settings",
     description: "Edit branding, logo, and restaurant settings.",
   },
+  OFFERS_SEND: {
+    label: "Text offers",
+    description:
+      "Text offers to guests, which the restaurant pays for. Owners and managers only.",
+  },
 }
 
 export function resolvePermissions(
@@ -116,6 +122,11 @@ export function hasPermission(
   if (!profile) return false
   if (profile.permissions) return profile.permissions.includes(permission)
   return permissionsForRoles(profile).includes(permission)
+}
+
+/** Owners, and managers who haven't had it taken away: every text costs money. */
+export function sendsOffers(profile: AccessTokenProfile | null) {
+  return manages(profile) && hasPermission(profile, "OFFERS_SEND")
 }
 
 export function permissionsForRole(role: StaffRole): Permission[] {

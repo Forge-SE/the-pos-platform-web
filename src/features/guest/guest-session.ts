@@ -23,6 +23,8 @@ export interface GuestAccount {
   allergies: string[]
   dietaryPreferences: string[]
   allergyNotes: string | null
+  /** MM-DD, only for a confirmed number. */
+  birthday?: string | null
   profileTermsAcceptedAt: string | null
 }
 
@@ -75,7 +77,7 @@ export function updateStoredAccount(account: GuestAccount): void {
   if (session) writeGuestSession({ ...session, account })
 }
 
-const ACCOUNT_FIELDS = `id phone contactPhone phoneVerified displayName allergies dietaryPreferences allergyNotes profileTermsAcceptedAt`
+const ACCOUNT_FIELDS = `id phone contactPhone phoneVerified displayName allergies dietaryPreferences allergyNotes birthday profileTermsAcceptedAt`
 export const GUEST_SESSION_FIELDS = `accessToken refreshToken newAccount account { ${ACCOUNT_FIELDS} }`
 export const GUEST_ACCOUNT_FIELDS = ACCOUNT_FIELDS
 

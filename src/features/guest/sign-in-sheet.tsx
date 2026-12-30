@@ -53,17 +53,22 @@ export function SignInSheet({
   onOpenChange,
   slug,
   reason,
+  phoneFirst = false,
   onSignedIn,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   slug: string
   reason?: string
+  /** For what needs a confirmed number, such as points. */
+  phoneFirst?: boolean
   onSignedIn: (newAccount: boolean) => void
 }) {
   const { t } = useGuestLanguage()
   const [name, setName] = useState("")
   const [contactPhone, setContactPhone] = useState("")
+  // Kept from opening, so the sheet doesn't change while it closes.
+  const [confirming, setConfirming] = useState(phoneFirst)
   const [phone, setPhone] = useState("")
   const [code, setCode] = useState("")
   const [step, setStep] = useState<Step>("name")
@@ -86,7 +91,12 @@ export function SignInSheet({
     const account = readGuestSession()?.account
     setName(account?.displayName ?? "")
     setContactPhone(account?.contactPhone ?? "")
-  }, [open])
+    setConfirming(phoneFirst)
+    if (phoneFirst) {
+      setPhone(account?.contactPhone ?? "")
+      setStep("phone")
+    }
+  }, [open, phoneFirst])
 
   const trimmedName = name.trim()
   const saving = startState.loading || profileState.loading
@@ -173,12 +183,14 @@ export function SignInSheet({
       description={
         step === "name"
           ? t(
-              reason ??
+              (confirming ? undefined : reason) ??
                 "Staff use it to bring your order to you. No sign-up needed."
             )
           : step === "phone"
             ? t(
-                "We'll text you a code, so your profile follows you to any phone."
+                confirming && reason
+                  ? reason
+                  : "We'll text you a code, so your profile follows you to any phone."
               )
             : t("We sent a {length}-digit code to {phone}.", {
                 length: CODE_LENGTH,
@@ -218,16 +230,18 @@ export function SignInSheet({
             >
               {otpState.loading ? t("Sending…") : t("Text me a code")}
             </GuestButton>
-            <GuestButton
-              variant="ghost"
-              className="w-full"
-              onClick={() => {
-                setError(null)
-                setStep("name")
-              }}
-            >
-              {t("Just use my name")}
-            </GuestButton>
+            {confirming ? null : (
+              <GuestButton
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  setError(null)
+                  setStep("name")
+                }}
+              >
+                {t("Just use my name")}
+              </GuestButton>
+            )}
           </div>
         ) : (
           <div className="flex gap-2">
@@ -270,29 +284,32 @@ export function SignInSheet({
                 className="h-full flex-1 bg-transparent text-lg outline-none placeholder:text-neutral-300"
               />
             </label>
-            <label className="block">
-              <span className="mb-2 block text-sm text-neutral-500">
-                {t("Phone number")}{" "}
-                <span className="text-neutral-400">{t("(optional)")}</span>
-              </span>
-              <span className="flex h-12 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
-                <DeviceMobileIcon className="size-5 text-neutral-400" />
-                <input
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="024 123 4567"
-                  value={contactPhone}
-                  onChange={(event) => setContactPhone(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void submitName()
-                  }}
-                  className="h-full flex-1 bg-transparent outline-none placeholder:text-neutral-300"
-                />
-              </span>
-              <span className="mt-2 block text-xs text-neutral-500">
-                {t(ORDER_TEXT_HINT)}
-              </span>
-            </label>
+            {/* Asked for the phone first: it is confirmed by now. */}
+            {confirming ? null : (
+              <label className="block">
+                <span className="mb-2 block text-sm text-neutral-500">
+                  {t("Phone number")}{" "}
+                  <span className="text-neutral-400">{t("(optional)")}</span>
+                </span>
+                <span className="flex h-12 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">
+                  <DeviceMobileIcon className="size-5 text-neutral-400" />
+                  <input
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="024 123 4567"
+                    value={contactPhone}
+                    onChange={(event) => setContactPhone(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") void submitName()
+                    }}
+                    className="h-full flex-1 bg-transparent outline-none placeholder:text-neutral-300"
+                  />
+                </span>
+                <span className="mt-2 block text-xs text-neutral-500">
+                  {t(ORDER_TEXT_HINT)}
+                </span>
+              </label>
+            )}
           </>
         ) : step === "phone" ? (
           <label className="flex h-14 items-center gap-3 rounded-2xl border border-neutral-200 px-4 focus-within:border-neutral-900">

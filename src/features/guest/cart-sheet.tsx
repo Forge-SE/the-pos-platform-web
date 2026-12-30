@@ -30,6 +30,9 @@ import {
 import type { GuestSession } from "@/features/guest/guest-session"
 import { codeLabel } from "@/features/guest/labels"
 import { formatMoney } from "@/features/guest/money"
+import { GUEST_PRICE_REWARD, rewardInUse } from "@/features/guest/points"
+import type { GuestLoyalty, GuestReward } from "@/features/guest/points"
+import { CartPoints } from "@/features/guest/points-sheet"
 import { SlideToPay } from "@/features/guest/slide-to-pay"
 import { TipPicker, useTip } from "@/features/guest/tip-picker"
 import { WaitLine } from "@/features/guest/wait-line"
@@ -68,6 +71,11 @@ export function CartSheet({
   onRefused,
   menuItems = [],
   onChoose,
+  loyalty = null,
+  rewardId = null,
+  onUseReward,
+  onRemoveReward,
+  onOpenPoints,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -92,6 +100,12 @@ export function CartSheet({
   menuItems?: GuestMenuItem[]
   /** Opens an offered item that needs a choice first. */
   onChoose?: (item: GuestMenuItem) => void
+  /** Null where the restaurant has no points. */
+  loyalty?: GuestLoyalty | null
+  rewardId?: string | null
+  onUseReward?: (reward: GuestReward) => void
+  onRemoveReward?: () => void
+  onOpenPoints?: () => void
 }) {
   const { t, menuText } = useGuestLanguage()
   const currency = venue.restaurant.currency
@@ -112,17 +126,30 @@ export function CartSheet({
   const retryKey = useRef(createRetryKey())
   const items = useMemo(() => toCartInput(cart.lines), [cart.lines])
 
-  const priced = useQuery(GUEST_PRICE_CART, {
+  const reward = session ? rewardInUse(loyalty, rewardId, cart.lines) : null
+
+  const plain = useQuery(GUEST_PRICE_CART, {
     variables: { slug, items },
-    skip: !open || items.length === 0,
+    skip: !open || items.length === 0 || reward !== null,
     fetchPolicy: "network-only",
   })
+  const withReward = useQuery(GUEST_PRICE_REWARD, {
+    variables: { slug, items, rewardId: reward?.id ?? "" },
+    skip: !open || items.length === 0 || reward === null,
+    fetchPolicy: "network-only",
+  })
+  const priced = reward ? withReward : plain
+  const rewardDiscount = reward
+    ? (withReward.data?.guestPriceCart.rewardDiscount ?? 0)
+    : 0
   const [placeOrder, placeState] = useMutation(PLACE_TABLE_ORDER)
   const [checkout, checkoutState] = useMutation(START_WALK_IN_CHECKOUT)
   const [askRoom, roomState] = useMutation(REQUEST_ROOM_CHARGE)
   const busy = placeState.loading || checkoutState.loading || roomState.loading
   const total = priced.data?.guestPriceCart.total ?? cart.estimate
   const tip = useTip(payFirst && !toRoom ? venue.tipPercents : [], total)
+  // Paying first needs something to pay.
+  const nothingToPay = payFirst && reward !== null && total === 0
   const account = session?.account
   const phone = account?.phone ?? account?.contactPhone
   // Typing a number for order texts is asking for them. Signing in with one is not.
@@ -142,6 +169,7 @@ export function CartSheet({
       shareContactWithRestaurant: shareContact,
       // Left out unless ticked, so an older API still takes the order.
       ...(phone && wantsOffers ? { marketingConsent: true } : {}),
+      ...(reward ? { rewardId: reward.id } : {}),
     }
     try {
       if (toRoom) {
@@ -207,7 +235,16 @@ export function CartSheet({
       footer={
         cart.lines.length > 0 ? (
           <div className="space-y-2">
-            <GuestError message={error} />
+            <GuestError
+              message={
+                error ??
+                (nothingToPay
+                  ? guestText(
+                      "Your reward covers the whole order. Add something to pay for, or ask staff to use it for you."
+                    )
+                  : null)
+              }
+            />
             {payFirst &&
             !toRoom &&
             venue.acceptingOrders &&
@@ -226,7 +263,7 @@ export function CartSheet({
                     amount: formatMoney(total + tip.amount, currency),
                   })}
                   busy={busy || redirecting}
-                  disabled={Boolean(tip.problem)}
+                  disabled={Boolean(tip.problem) || nothingToPay}
                   onConfirm={() => void submit()}
                 />
               </>
@@ -236,6 +273,7 @@ export function CartSheet({
                 disabled={
                   busy ||
                   !venue.acceptingOrders ||
+                  nothingToPay ||
                   (toRoom &&
                     session !== null &&
                     (!guestName.trim() || !roomNumber.trim()))
@@ -398,6 +436,23 @@ export function CartSheet({
           ) : null}
           <WaitLine waits={waits} />
 
+          {loyalty &&
+          venue.acceptingOrders &&
+          onUseReward &&
+          onRemoveReward &&
+          onOpenPoints ? (
+            <CartPoints
+              loyalty={loyalty}
+              currency={currency}
+              total={total}
+              menuItems={menuItems}
+              inUse={reward}
+              onUse={onUseReward}
+              onRemove={onRemoveReward}
+              onOpen={onOpenPoints}
+            />
+          ) : null}
+
           <dl className="space-y-1.5 rounded-2xl bg-neutral-50 p-4 text-sm">
             {priced.data ? (
               <>
@@ -407,6 +462,12 @@ export function CartSheet({
                     {formatMoney(priced.data.guestPriceCart.subtotal, currency)}
                   </dd>
                 </div>
+                {reward && rewardDiscount > 0 ? (
+                  <div className="flex justify-between text-neutral-500">
+                    <dt>{menuText(reward.name)}</dt>
+                    <dd>−{formatMoney(rewardDiscount, currency)}</dd>
+                  </div>
+                ) : null}
                 {priced.data.guestPriceCart.taxAmount > 0 ? (
                   <div className="flex justify-between text-neutral-500">
                     <dt>{t("Tax")}</dt>

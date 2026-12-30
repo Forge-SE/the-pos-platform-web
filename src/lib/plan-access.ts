@@ -18,6 +18,7 @@ export const FEATURES = [
   "QR_WALK_IN_ORDERING",
   "CUSTOMERS",
   "ORDER_READY_SMS",
+  "OFFER_TEXTS",
   "PERFORMANCE",
   "DAILY_EMAIL",
   "ACCOUNTANT_EXPORT",
@@ -43,6 +44,7 @@ const PAGE_FEATURES: Partial<Record<string, readonly PlanFeature[]>> = {
   "/tables": ["FLOOR_PLAN", "QR_TABLE_ORDERING", "QR_WALK_IN_ORDERING"],
   "/inventory": ["INVENTORY"],
   "/customers": ["CUSTOMERS"],
+  "/offers": ["OFFER_TEXTS"],
   "/discounts": ["DISCOUNTS"],
   "/performance": ["PERFORMANCE"],
 }

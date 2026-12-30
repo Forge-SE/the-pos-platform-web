@@ -180,6 +180,7 @@ export function mobileScreenTitle(
     "/branches/menu": "Shared menu",
     "/branches/sales": "Item sales by branch",
     "/customers": "Customers",
+    "/offers": "Offers",
     "/payments": "Payments",
     "/taxes": "Taxes",
     "/discounts": "Discounts",
