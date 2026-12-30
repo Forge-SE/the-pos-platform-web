@@ -246,7 +246,7 @@ export interface CartItemInput {
   suggested?: boolean
 }
 
-const ORDER_FIELDS = `
+export const ORDER_FIELDS = `
   id ticketNumber status channel subtotal taxAmount tip total
   declaredPaymentMethod declaredCashTendered changeDue paid createdAt
   items { name quantity unitPrice lineTotal notes modifiers { name priceDelta } }

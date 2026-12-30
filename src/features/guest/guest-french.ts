@@ -592,4 +592,21 @@ export const guestFrench: Record<string, string> = {
   "Confirm your phone number to collect points.":
     "Confirmez votre numéro de téléphone pour cumuler des points.",
   "Points are switched off here.": "Les points sont désactivés ici.",
+
+  // Food halls.
+  Vendors: "Stands",
+  "Order from any of our vendors and pay once.":
+    "Commandez auprès de tous nos stands et payez en une seule fois.",
+  "No vendors are selling here yet.": "Aucun stand ne vend encore ici.",
+  "Remove what isn't available to continue":
+    "Retirez ce qui n’est pas disponible pour continuer",
+  "Pay once with mobile money. Each vendor starts once payment clears.":
+    "Payez une seule fois par mobile money. Chaque stand commence une fois le paiement confirmé.",
+  "Text {phone} when each order is ready. The vendors you order from will keep your number.":
+    "Envoyer un SMS au {phone} quand chaque commande est prête. Les stands où vous commandez conserveront votre numéro.",
+  "Note for {name}": "Note pour {name}",
+  "Back to the vendors": "Retour aux stands",
+  "Sending your order to {name}…": "Envoi de votre commande à {name}…",
+  "{name} couldn't take this order. You are owed {amount} back. Ask staff here if it hasn't arrived.":
+    "{name} n’a pas pu prendre cette commande. {amount} doivent vous être remboursés. Demandez au personnel sur place si vous n’avez rien reçu.",
 }

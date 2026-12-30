@@ -154,18 +154,23 @@ export function MenuPage({
   itemsByCategory,
   openAt,
   filters,
+  empty,
   onBack,
   renderItems,
 }: {
   categories: GuestMenuCategory[]
   itemsByCategory: Map<string, GuestMenuItem[]>
-  openAt: string
+  /** Null opens it at the top. */
+  openAt: string | null
   filters?: ReactNode
+  /** Shown when there is nothing to list, unless the guest is searching. */
+  empty?: string
   onBack: () => void
   renderItems: (items: GuestMenuItem[]) => ReactNode
 }) {
   const { t, menuText } = useGuestLanguage()
-  const [activeId, setActiveId] = useState(openAt)
+  const [chosenId, setActiveId] = useState(openAt)
+  const activeId = chosenId ?? categories.at(0)?.id ?? null
   const [search, setSearch] = useState<string | null>(null)
   const sections = useRef(new Map<string, HTMLElement>())
   const bar = useRef<HTMLDivElement>(null)
@@ -186,7 +191,9 @@ export function MenuPage({
     })
   }
 
-  useLayoutEffect(() => goTo(openAt, "instant"), [openAt])
+  useLayoutEffect(() => {
+    if (openAt !== null) goTo(openAt, "instant")
+  }, [openAt])
 
   useEffect(() => {
     const follow = () => {
@@ -226,8 +233,10 @@ export function MenuPage({
         <MenuBar
           title={active ? menuText(active.name) : t("Menu")}
           image={
-            itemsByCategory.get(activeId)?.find((item) => item.imageUrl)
-              ?.imageUrl ?? null
+            (activeId &&
+              itemsByCategory.get(activeId)?.find((item) => item.imageUrl)
+                ?.imageUrl) ||
+            null
           }
           categories={categories}
           activeId={activeId}
@@ -259,9 +268,11 @@ export function MenuPage({
         ))}
         {shown.length === 0 ? (
           <p role="status" className="py-16 text-center text-neutral-500">
-            {t("Nothing on the menu matches “{search}”.", {
-              search: search?.trim() ?? "",
-            })}
+            {empty !== undefined && words.length === 0
+              ? empty
+              : t("Nothing on the menu matches “{search}”.", {
+                  search: search?.trim() ?? "",
+                })}
           </p>
         ) : null}
       </main>

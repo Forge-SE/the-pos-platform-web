@@ -41,6 +41,8 @@ import { AccountSheet } from "@/features/guest/account-sheet"
 import { CartSheet } from "@/features/guest/cart-sheet"
 import type { DiningType } from "@/features/guest/cart-sheet"
 import { errorMessage } from "@/features/guest/guest-sheet"
+import { GUEST_IS_HALL } from "@/features/guest/hall-operations"
+import { HallVenueScreen } from "@/features/guest/hall-venue"
 import { ItemSheet } from "@/features/guest/item-sheet"
 import { isOff } from "@/features/menu/category-pause"
 import {
@@ -174,6 +176,12 @@ export function GuestVenueScreen({
   useEffect(() => rememberPointToken(slug, token), [slug, token])
 
   const venueQuery = useQuery(GUEST_VENUE, { variables: { slug, token } })
+  // Not cached, for the same reason as the waits below. If it fails, it's a restaurant.
+  const hallQuery = useQuery(GUEST_IS_HALL, {
+    variables: { slug, token },
+    skip: !token,
+    fetchPolicy: "no-cache",
+  })
   const menuQuery = useQuery(GUEST_MENU, { variables: { slug } })
   const pastOrders = useQuery(MY_GUEST_ORDERS, {
     variables: { limit: 20 },
@@ -555,7 +563,11 @@ export function GuestVenueScreen({
       />
     )
 
-  if (!venue || !themeReady)
+  // Only a walk-in code can open a food hall, so nobody else waits for the answer.
+  const maybeHall =
+    venue?.point?.kind === "WALK_IN" && hallQuery.loading && !hallQuery.data
+
+  if (!venue || !themeReady || maybeHall)
     return (
       <div className="mx-auto min-h-dvh max-w-lg animate-pulse bg-white">
         <div className="h-56 bg-neutral-200" />
@@ -572,6 +584,11 @@ export function GuestVenueScreen({
           </div>
         </div>
       </div>
+    )
+
+  if (token && hallQuery.data?.guestVenue.foodHall)
+    return (
+      <HallVenueScreen slug={slug} token={token} venue={venue} theme={theme} />
     )
 
   // The restaurant's own cover photo, or a dish from the menu until it sets one.

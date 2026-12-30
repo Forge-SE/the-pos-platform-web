@@ -1723,6 +1723,58 @@ const french: Record<string, string> = {
   Offers: "Offres",
   "Offers by text": "Offres par SMS",
   "Text offers": "Envoyer des offres par SMS",
+  "Food hall": "Espace de restauration",
+  "Several vendors behind one QR code. Guests order from any of them and pay once.":
+    "Plusieurs stands derrière un seul code QR. Les clients commandent auprès de chacun et paient une seule fois.",
+  "Could not load your food hall":
+    "Impossible de charger votre espace de restauration",
+  "Run a food hall": "Gérer un espace de restauration",
+  "Your walk-in QR codes open your vendors' menus instead of your own. Needs your own Paystack account.":
+    "Vos codes QR à emporter ouvrent les menus de vos stands au lieu du vôtre. Nécessite votre propre compte Paystack.",
+  "Connect Paystack in Payouts first.":
+    "Connectez d’abord Paystack dans Versements.",
+  Vendors: "Stands",
+  Vendor: "Stand",
+  "Paystack pays each vendor its own sales, less its share of Paystack's fee. You take no cut.":
+    "Paystack verse à chaque stand ses propres ventes, moins sa part des frais Paystack. Vous ne prélevez rien.",
+  "Waiting for them to agree": "En attente de leur accord",
+  Selling: "En vente",
+  "Needs a payout account": "Compte de versement requis",
+  "Vendor's sign-in code": "Code de connexion du stand",
+  Invite: "Inviter",
+  Confirm: "Confirmer",
+  "They find it in Settings, under Restaurant. Their owner has to agree and say where to be paid.":
+    "Il se trouve dans Paramètres, sous Restaurant. Leur propriétaire doit accepter et indiquer où être payé.",
+  "You sell in this food hall.": "Vous vendez dans cet espace de restauration.",
+  "This food hall invited you to sell there. You keep your own menu, kitchen screen and reports.":
+    "Cet espace de restauration vous invite à y vendre. Vous gardez votre menu, votre écran de cuisine et vos rapports.",
+  "Paid to": "Versé à",
+  "Agree and join": "Accepter et rejoindre",
+  "Change payout account": "Changer le compte de versement",
+  "Choose where to be paid": "Choisir où être payé",
+  "Leave food hall": "Quitter l’espace de restauration",
+  Decline: "Refuser",
+  "Payout account": "Compte de versement",
+  "Name on the account": "Nom du titulaire du compte",
+  "Bank or mobile money network": "Banque ou réseau mobile money",
+  "No bank matches.": "Aucune banque ne correspond.",
+  "Account or wallet number": "Numéro de compte ou de portefeuille",
+  "Enter the name on the account.": "Saisissez le nom du titulaire du compte.",
+  "Choose a bank or mobile money network.":
+    "Choisissez une banque ou un réseau mobile money.",
+  "Enter the account or wallet number, digits only.":
+    "Saisissez le numéro de compte ou de portefeuille, chiffres uniquement.",
+  "Could not load the banks. Close this and try again.":
+    "Impossible de charger les banques. Fermez et réessayez.",
+  "Food hall sales": "Ventes de l’espace de restauration",
+  "Orders guests paid for through your QR codes. What vendors sell at their own till isn't here.":
+    "Commandes payées par les clients via vos codes QR. Les ventes des stands à leur propre caisse n’y figurent pas.",
+  "Paystack fees": "Frais Paystack",
+  "To refund": "À rembourser",
+  "Whole food hall": "Tout l’espace",
+  "Could not load the sales.": "Impossible de charger les ventes.",
+  "Some paid orders couldn't be placed. Refund those guests in Paystack: each alert has the payment's reference.":
+    "Certaines commandes payées n’ont pas pu être passées. Remboursez ces clients dans Paystack : chaque alerte indique la référence du paiement.",
   "Text offers to guests who agreed to get them, and see who came back.":
     "Envoyez des offres par SMS aux clients qui les ont acceptées et voyez qui est revenu.",
   "The price of a text isn't set yet. You can prepare offers now and send them once it is.":

@@ -78,6 +78,7 @@ export function MainLayout() {
     settingsParam === "voice" ||
     settingsParam === "alerts" ||
     settingsParam === "qr" ||
+    settingsParam === "food-hall" ||
     settingsParam === "loyalty" ||
     settingsParam === "inventory" ||
     settingsParam === "integrations"
@@ -94,6 +95,7 @@ export function MainLayout() {
           settingsParam === "voice" ||
           settingsParam === "alerts" ||
           settingsParam === "qr" ||
+          settingsParam === "food-hall" ||
           settingsParam === "loyalty" ||
           settingsParam === "inventory" ||
           settingsParam === "integrations")))
@@ -337,6 +339,7 @@ export function MainLayout() {
                 settingsParam === "voice" ||
                 settingsParam === "alerts" ||
                 settingsParam === "qr" ||
+                settingsParam === "food-hall" ||
                 settingsParam === "loyalty" ||
                 settingsParam === "inventory" ||
                 settingsParam === "integrations" ||
@@ -377,6 +380,7 @@ export function MainLayout() {
             settingsParam === "voice" ||
             settingsParam === "alerts" ||
             settingsParam === "qr" ||
+            settingsParam === "food-hall" ||
             settingsParam === "loyalty" ||
             settingsParam === "inventory" ||
             settingsParam === "integrations" ||

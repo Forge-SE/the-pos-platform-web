@@ -431,6 +431,14 @@ const guestPaidRoute = createRoute({
   head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
 })
 
+const hallPaidRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/r/$slug/hall-paid",
+  validateSearch: guestPaidRoute.options.validateSearch,
+  component: lazyRouteComponent(() => import("@/pages/HallPaid"), "HallPaid"),
+  head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
+})
+
 const guestBillRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/pay",
@@ -479,6 +487,7 @@ export const routeTree = rootRoute.addChildren([
   readyScreenRoute,
   guestOrderRoute,
   guestPaidRoute,
+  hallPaidRoute,
   guestBillRoute,
   guestThanksRoute,
   guestStopOffersRoute,
