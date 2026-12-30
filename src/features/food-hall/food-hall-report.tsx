@@ -118,7 +118,7 @@ export function FoodHallReport() {
       {report && report.total.refundDue > 0 ? (
         <p role="status" className="mt-3 text-sm font-medium">
           {t(
-            "Some paid orders couldn't be placed. Refund those guests in Paystack: each alert has the payment's reference."
+            "Some paid orders couldn't be placed. Those guests are listed under Refunds to make."
           )}
         </p>
       ) : null}

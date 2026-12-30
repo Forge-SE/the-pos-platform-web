@@ -13,6 +13,7 @@ import {
   FOOD_HALL_REPORT,
   INVITE_VENDOR,
   JOIN_HALL,
+  MARK_REFUNDED,
 } from "./operations"
 import type { FoodHall, Membership } from "./operations"
 
@@ -25,6 +26,7 @@ const hall: FoodHall = {
     { id: "v1", name: "Jollof Spot", status: "ACTIVE", canBePaid: true },
     { id: "v2", name: "Grill House", status: "INVITED", canBePaid: false },
   ],
+  refundsDue: [],
 }
 const invited: Membership = {
   id: "m1",
@@ -83,9 +85,7 @@ it("lists the vendors, their sales and what to refund", async () => {
   show(hall, [])
   expect(await screen.findByText("Waiting for them to agree")).toBeTruthy()
   expect(screen.getByText("Selling")).toBeTruthy()
-  expect(
-    await screen.findByText(/Refund those guests in Paystack/)
-  ).toBeTruthy()
+  expect(await screen.findByText(/listed under Refunds to make/)).toBeTruthy()
   expect(screen.getAllByText(/90\.00/).length).toBe(2)
 })
 
@@ -109,8 +109,43 @@ it("invites by code and says why it was refused", async () => {
   )
 })
 
+it("marks a refund only after a second tap", async () => {
+  const marked = vi.fn()
+  const refund = {
+    id: "p1",
+    vendor: "Grill House",
+    amount: 4000,
+    reference: "hall-abc",
+    reason: null,
+    paidAt: "2026-12-30T12:00:00Z",
+  }
+  show(
+    { ...hall, refundsDue: [refund] },
+    [],
+    [
+      {
+        request: { query: MARK_REFUNDED, variables: { id: "p1" } },
+        result: () => {
+          marked()
+          return { data: { markFoodHallRefunded: hall } }
+        },
+      },
+    ]
+  )
+  expect(await screen.findByText("hall-abc")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: /^Mark as refunded/ }))
+  expect(marked).not.toHaveBeenCalled()
+  fireEvent.click(
+    screen.getByRole("button", { name: "Yes, I refunded it in Paystack" })
+  )
+  await vi.waitFor(() => expect(marked).toHaveBeenCalledOnce())
+})
+
 it("can't be switched on without Paystack", async () => {
-  show({ enabled: false, paystackConnected: false, vendors: [] }, [])
+  show(
+    { enabled: false, paystackConnected: false, vendors: [], refundsDue: [] },
+    []
+  )
   const toggle = await screen.findByRole("switch", { name: "Run a food hall" })
   expect(
     toggle.hasAttribute("disabled") ||
@@ -122,7 +157,7 @@ it("can't be switched on without Paystack", async () => {
 it("has the vendor say where to be paid before joining", async () => {
   const joined = vi.fn()
   show(
-    { enabled: false, paystackConnected: true, vendors: [] },
+    { enabled: false, paystackConnected: true, vendors: [], refundsDue: [] },
     [invited],
     [
       {

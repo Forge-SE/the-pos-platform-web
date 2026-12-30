@@ -607,6 +607,8 @@ export const guestFrench: Record<string, string> = {
   "Note for {name}": "Note pour {name}",
   "Back to the vendors": "Retour aux stands",
   "Sending your order to {name}…": "Envoi de votre commande à {name}…",
+  "{name} couldn't take this order. {amount} was sent back to you.":
+    "{name} n’a pas pu prendre cette commande. {amount} vous ont été renvoyés.",
   "{name} couldn't take this order. You are owed {amount} back. Ask staff here if it hasn't arrived.":
     "{name} n’a pas pu prendre cette commande. {amount} doivent vous être remboursés. Demandez au personnel sur place si vous n’avez rien reçu.",
 }

@@ -14,16 +14,18 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Switch } from "@/components/ui/switch"
-import { mutationMessage } from "@/features/menu/model"
+import { formatMoney, mutationMessage } from "@/features/menu/model"
 import { FoodHallReport } from "./food-hall-report"
 import {
   FOOD_HALL,
   INVITE_VENDOR,
+  FOOD_HALL_REPORT,
   LEAVE_HALL,
+  MARK_REFUNDED,
   REMOVE_VENDOR,
   SET_FOOD_HALL,
 } from "./operations"
-import type { FoodHall, Membership } from "./operations"
+import type { FoodHall, Membership, Refund } from "./operations"
 import { PayoutForm } from "./payout-form"
 
 /** Owners only: it decides who sells here and where the money goes. */
@@ -43,6 +45,12 @@ export function FoodHallSettings() {
       <SettingsBody>
         {data ? (
           <>
+            {data.foodHall.refundsDue.length > 0 ? (
+              <RefundsDue
+                refunds={data.foodHall.refundsDue}
+                onChanged={refetch}
+              />
+            ) : null}
             {data.foodHallMemberships.map((membership) => (
               <MembershipRow
                 key={membership.id}
@@ -91,6 +99,87 @@ function useChange(onChanged: () => Promise<unknown>) {
     </p>
   ) : null
   return { busy, change, problem }
+}
+
+/** Guests who paid for an order its vendor couldn't take. */
+function RefundsDue({
+  refunds,
+  onChanged,
+}: {
+  refunds: Refund[]
+  onChanged: () => Promise<unknown>
+}) {
+  const { t, locale } = useLanguage()
+  const { busy, change, problem } = useChange(onChanged)
+  // The report counts it as refunded from now on.
+  const [mark] = useMutation(MARK_REFUNDED, {
+    refetchQueries: [FOOD_HALL_REPORT],
+  })
+  const [marking, setMarking] = useState<string | null>(null)
+  return (
+    <section
+      aria-labelledby="hall-refunds"
+      className="border-b border-dashed border-border/70 py-6"
+    >
+      <h3 id="hall-refunds" className="text-sm font-medium">
+        {t("Refunds to make")}
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        {t(
+          "Make each refund in Paystack first, then mark it here. Marking it doesn't send any money."
+        )}
+      </p>
+      <ul className="mt-4 grid gap-2">
+        {refunds.map((refund) => (
+          <li
+            key={refund.id}
+            className="flex flex-wrap items-center gap-3 rounded-md border border-border/70 px-3 py-2 text-sm"
+          >
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="font-medium">
+                {formatMoney(refund.amount)} · {refund.vendor}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {refund.paidAt
+                  ? new Date(refund.paidAt).toLocaleString(locale, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })
+                  : null}
+              </p>
+              <p className="text-xs break-all text-muted-foreground select-all">
+                {refund.reference}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant={marking === refund.id ? "default" : "outline"}
+              disabled={busy}
+              aria-label={
+                marking === refund.id
+                  ? undefined
+                  : `${t("Mark as refunded")}: ${formatMoney(refund.amount)}, ${refund.vendor}`
+              }
+              onClick={() =>
+                marking === refund.id
+                  ? void change(() =>
+                      mark({ variables: { id: refund.id } })
+                    ).then(() => setMarking(null))
+                  : setMarking(refund.id)
+              }
+            >
+              {t(
+                marking === refund.id
+                  ? "Yes, I refunded it in Paystack"
+                  : "Mark as refunded"
+              )}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {problem}
+    </section>
+  )
 }
 
 function Hall({

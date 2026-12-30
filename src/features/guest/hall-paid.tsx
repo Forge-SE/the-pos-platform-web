@@ -28,6 +28,7 @@ const GIVE_UP_AFTER = 80
 /** Nothing more will change for this vendor's part. */
 const finished = (part: HallPart) =>
   part.status === "REFUND_DUE" ||
+  part.status === "REFUNDED" ||
   part.order?.status === "COMPLETED" ||
   part.order?.status === "CANCELLED"
 
@@ -168,6 +169,13 @@ function VendorOrder({ part, currency }: { part: HallPart; currency: string }) {
         <p role="status" className="mt-2 text-sm font-semibold text-amber-800">
           {t(
             "{name} couldn't take this order. You are owed {amount} back. Ask staff here if it hasn't arrived.",
+            { name: part.vendor, amount }
+          )}
+        </p>
+      ) : part.status === "REFUNDED" ? (
+        <p role="status" className="mt-2 text-sm text-neutral-600">
+          {t(
+            "{name} couldn't take this order. {amount} was sent back to you.",
             { name: part.vendor, amount }
           )}
         </p>

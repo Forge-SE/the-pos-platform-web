@@ -1773,8 +1773,13 @@ const french: Record<string, string> = {
   "To refund": "À rembourser",
   "Whole food hall": "Tout l’espace",
   "Could not load the sales.": "Impossible de charger les ventes.",
-  "Some paid orders couldn't be placed. Refund those guests in Paystack: each alert has the payment's reference.":
-    "Certaines commandes payées n’ont pas pu être passées. Remboursez ces clients dans Paystack : chaque alerte indique la référence du paiement.",
+  "Some paid orders couldn't be placed. Those guests are listed under Refunds to make.":
+    "Certaines commandes payées n’ont pas pu être passées. Ces clients figurent sous Remboursements à faire.",
+  "Refunds to make": "Remboursements à faire",
+  "Make each refund in Paystack first, then mark it here. Marking it doesn't send any money.":
+    "Effectuez d’abord chaque remboursement dans Paystack, puis marquez-le ici. Cela n’envoie pas d’argent.",
+  "Mark as refunded": "Marquer comme remboursé",
+  "Yes, I refunded it in Paystack": "Oui, je l’ai remboursé dans Paystack",
   "Text offers to guests who agreed to get them, and see who came back.":
     "Envoyez des offres par SMS aux clients qui les ont acceptées et voyez qui est revenu.",
   "The price of a text isn't set yet. You can prepare offers now and send them once it is.":

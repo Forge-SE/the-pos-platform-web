@@ -6,6 +6,16 @@ export interface FoodHall {
   enabled: boolean
   paystackConnected: boolean
   vendors: { id: string; name: string; status: Status; canBePaid: boolean }[]
+  refundsDue: Refund[]
+}
+export interface Refund {
+  id: string
+  vendor: string
+  amount: number
+  /** Finds the payment in Paystack. */
+  reference: string
+  reason: string | null
+  paidAt: string | null
 }
 export interface Membership {
   id: string
@@ -27,7 +37,7 @@ export interface Totals {
 }
 export type VendorTotals = Totals & { vendorId: string; name: string }
 
-const HALL = `enabled paystackConnected vendors { id name status canBePaid }`
+const HALL = `enabled paystackConnected vendors { id name status canBePaid } refundsDue { id vendor amount reference reason paidAt }`
 const MEMBERSHIP = `id hallName status account { name bank last4 }`
 const TOTALS = `orders sales fees refunded refundDue`
 
@@ -89,6 +99,15 @@ export const REMOVE_VENDOR: TypedDocumentNode<
 > = gql`
   mutation RemoveFoodHallVendor($id: ID!) {
     removeFoodHallVendor(id: $id) { ${HALL} }
+  }
+`
+
+export const MARK_REFUNDED: TypedDocumentNode<
+  { markFoodHallRefunded: FoodHall },
+  { id: string }
+> = gql`
+  mutation MarkFoodHallRefunded($id: ID!) {
+    markFoodHallRefunded(id: $id) { ${HALL} }
   }
 `
 

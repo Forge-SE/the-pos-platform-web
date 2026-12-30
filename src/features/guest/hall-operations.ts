@@ -30,7 +30,7 @@ export interface HallPart {
   id: string
   vendor: string
   /** REFUND_DUE: paid, but this vendor couldn't take the order. */
-  status: "PENDING" | "PLACED" | "REFUND_DUE"
+  status: "PENDING" | "PLACED" | "REFUND_DUE" | "REFUNDED"
   amount: number
   order: GuestOrder | null
 }
