@@ -33,6 +33,7 @@ function held(record: GuestRecord, t: Translate, language: GuestLanguage) {
         ? t("1 rating")
         : t("{count} ratings", { count: record.ratings })
       : "",
+    record.points == null ? "" : t("{count} points", { count: record.points }),
     record.orderTexts ? t("May text you when an order is ready") : "",
     record.offers ? t("May text you offers") : "",
   ].filter(Boolean)

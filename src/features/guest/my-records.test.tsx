@@ -23,6 +23,7 @@ const record = (slug: string, restaurantName: string) => ({
   lastVisitAt: "2026-12-20T12:00:00.000Z",
   totalSpent: 45000,
   ratings: 1,
+  points: 120,
   orderTexts: true,
   offers: false,
 })

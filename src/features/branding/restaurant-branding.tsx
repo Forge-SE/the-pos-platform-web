@@ -15,6 +15,7 @@ import {
   PlugsConnectedIcon,
   QrCodeIcon,
   SpinnerGapIcon,
+  StarIcon,
   StorefrontIcon,
   WalletIcon,
   WarningCircleIcon,
@@ -29,6 +30,7 @@ import {
 import { AlertSettings } from "@/features/alerts/alert-settings"
 import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
+import { LoyaltySettings } from "@/features/loyalty/loyalty-settings"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
@@ -94,6 +96,7 @@ type SettingsSection =
   | "subscription"
   | "payouts"
   | "qr"
+  | "loyalty"
   | "inventory"
   | "integrations"
   | "alerts"
@@ -105,6 +108,7 @@ const sections = [
   { id: "subscription", label: "Subscription", icon: CreditCardIcon },
   { id: "payouts", label: "Payouts", icon: WalletIcon },
   { id: "qr", label: "QR ordering", icon: QrCodeIcon },
+  { id: "loyalty", label: "Loyalty points", icon: StarIcon },
   { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "integrations", label: "Integrations", icon: PlugsConnectedIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
@@ -152,6 +156,7 @@ export function RestaurantBranding({
         section === "voice" ||
         section === "alerts" ||
         section === "integrations" ||
+        section === "loyalty" ||
         section === "inventory",
     }
   )
@@ -214,6 +219,7 @@ export function RestaurantBranding({
               (item) =>
                 (item.id !== "voice" &&
                   item.id !== "qr" &&
+                  item.id !== "loyalty" &&
                   item.id !== "integrations") ||
                 canManage
             )
@@ -446,6 +452,12 @@ export function RestaurantBranding({
           </QrOrderingSettings>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
+        ))}
+      {section === "loyalty" &&
+        (has("CUSTOMERS") ? (
+          canManage && <LoyaltySettings />
+        ) : (
+          <FeatureLocked feature="CUSTOMERS" />
         ))}
       {section === "inventory" &&
         (has("INVENTORY") ? (

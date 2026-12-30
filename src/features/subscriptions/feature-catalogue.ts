@@ -35,11 +35,16 @@ export const FEATURE_COPY: Record<
   },
   CUSTOMERS: {
     label: "Customers",
-    description: "Keep customer details and see what they order.",
+    description:
+      "Keep customer details, see what they order, and give loyalty points.",
   },
   ORDER_READY_SMS: {
     label: "Order-ready texts",
     description: "Text customers when their order is ready.",
+  },
+  OFFER_TEXTS: {
+    label: "Offers by text",
+    description: "Text offers to guests who agreed to get them.",
   },
   PERFORMANCE: {
     label: "Performance reports",

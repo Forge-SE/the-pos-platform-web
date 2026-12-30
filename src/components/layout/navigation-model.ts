@@ -1,6 +1,7 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
   ChartLineUpIcon,
+  ChatTextIcon,
   CookingPotIcon,
   PackageIcon,
   ForkKnifeIcon,
@@ -15,7 +16,7 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react"
 import type { AccessTokenProfile } from "@/lib/auth-token"
-import { hasPermission } from "@/lib/permissions"
+import { hasPermission, sendsOffers } from "@/lib/permissions"
 import { cooks, hasRole, manages, sellsAndCooks } from "@/lib/roles"
 import type { RoleHolder } from "@/lib/roles"
 import type { Permission } from "@/lib/permissions"
@@ -103,6 +104,12 @@ export const managementNavigation = [
     permission: "REPORTS_VIEW",
   },
   {
+    label: "Offers",
+    to: "/offers",
+    icon: ChatTextIcon,
+    permission: "OFFERS_SEND",
+  },
+  {
     label: "Taxes",
     to: "/taxes",
     icon: PercentIcon,
@@ -141,6 +148,7 @@ export function seesManagementItem(
   }
   // What the restaurant earns, and where it is paid.
   if (item.to === "/payments") return hasRole(profile, "OWNER")
+  if (item.to === "/offers") return sendsOffers(profile)
   if (item.to === "/shift") return true
   // Anyone on the floor: whoever takes orders or payments.
   if (item.to === "/tables")
