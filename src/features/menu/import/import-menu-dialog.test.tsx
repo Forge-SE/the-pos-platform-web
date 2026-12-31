@@ -238,8 +238,11 @@ describe("importing a menu", () => {
     )
     fireEvent.click(button("Save to menu"))
     expect((await screen.findByRole("alert")).textContent).toContain("Item 1")
-    expect(document.activeElement).toBe(
-      screen.getByRole("listitem", { name: /jollof/ })
+    // The focus moves just after the message shows.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("listitem", { name: /jollof/ })
+      )
     )
     expect(onImported).not.toHaveBeenCalled()
   })

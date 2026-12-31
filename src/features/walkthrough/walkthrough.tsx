@@ -138,6 +138,7 @@ function WalkthroughCard({
   const compact = useMediaQuery("(max-width: 1023px)")
   const paused = useSyncExternalStore(watchPage, somethingOpen, () => false)
   const card = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const returnTo = useRef<Element | null>(null)
   const focused = useRef(false)
@@ -152,6 +153,11 @@ function WalkthroughCard({
     !mobileNavigationFor(profile).some(
       (item) => item.to === step.to && !item.desk
     )
+
+  // A long step may have been scrolled; the next one starts at its top.
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = 0
+  }, [step.id])
 
   useLayoutEffect(() => {
     if (paused) return
@@ -247,7 +253,7 @@ function WalkthroughCard({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-body`}
         tabIndex={-1}
-        className={`motion-enter fixed z-[61] rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+        className={`motion-enter fixed z-[61] flex max-h-[min(32rem,calc(100dvh-var(--mobile-nav-clearance,0px)-2rem))] flex-col rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
           beside
             ? "w-80"
             : "inset-x-4 bottom-[calc(var(--mobile-nav-clearance,0px)+0.5rem)] mx-auto max-w-sm lg:bottom-6"
@@ -258,7 +264,11 @@ function WalkthroughCard({
             : undefined
         }
       >
-        <div aria-live="polite">
+        <div
+          ref={content}
+          aria-live="polite"
+          className="min-h-0 overflow-y-auto"
+        >
           <p className="text-xs font-medium text-muted-foreground tabular-nums">
             {position} {t("of")} {count}
           </p>
@@ -273,10 +283,17 @@ function WalkthroughCard({
             className="mt-1.5 text-sm leading-6 text-muted-foreground"
           >
             <p>{t(step.body)}</p>
+            {step.tips.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                {step.tips.map((tip) => (
+                  <li key={tip}>{t(tip)}</li>
+                ))}
+              </ul>
+            )}
             {underMore && <p>{t("You’ll find it under More.")}</p>}
           </div>
         </div>
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex shrink-0 items-center gap-2">
           {!last && (
             <Button variant="ghost" className="-ml-3 h-11" onClick={close}>
               {t("Skip")}

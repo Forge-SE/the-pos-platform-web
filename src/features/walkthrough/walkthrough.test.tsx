@@ -87,10 +87,13 @@ describe("walkthrough", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Next" })
     )
-    press("Next")
-    press("Next")
-    press("Next")
-    expect(screen.getByText("Take the payment")).toBeTruthy()
+    for (
+      let left = 20;
+      left && screen.queryByRole("button", { name: "Next" });
+      left--
+    )
+      press("Next")
+    expect(screen.getByText("Make it yours")).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
     expect(walkthroughSeen("ama")).toBe(false)
     press("Done")
@@ -108,6 +111,16 @@ describe("walkthrough", () => {
     render(tour())
     await wait()
     expect(card()).toBeNull()
+  })
+
+  it("starts each step at its top, however far the last was scrolled", async () => {
+    render(tour())
+    await wait()
+    press("Next")
+    const content = card()!.querySelector("[aria-live]")!
+    content.scrollTop = 80
+    press("Next")
+    expect(content.scrollTop).toBe(0)
   })
 
   it("remembers each person apart on a shared till", async () => {
