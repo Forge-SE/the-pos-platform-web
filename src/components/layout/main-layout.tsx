@@ -78,6 +78,7 @@ export function MainLayout() {
     settingsParam === "voice" ||
     settingsParam === "alerts" ||
     settingsParam === "qr" ||
+    settingsParam === "loyalty" ||
     settingsParam === "inventory" ||
     settingsParam === "integrations"
       ? settingsParam
@@ -93,6 +94,7 @@ export function MainLayout() {
           settingsParam === "voice" ||
           settingsParam === "alerts" ||
           settingsParam === "qr" ||
+          settingsParam === "loyalty" ||
           settingsParam === "inventory" ||
           settingsParam === "integrations")))
 
@@ -335,6 +337,7 @@ export function MainLayout() {
                 settingsParam === "voice" ||
                 settingsParam === "alerts" ||
                 settingsParam === "qr" ||
+                settingsParam === "loyalty" ||
                 settingsParam === "inventory" ||
                 settingsParam === "integrations" ||
                 settingsParam === "preferences"
@@ -374,6 +377,7 @@ export function MainLayout() {
             settingsParam === "voice" ||
             settingsParam === "alerts" ||
             settingsParam === "qr" ||
+            settingsParam === "loyalty" ||
             settingsParam === "inventory" ||
             settingsParam === "integrations" ||
             settingsParam === "restaurant" ||

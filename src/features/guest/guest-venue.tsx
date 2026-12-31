@@ -7,7 +7,7 @@ import {
   useState,
 } from "react"
 import type { ReactNode } from "react"
-import { useMutation, useQuery } from "@apollo/client/react"
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 import {
   BagIcon,
   CaretDownIcon,
@@ -59,6 +59,14 @@ import {
 } from "@/features/guest/order-tracker"
 import { DRINKS, buildRound, isRoundDue } from "@/features/guest/round"
 import { pauseNotice, withPauses } from "@/features/guest/pauses"
+import {
+  GUEST_LOYALTY,
+  JOIN_LOYALTY,
+  MY_ORDER_POINTS,
+  rewardInUse,
+} from "@/features/guest/points"
+import type { GuestReward } from "@/features/guest/points"
+import { PointsCard, PointsSheet } from "@/features/guest/points-sheet"
 import { WaitLine } from "@/features/guest/wait-line"
 import {
   GUEST_FOR_YOU,
@@ -113,13 +121,16 @@ export function GuestVenueScreen({
   const cart = useCart(slug)
   const [openItem, setOpenItem] = useState<GuestMenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
-  /** The open item was offered in the cart, which is where the guest returns to. */
-  const [fromCart, setFromCart] = useState(false)
+  /** Why the item is open, when the guest goes to the cart after it. */
+  const [fromCart, setFromCart] = useState<"suggested" | "reward" | null>(null)
+  const [pointsOpen, setPointsOpen] = useState(false)
+  const [rewardId, setRewardId] = useState<string | null>(null)
   const [tabOpen, setTabOpen] = useState(false)
   const [joins, setJoins] = useState(0)
   const [accountOpen, setAccountOpen] = useState(false)
   const [signIn, setSignIn] = useState<{
     reason?: string
+    phoneFirst?: boolean
     then?: () => void
   } | null>(null)
   const [diningType, setDiningType] = useState<DiningType>("DINE_IN")
@@ -196,6 +207,16 @@ export function GuestVenueScreen({
     skip: !session,
     fetchPolicy: "cache-and-network",
   })
+  const client = useApolloClient()
+  // An extra as well: without points, or an answer, nothing shows.
+  const loyaltyQuery = useQuery(GUEST_LOYALTY, { variables: { slug } })
+  const loyalty = loyaltyQuery.data?.guestLoyalty ?? null
+  const [joinLoyalty] = useMutation(JOIN_LOYALTY)
+  const orderPoints = useQuery(MY_ORDER_POINTS, {
+    variables: { slug },
+    skip: !ordersOpen || !session || !loyalty,
+    fetchPolicy: "cache-and-network",
+  })
   const orders = recentOrders.data?.myRecentOrders ?? []
   const following = orders.some((order) => isInProgress(order, now))
   const { startPolling, stopPolling } = recentOrders
@@ -211,6 +232,7 @@ export function GuestVenueScreen({
   const refetchWaits = waitsQuery.refetch
   const refetchDiet = dietQuery.refetch
   const refetchPauses = pausesQuery.refetch
+  const refetchLoyalty = loyaltyQuery.refetch
   /** What can be ordered changes during service. What is on screen stays if this fails. */
   const refresh = useCallback(() => {
     refetchVenue().catch(() => undefined)
@@ -218,7 +240,15 @@ export function GuestVenueScreen({
     refetchWaits().catch(() => undefined)
     refetchDiet().catch(() => undefined)
     refetchPauses().catch(() => undefined)
-  }, [refetchVenue, refetchMenu, refetchWaits, refetchDiet, refetchPauses])
+    refetchLoyalty().catch(() => undefined)
+  }, [
+    refetchVenue,
+    refetchMenu,
+    refetchWaits,
+    refetchDiet,
+    refetchPauses,
+    refetchLoyalty,
+  ])
   useEffect(() => {
     const onReturn = () => {
       if (document.visibilityState === "visible") refresh()
@@ -291,7 +321,16 @@ export function GuestVenueScreen({
     if (!cartOpen) return
     refetchWaits().catch(() => undefined)
     refetchPauses().catch(() => undefined)
-  }, [cartOpen, refetchWaits, refetchPauses])
+    refetchLoyalty().catch(() => undefined)
+  }, [cartOpen, refetchWaits, refetchPauses, refetchLoyalty])
+  // Points belong to the account, which signing in or out changes.
+  const accountId = session?.account.id
+  const pointsFor = useRef(accountId)
+  useEffect(() => {
+    if (pointsFor.current === accountId) return
+    pointsFor.current = accountId
+    refetchLoyalty().catch(() => undefined)
+  }, [accountId, refetchLoyalty])
 
   const reorderNames = useMemo(
     () =>
@@ -395,6 +434,7 @@ export function GuestVenueScreen({
     tabOpen ||
     ordersOpen ||
     accountOpen ||
+    pointsOpen ||
     signIn !== null
   const roundDue =
     round != null &&
@@ -456,6 +496,56 @@ export function GuestVenueScreen({
       modifiers: [],
       notes: "",
     })
+
+  /** Rejects when it didn't work, for the sheet to say why. */
+  const joinPoints = async () => {
+    await joinLoyalty({
+      variables: { slug },
+      update: (cache, { data }) => {
+        if (data)
+          cache.writeQuery({
+            query: GUEST_LOYALTY,
+            variables: { slug },
+            data: { guestLoyalty: data.joinLoyalty },
+          })
+      },
+    })
+  }
+  const confirmPhoneForPoints = () => {
+    setPointsOpen(false)
+    setSignIn({
+      reason: guestText(
+        "Your points are kept on your phone number. We'll text you a code to confirm it."
+      ),
+      phoneFirst: true,
+      then: () => {
+        void joinPoints()
+          // The sheet still offers to join.
+          .catch(() => undefined)
+          .finally(() => {
+            setPointsOpen(true)
+            // Confirming may have moved the guest to the account they had.
+            void client.refetchQueries({ include: "active" })
+          })
+      },
+    })
+  }
+
+  /** One tap: puts a free item in the cart if it isn't there, then shows the price. */
+  const claimReward = (reward: GuestReward) => {
+    setRewardId(reward.id)
+    setPointsOpen(false)
+    const item = menuItems.find(({ id }) => id === reward.menuItemId)
+    const inCart = cart.lines.some((line) => line.menuItemId === item?.id)
+    if (!item || inCart) return setCartOpen(true)
+    if (canQuickAdd(item)) {
+      quickAdd(item)
+      return setCartOpen(true)
+    }
+    setCartOpen(false)
+    setFromCart("reward")
+    setOpenItem(item)
+  }
 
   if (venueQuery.error && !venue)
     return (
@@ -693,6 +783,14 @@ export function GuestVenueScreen({
               onOpen={() => setOrdersOpen(true)}
             />
 
+            {loyalty ? (
+              <PointsCard
+                loyalty={loyalty}
+                currency={currency}
+                onOpen={() => setPointsOpen(true)}
+              />
+            ) : null}
+
             {again && canOrder && cart.count === 0 ? (
               <AnotherRound
                 lines={again.lines}
@@ -833,6 +931,7 @@ export function GuestVenueScreen({
         orders={orders}
         now={now}
         currency={currency}
+        points={orderPoints.data?.myRecentOrders}
         loading={gettingOrder || (recentOrders.loading && orders.length === 0)}
         error={
           recentOrders.error && orders.length === 0
@@ -852,10 +951,12 @@ export function GuestVenueScreen({
         onClose={() => {
           setOpenItem(null)
           if (fromCart) setCartOpen(true)
-          setFromCart(false)
+          setFromCart(null)
         }}
         onAdd={(line) =>
-          cart.add(fromCart ? { ...line, suggested: true } : line)
+          cart.add(
+            fromCart === "suggested" ? { ...line, suggested: true } : line
+          )
         }
       />
       {token ? (
@@ -884,8 +985,18 @@ export function GuestVenueScreen({
           }}
           onEditProfile={() => setAccountOpen(true)}
           roomChargeAllowed={roomChargeQuery.data?.roomChargeAllowed}
+          loyalty={loyalty}
+          rewardId={rewardId}
+          onUseReward={claimReward}
+          onRemoveReward={() => setRewardId(null)}
+          onOpenPoints={() => {
+            setCartOpen(false)
+            setPointsOpen(true)
+          }}
           onRoomCharge={() => {
             setCartOpen(false)
+            setRewardId(null)
+            void refetchLoyalty().catch(() => undefined)
             // Its status shows at the top of the front page.
             homeScroll.current = 0
             if (menuOpen) window.history.back()
@@ -900,11 +1011,13 @@ export function GuestVenueScreen({
           menuItems={safeToOffer(menuItems, session?.account.allergyNotes)}
           onChoose={(item) => {
             setCartOpen(false)
-            setFromCart(true)
+            setFromCart("suggested")
             setOpenItem(item)
           }}
           onPlaced={() => {
             setCartOpen(false)
+            setRewardId(null)
+            void refetchLoyalty().catch(() => undefined)
             setOrdersOpen(true)
             setGettingOrder(true)
             void recentOrders
@@ -937,7 +1050,23 @@ export function GuestVenueScreen({
           session={session}
         />
       ) : null}
+      {loyalty ? (
+        <PointsSheet
+          open={pointsOpen}
+          onOpenChange={setPointsOpen}
+          loyalty={loyalty}
+          restaurantName={venue.restaurant.name}
+          currency={currency}
+          menuItems={menuItems}
+          inUseId={rewardInUse(loyalty, rewardId, cart.lines)?.id ?? null}
+          onJoin={joinPoints}
+          onConfirmPhone={confirmPhoneForPoints}
+          onUse={canOrder ? claimReward : undefined}
+          onRemove={() => setRewardId(null)}
+        />
+      ) : null}
       <SignInSheet
+        phoneFirst={signIn?.phoneFirst}
         open={signIn !== null}
         onOpenChange={(open) => {
           if (!open) setSignIn(null)
