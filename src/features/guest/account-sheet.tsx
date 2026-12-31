@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react"
 
+import { BirthdayFields } from "@/components/birthday-fields"
+import { isWholeBirthday } from "@/lib/birthday"
 import { cn } from "@/lib/utils"
 import { useGuestLanguage } from "@/features/guest/guest-language"
 import {
@@ -37,7 +39,7 @@ export function AccountSheet({
   onOpenChange: (open: boolean) => void
   session: GuestSession
 }) {
-  const { t } = useGuestLanguage()
+  const { t, language } = useGuestLanguage()
   const client = useApolloClient()
   const account = session.account
   const [name, setName] = useState(account.displayName ?? "")
@@ -45,6 +47,7 @@ export function AccountSheet({
   const [allergies, setAllergies] = useState(account.allergies)
   const [dietary, setDietary] = useState(account.dietaryPreferences)
   const [notes, setNotes] = useState(account.allergyNotes ?? "")
+  const [birthday, setBirthday] = useState(account.birthday ?? "")
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -56,6 +59,7 @@ export function AccountSheet({
     setAllergies(account.allergies)
     setDietary(account.dietaryPreferences)
     setNotes(account.allergyNotes ?? "")
+    setBirthday(account.birthday ?? "")
     setError(null)
     setConfirmDelete(false)
   }, [open, account])
@@ -85,6 +89,10 @@ export function AccountSheet({
         variables: {
           input: {
             displayName: name.trim() || null,
+            // Only when changed, so an older phone can't undo it.
+            ...(birthday === (account.birthday ?? "")
+              ? {}
+              : { birthday: birthday || null }),
             ...(account.phoneVerified
               ? {}
               : { contactPhone: contactPhone.trim() || null }),
@@ -160,7 +168,7 @@ export function AccountSheet({
           <GuestError message={error} />
           <GuestButton
             className="w-full"
-            disabled={updateState.loading}
+            disabled={updateState.loading || !isWholeBirthday(birthday)}
             onClick={() => void save()}
           >
             {updateState.loading
@@ -250,6 +258,32 @@ export function AccountSheet({
             className="w-full resize-none rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
           />
         </label>
+
+        {account.phoneVerified ? (
+          <section>
+            <h3 className="mb-2 text-sm font-semibold">
+              {t("Birthday")}{" "}
+              <span className="font-normal text-neutral-400">
+                {t("(optional)")}
+              </span>
+            </h3>
+            <BirthdayFields
+              value={birthday}
+              onChange={(next) => {
+                setSaved(false)
+                setBirthday(next)
+              }}
+              locale={language === "en" ? "en-GH" : language}
+              labels={{ day: t("Day"), month: t("Month") }}
+              className="h-12 flex-1 rounded-2xl border border-neutral-200 bg-white px-4 outline-none focus:border-neutral-900"
+            />
+            <p className="mt-2 text-xs text-neutral-500">
+              {t(
+                "Add it if you'd like birthday offers by text. Only restaurants you get offers from see it. Clear it any time."
+              )}
+            </p>
+          </section>
+        ) : null}
 
         {open ? <MyOffers /> : null}
         {open ? <MyRecords /> : null}

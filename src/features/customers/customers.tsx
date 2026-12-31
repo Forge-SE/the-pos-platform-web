@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { CustomerProfile } from "@/features/customers/customer-profile"
+import { CustomerPoints } from "@/features/loyalty/customer-points"
 import { formatMoney } from "@/features/menu/model"
 import { useTablePagination } from "@/lib/table-state"
 import { RATING_FIELDS, RatingList } from "@/features/ratings/ratings"
@@ -187,7 +188,7 @@ export function Customers() {
   return (
     <SectionPage
       title="Customers"
-      description="Contact details, order history, and order-ready message status."
+      description="Contact details, order history, and the texts each customer got."
       fillHeight
     >
       <div className="content-region mt-6 overflow-hidden rounded-md lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
@@ -249,7 +250,7 @@ export function Customers() {
                 <StatusBadge
                   tone={row.consentStatus === "granted" ? "success" : "neutral"}
                 >
-                  {row.consentStatus === "granted" ? "Allowed" : "Stopped"}
+                  {row.consentStatus === "granted" ? "Allowed" : "Off"}
                 </StatusBadge>
               ),
             },
@@ -309,7 +310,7 @@ export function Customers() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     {selected?.consentStatus === "granted"
                       ? "Customer agreed at checkout"
-                      : "Messages stopped"}
+                      : "Hasn't agreed, or stopped them"}
                   </p>
                 </div>
                 {selected?.consentStatus === "granted" && (
@@ -349,6 +350,7 @@ export function Customers() {
                 </p>
               )}
               {selected && <CustomerProfile customerId={selected.id} />}
+              {selected && <CustomerPoints customerId={selected.id} />}
               {history.loading && !history.data ? (
                 <p className="text-sm text-muted-foreground">
                   Loading history…
@@ -406,7 +408,10 @@ export function Customers() {
                           <li key={message.id} className="py-3 text-sm">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium">
-                                Order ready · {message.status}
+                                {message.kind === "order_ready"
+                                  ? "Order ready"
+                                  : "Offer"}{" "}
+                                · {message.status}
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {dateTime(message.createdAt)}

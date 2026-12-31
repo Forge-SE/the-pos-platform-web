@@ -405,6 +405,12 @@ export const guestFrench: Record<string, string> = {
   "May text you when an order is ready":
     "Peut vous envoyer un SMS quand une commande est prête",
   "May text you offers": "Peut vous envoyer des offres par SMS",
+  "Birthday {date}": "Anniversaire : {date}",
+  Birthday: "Anniversaire",
+  Day: "Jour",
+  Month: "Mois",
+  "Add it if you'd like birthday offers by text. Only restaurants you get offers from see it. Clear it any time.":
+    "Ajoutez-le si vous souhaitez recevoir des offres d’anniversaire par SMS. Seuls les restaurants dont vous recevez les offres le voient. Effacez-le quand vous voulez.",
   "Delete what {restaurant} holds": "Supprimer ce que garde {restaurant}",
   Delete: "Supprimer",
   "Deleting…": "Suppression…",
@@ -542,4 +548,67 @@ export const guestFrench: Record<string, string> = {
     "Ce lien n’est pas valide. Ouvrez-le à nouveau depuis le SMS.",
   "This visit can’t be rated any more.":
     "Cette visite ne peut plus être notée.",
+  "{count} points": "{count} points",
+  "Collect points here": "Cumulez des points ici",
+  "1 point for every {amount} you spend.":
+    "1 point tous les {amount} dépensés.",
+  "You can claim: {reward}": "Vous pouvez obtenir : {reward}",
+  "{count} more for: {reward}": "Encore {count} pour : {reward}",
+  "You earn more each time you pay.": "Vous en gagnez à chaque paiement.",
+  "Free: {item}": "Offert : {item}",
+  "{amount} off your order": "{amount} de réduction sur votre commande",
+  "Not available now": "Pas disponible pour le moment",
+  "{count} to go": "Encore {count}",
+  "Remove {name}": "Retirer {name}",
+  "Use {name}": "Utiliser {name}",
+  Use: "Utiliser",
+  "Joining…": "Inscription…",
+  Join: "S’inscrire",
+  "Join with my phone number": "M’inscrire avec mon numéro",
+  "{restaurant} keeps your name and number with your points. Joining doesn't sign you up for offers.":
+    "{restaurant} garde votre nom et votre numéro avec vos points. S’inscrire ne vous abonne pas aux offres.",
+  "To join, give staff your phone number when you order.":
+    "Pour vous inscrire, donnez votre numéro au personnel lorsque vous commandez.",
+  Rewards: "Récompenses",
+  Reward: "Récompense",
+  "Rewards to spend them on are coming soon.":
+    "Les récompenses arrivent bientôt.",
+  "Join to earn {count} points with this order":
+    "Inscrivez-vous pour gagner {count} points avec cette commande",
+  "Your points: {count}": "Vos points : {count}",
+  "You'll earn {count} points once this is paid.":
+    "Vous gagnerez {count} points une fois la commande payée.",
+  "You earned {count} points": "Vous avez gagné {count} points",
+  "Your points are kept on your phone number. We'll text you a code to confirm it.":
+    "Vos points sont liés à votre numéro de téléphone. Nous vous enverrons un code par SMS pour le confirmer.",
+  "Your reward covers the whole order. Add something to pay for, or ask staff to use it for you.":
+    "Votre récompense couvre toute la commande. Ajoutez quelque chose à payer, ou demandez au personnel de l’utiliser pour vous.",
+  "Rewards are switched off here. Remove the reward to continue.":
+    "Les récompenses sont désactivées ici. Retirez la récompense pour continuer.",
+  "That reward isn’t offered any more. Remove it to continue.":
+    "Cette récompense n’est plus proposée. Retirez-la pour continuer.",
+  "Join to collect points before using a reward.":
+    "Inscrivez-vous pour cumuler des points avant d’utiliser une récompense.",
+  "Confirm your phone number to collect points.":
+    "Confirmez votre numéro de téléphone pour cumuler des points.",
+  "Points are switched off here.": "Les points sont désactivés ici.",
+
+  // Food halls.
+  Vendors: "Stands",
+  "Order from any of our vendors and pay once.":
+    "Commandez auprès de tous nos stands et payez en une seule fois.",
+  "No vendors are selling here yet.": "Aucun stand ne vend encore ici.",
+  "Remove what isn't available to continue":
+    "Retirez ce qui n’est pas disponible pour continuer",
+  "Pay once with mobile money. Each vendor starts once payment clears.":
+    "Payez une seule fois par mobile money. Chaque stand commence une fois le paiement confirmé.",
+  "Text {phone} when each order is ready. The vendors you order from will keep your number.":
+    "Envoyer un SMS au {phone} quand chaque commande est prête. Les stands où vous commandez conserveront votre numéro.",
+  "Note for {name}": "Note pour {name}",
+  "Back to the vendors": "Retour aux stands",
+  "Sending your order to {name}…": "Envoi de votre commande à {name}…",
+  "{name} couldn't take this order. {amount} was sent back to you.":
+    "{name} n’a pas pu prendre cette commande. {amount} vous ont été renvoyés.",
+  "{name} couldn't take this order. You are owed {amount} back. Ask staff here if it hasn't arrived.":
+    "{name} n’a pas pu prendre cette commande. {amount} doivent vous être remboursés. Demandez au personnel sur place si vous n’avez rien reçu.",
 }

@@ -129,6 +129,13 @@ const customersRoute = createRoute({
   head: () => ({ meta: [{ title: "Customers | Ovaal" }] }),
 })
 
+const offersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: "/offers",
+  component: lazyRouteComponent(() => import("@/pages/Offers"), "OffersPage"),
+  head: () => ({ meta: [{ title: "Offers | Ovaal" }] }),
+})
+
 const paymentsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/payments",
@@ -424,6 +431,14 @@ const guestPaidRoute = createRoute({
   head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
 })
 
+const hallPaidRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/r/$slug/hall-paid",
+  validateSearch: guestPaidRoute.options.validateSearch,
+  component: lazyRouteComponent(() => import("@/pages/HallPaid"), "HallPaid"),
+  head: () => ({ meta: [{ title: "Payment" }, ...noIndexMeta] }),
+})
+
 const guestBillRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/pay",
@@ -472,6 +487,7 @@ export const routeTree = rootRoute.addChildren([
   readyScreenRoute,
   guestOrderRoute,
   guestPaidRoute,
+  hallPaidRoute,
   guestBillRoute,
   guestThanksRoute,
   guestStopOffersRoute,
@@ -485,6 +501,7 @@ export const routeTree = rootRoute.addChildren([
     sharedMenuRoute,
     branchSalesRoute,
     customersRoute,
+    offersRoute,
     paymentsRoute,
     tablesRoute,
     menuRoute,

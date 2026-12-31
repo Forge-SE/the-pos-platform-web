@@ -15,7 +15,9 @@ import {
   PlugsConnectedIcon,
   QrCodeIcon,
   SpinnerGapIcon,
+  StarIcon,
   StorefrontIcon,
+  UsersThreeIcon,
   WalletIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -29,6 +31,8 @@ import {
 import { AlertSettings } from "@/features/alerts/alert-settings"
 import { GuestThemeSetting } from "@/features/branding/guest-theme-setting"
 import { GuestCoverSetting } from "@/features/branding/guest-cover-setting"
+import { FoodHallSettings } from "@/features/food-hall/food-hall-settings"
+import { LoyaltySettings } from "@/features/loyalty/loyalty-settings"
 import { MomoAccounts } from "@/features/payouts/momo-accounts"
 import { PaystackSettings } from "@/features/payouts/paystack-settings"
 import { FeatureLocked } from "@/features/subscriptions/feature-locked"
@@ -50,6 +54,7 @@ import { validateImageFile } from "@/features/menu/model"
 import { uploadImageToCloudinary } from "@/lib/cloudinary"
 import { getAccessTokenProfile } from "@/lib/auth-token"
 import { hasPermission } from "@/lib/permissions"
+import { hasRole } from "@/lib/roles"
 import { LanguageSetting } from "@/components/settings/language-setting"
 import { PinSetting } from "@/components/settings/pin-setting"
 import { useLanguage } from "@/components/language-provider"
@@ -94,6 +99,8 @@ type SettingsSection =
   | "subscription"
   | "payouts"
   | "qr"
+  | "food-hall"
+  | "loyalty"
   | "inventory"
   | "integrations"
   | "alerts"
@@ -105,6 +112,8 @@ const sections = [
   { id: "subscription", label: "Subscription", icon: CreditCardIcon },
   { id: "payouts", label: "Payouts", icon: WalletIcon },
   { id: "qr", label: "QR ordering", icon: QrCodeIcon },
+  { id: "food-hall", label: "Food hall", icon: UsersThreeIcon },
+  { id: "loyalty", label: "Loyalty points", icon: StarIcon },
   { id: "inventory", label: "Inventory", icon: PackageIcon },
   { id: "integrations", label: "Integrations", icon: PlugsConnectedIcon },
   { id: "voice", label: "Phone voice", icon: MicrophoneIcon },
@@ -142,6 +151,7 @@ export function RestaurantBranding({
   const profile = getAccessTokenProfile()
   const { has } = usePlanAccess()
   const canManage = hasPermission(profile, "SETTINGS_MANAGE")
+  const isOwner = hasRole(profile, "OWNER")
   const canOpenRestaurantSettings =
     profile?.role === "OWNER" || profile?.role === "MANAGER"
   const { data, loading, error, refetch } = useQuery<RestaurantData>(
@@ -152,6 +162,8 @@ export function RestaurantBranding({
         section === "voice" ||
         section === "alerts" ||
         section === "integrations" ||
+        section === "food-hall" ||
+        section === "loyalty" ||
         section === "inventory",
     }
   )
@@ -212,10 +224,12 @@ export function RestaurantBranding({
         canOpenRestaurantSettings
           ? sections.filter(
               (item) =>
-                (item.id !== "voice" &&
+                (item.id !== "food-hall" || isOwner) &&
+                ((item.id !== "voice" &&
                   item.id !== "qr" &&
+                  item.id !== "loyalty" &&
                   item.id !== "integrations") ||
-                canManage
+                  canManage)
             )
           : sections.filter((item) => item.id === "preferences")
       }
@@ -446,6 +460,19 @@ export function RestaurantBranding({
           </QrOrderingSettings>
         ) : (
           <FeatureLocked feature="QR_TABLE_ORDERING" />
+        ))}
+      {section === "food-hall" &&
+        isOwner &&
+        (has("QR_WALK_IN_ORDERING") ? (
+          <FoodHallSettings />
+        ) : (
+          <FeatureLocked feature="QR_WALK_IN_ORDERING" />
+        ))}
+      {section === "loyalty" &&
+        (has("CUSTOMERS") ? (
+          canManage && <LoyaltySettings />
+        ) : (
+          <FeatureLocked feature="CUSTOMERS" />
         ))}
       {section === "inventory" &&
         (has("INVENTORY") ? (

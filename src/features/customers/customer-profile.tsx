@@ -1,47 +1,9 @@
-import { gql } from "@apollo/client"
-import type { TypedDocumentNode } from "@apollo/client"
 import { useQuery } from "@apollo/client/react"
 
+import { CustomerBirthday } from "@/features/customers/customer-birthday"
+import { CUSTOMER_PROFILE } from "@/features/customers/profile-operations"
 import { formatMoney } from "@/features/menu/model"
 import { codeLabel } from "@/features/qr-ordering/labels"
-
-interface Profile {
-  customerId: string
-  phoneConfirmed: boolean
-  visits: number
-  lastVisitAt: string | null
-  totalSpent: number
-  averageSpent: number
-  favourites: Array<{ name: string; times: number }>
-  allergies: string[]
-  dietaryPreferences: string[]
-  allergyNotes: string | null
-  unconfirmedOrders: number
-}
-
-export const CUSTOMER_PROFILE: TypedDocumentNode<
-  { customerProfile: Profile },
-  { customerId: string }
-> = gql`
-  query CustomerProfile($customerId: ID!) {
-    customerProfile(customerId: $customerId) {
-      customerId
-      phoneConfirmed
-      visits
-      lastVisitAt
-      totalSpent
-      averageSpent
-      favourites {
-        name
-        times
-      }
-      allergies
-      dietaryPreferences
-      allergyNotes
-      unconfirmedOrders
-    }
-  }
-`
 
 /** What a restaurant knows about one customer, from the till and from QR orders. */
 export function CustomerProfile({ customerId }: { customerId: string }) {
@@ -101,6 +63,7 @@ export function CustomerProfile({ customerId }: { customerId: string }) {
             </dd>
           </div>
         )}
+        <CustomerBirthday profile={profile} />
         {profile.dietaryPreferences.length > 0 && (
           <div className="col-span-2">
             <dt className="text-xs text-muted-foreground">Diet</dt>

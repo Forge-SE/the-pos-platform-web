@@ -7,6 +7,7 @@ import { useGuestLanguage } from "@/features/guest/guest-language"
 import { GuestError, GuestSheet } from "@/features/guest/guest-sheet"
 import { formatMoney } from "@/features/guest/money"
 import type { TrackedOrder } from "@/features/guest/operations"
+import type { OrderPoints } from "@/features/guest/points"
 import { OrderParts } from "@/features/guest/order-parts"
 import {
   STEP_COUNT,
@@ -188,6 +189,7 @@ export function OrdersSheet({
   currency,
   loading,
   error,
+  points = [],
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -197,6 +199,8 @@ export function OrdersSheet({
   /** An order was just placed and its progress is on the way. */
   loading: boolean
   error: string | null
+  /** The reward used on each order and what it earned, where there are points. */
+  points?: OrderPoints[]
 }) {
   const { t } = useGuestLanguage()
   const live = orders.filter((order) => isInProgress(order, now))
@@ -249,7 +253,11 @@ export function OrdersSheet({
               </p>
               <OrderParts order={order} className="mt-3 text-neutral-600" />
               <OrderTimeline order={order} />
-              <OrderItems order={order} currency={currency} />
+              <OrderItems
+                order={order}
+                currency={currency}
+                points={points.find(({ id }) => id === order.id)}
+              />
             </article>
           )
         })}
@@ -278,7 +286,11 @@ export function OrdersSheet({
                     />
                   </summary>
                   <OrderTimeline order={order} />
-                  <OrderItems order={order} currency={currency} />
+                  <OrderItems
+                    order={order}
+                    currency={currency}
+                    points={points.find(({ id }) => id === order.id)}
+                  />
                 </details>
               ))}
             </div>
@@ -292,9 +304,11 @@ export function OrdersSheet({
 function OrderItems({
   order,
   currency,
+  points,
 }: {
   order: TrackedOrder
   currency: string
+  points?: OrderPoints
 }) {
   const { t, menuText } = useGuestLanguage()
   return (
@@ -312,6 +326,19 @@ function OrderItems({
           </span>
         </li>
       ))}
+      {points && points.rewardDiscount > 0 ? (
+        <li className="flex justify-between gap-3">
+          <span>{menuText(points.rewardName ?? t("Reward"))}</span>
+          <span className="shrink-0">
+            −{formatMoney(points.rewardDiscount, currency)}
+          </span>
+        </li>
+      ) : null}
+      {points && points.pointsEarned > 0 ? (
+        <li className="font-medium text-neutral-900">
+          {t("You earned {count} points", { count: points.pointsEarned })}
+        </li>
+      ) : null}
       {order.declaredPaymentMethod === "ROOM" ? (
         <li className="font-medium text-neutral-900">
           {t("Charged to your room")}
