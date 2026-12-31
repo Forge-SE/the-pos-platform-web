@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { useMutation, useQuery } from "@apollo/client/react"
 
@@ -101,6 +101,9 @@ function useChange(onChanged: () => Promise<unknown>) {
   return { busy, change, problem }
 }
 
+/** The confirm button takes the first one's place, so a double-click would land on it. */
+const DOUBLE_CLICK_MS = 1000
+
 /** Guests who paid for an order its vendor couldn't take. */
 function RefundsDue({
   refunds,
@@ -116,6 +119,17 @@ function RefundsDue({
     refetchQueries: [FOOD_HALL_REPORT],
   })
   const [marking, setMarking] = useState<string | null>(null)
+  const askedAt = useRef(0)
+  const press = (id: string) => {
+    if (marking !== id) {
+      askedAt.current = Date.now()
+      setMarking(id)
+    } else if (Date.now() - askedAt.current >= DOUBLE_CLICK_MS) {
+      void change(() => mark({ variables: { id } })).then(() =>
+        setMarking(null)
+      )
+    }
+  }
   return (
     <section
       aria-labelledby="hall-refunds"
@@ -160,13 +174,7 @@ function RefundsDue({
                   ? undefined
                   : `${t("Mark as refunded")}: ${formatMoney(refund.amount)}, ${refund.vendor}`
               }
-              onClick={() =>
-                marking === refund.id
-                  ? void change(() =>
-                      mark({ variables: { id: refund.id } })
-                    ).then(() => setMarking(null))
-                  : setMarking(refund.id)
-              }
+              onClick={() => press(refund.id)}
             >
               {t(
                 marking === refund.id

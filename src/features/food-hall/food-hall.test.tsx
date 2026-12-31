@@ -109,7 +109,8 @@ it("invites by code and says why it was refused", async () => {
   )
 })
 
-it("marks a refund only after a second tap", async () => {
+it("marks a refund only after a second tap, not a double-click", async () => {
+  const now = vi.spyOn(Date, "now")
   const marked = vi.fn()
   const refund = {
     id: "p1",
@@ -133,11 +134,20 @@ it("marks a refund only after a second tap", async () => {
     ]
   )
   expect(await screen.findByText("hall-abc")).toBeTruthy()
+  const start = Date.now()
+  now.mockReturnValue(start)
   fireEvent.click(screen.getByRole("button", { name: /^Mark as refunded/ }))
+  const confirm = screen.getByRole("button", {
+    name: "Yes, I refunded it in Paystack",
+  })
+  now.mockReturnValue(start + 300)
+  fireEvent.click(confirm)
+  // A mark that got through would disable the button straight away.
+  expect(confirm.hasAttribute("disabled")).toBe(false)
   expect(marked).not.toHaveBeenCalled()
-  fireEvent.click(
-    screen.getByRole("button", { name: "Yes, I refunded it in Paystack" })
-  )
+  now.mockReturnValue(start + 1500)
+  fireEvent.click(confirm)
+  now.mockRestore()
   await vi.waitFor(() => expect(marked).toHaveBeenCalledOnce())
 })
 

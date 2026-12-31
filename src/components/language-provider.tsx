@@ -1769,6 +1769,7 @@ const french: Record<string, string> = {
   "Food hall sales": "Ventes de l’espace de restauration",
   "Orders guests paid for through your QR codes. What vendors sell at their own till isn't here.":
     "Commandes payées par les clients via vos codes QR. Les ventes des stands à leur propre caisse n’y figurent pas.",
+  Sales: "Ventes",
   "Paystack fees": "Frais Paystack",
   "To refund": "À rembourser",
   "Whole food hall": "Tout l’espace",
